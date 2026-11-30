@@ -19,8 +19,8 @@
 - Supabase Security Advisor previously returned no warning-severity security issues; current informational unused-index findings are expected before workload exists and must not be blindly removed.
 - Deepnote's NEXUS-SUPABASE PostgreSQL Session Pooler integration is attached. A live read-only SQL test succeeded: PostgreSQL 17.12, 20 public tables, 20 RLS-enabled tables and 20 policies.
 - Deepnote notebook smoke tests passed for environment, provenance/data validation, CSV ingestion, finance metrics and model evaluation.
-- A JWT-verified Supabase Edge Function `nexus-api` is deployed (version 2, `verify_jwt=true`) with user-scoped workspace and overview routes.
-- A separate `nexus-ingest` Edge Function is deployed (version 2, `verify_jwt=true`) for workspace-authorized CSV market-data ingestion. It checks the caller's membership and role before using the server-only service-role key to write source, ingestion-run, asset and observation records. The FastAPI implementation is also maintained for local/self-hosted runtime; valid-user-token invocation tests remain gated because no Auth users have been provisioned.
+- A JWT-verified Supabase Edge Function `nexus-api` is deployed (version 3, using `@supabase/server` user-auth middleware) with user-scoped workspace and overview routes.
+- A separate `nexus-ingest` Edge Function is deployed (version 3, using `@supabase/server` user-auth middleware) for workspace-authorized CSV market-data ingestion. It checks the caller's membership and role before using the server-only admin client to write source, ingestion-run, asset and observation records after a role check. The FastAPI implementation is also maintained for local/self-hosted runtime; valid-user-token invocation tests remain gated because no Auth users have been provisioned.
 
 ## Architecture principles
 
@@ -72,7 +72,7 @@ Never apply these migrations to the legacy Crash project.
 - `ENVIRONMENT`: use `production` to disable interactive API docs.
 - `NEXUS_CORS_ORIGINS`: comma-separated exact browser origins; do not use wildcard origins with credentials.
 
-The API does not require or use a service-role key. It verifies caller JWTs through Supabase Auth and relies on database RLS for tenant isolation. See [API documentation](docs/api.md).
+The `nexus-api` function uses user-scoped Supabase access and RLS, without an admin key. The separate `nexus-ingest` function uses the SDK's server-only admin context only after checking user identity, workspace membership and role. See [API documentation](docs/api.md).
 
 ## Security
 
