@@ -1,5 +1,6 @@
 """Minimal NEXUS Command Center shell; install with the optional UI extra."""
 import streamlit as st
+
 from nexus.core.config import get_settings
 from nexus.core.health import health_payload
 
@@ -26,8 +27,11 @@ modules = [
 ]
 for row in range(0, len(modules), 3):
     cols = st.columns(3)
-    for col, (name, status) in zip(cols, modules[row : row + 3]):
+    for col, (name, module_status) in zip(cols, modules[row : row + 3], strict=False):
         with col:
             st.markdown(f"**{name}**")
-            st.caption(status)
-st.info("Live database and market data are enabled only after server-side secrets and source connectors are configured.")
+            st.caption(module_status)
+st.info(
+    "Live database and market data are enabled only after server-side secrets "
+    "and source connectors are configured."
+)
