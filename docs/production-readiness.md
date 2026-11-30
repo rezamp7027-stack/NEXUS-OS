@@ -19,7 +19,7 @@ NEXUS OS is an active foundation build, not yet a production-certified service.
 - Positive authenticated Edge Function invocation, production browser-origin CORS allowlist, and explicit rate-limit/abuse controls.
 - Edge Functions and scheduled ingestion jobs (the project currently has zero deployed Edge Functions and zero Storage buckets).
 - Approved external market-data providers, licensing, freshness and retry policies.
-- Production Streamlit deployment and authenticated API integration.
+- Public Streamlit hosting with HTTPS, managed secrets and authenticated browser/session integration.
 - Backup retention, restore rehearsal, alert routing and incident response.
 - CI status for the current feature branch and a release tag.
 
