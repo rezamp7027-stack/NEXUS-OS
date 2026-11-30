@@ -44,8 +44,8 @@ jobs:
           deno-version: v2.x
       - name: Type-check Supabase Edge Functions and resolve pinned dependencies
         run: |
-          deno check supabase/functions/nexus-api/index.ts
-          deno check supabase/functions/nexus-ingest/index.ts
+          deno check --config supabase/functions/nexus-api/deno.json supabase/functions/nexus-api/index.ts
+          deno check --config supabase/functions/nexus-ingest/deno.json supabase/functions/nexus-ingest/index.ts
       - name: Commit generated Deno lockfiles once
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
         run: |
