@@ -6,7 +6,11 @@ begin;
 -- invoking its SECURITY DEFINER function as an RPC endpoint.
 revoke execute on function public.rls_auto_enable() from public, anon, authenticated, service_role;
 
-create or replace function public.create_workspace(p_name text, p_slug text)
+create schema if not exists private;
+revoke all on schema private from public, anon;
+grant usage on schema private to authenticated;
+
+create or replace function private.create_workspace(p_name text, p_slug text)
 returns uuid
 language plpgsql
 security definer
@@ -39,6 +43,17 @@ begin
 
   return v_workspace_id;
 end;
+$$;
+revoke all on function private.create_workspace(text, text) from public, anon;
+grant execute on function private.create_workspace(text, text) to authenticated;
+
+create or replace function public.create_workspace(p_name text, p_slug text)
+returns uuid
+language sql
+security invoker
+set search_path = ''
+as $$
+  select private.create_workspace(p_name, p_slug);
 $$;
 revoke all on function public.create_workspace(text, text) from public, anon;
 grant execute on function public.create_workspace(text, text) to authenticated;
