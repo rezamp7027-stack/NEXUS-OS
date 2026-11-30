@@ -57,7 +57,9 @@ TEXT = {
         "login_button": "Sign in",
         "signup_button": "Sign up",
         "confirm_email": "Account created. Check your email if confirmation is enabled.",
-        "config_error": "Supabase connection settings are missing. Configure .env as described in README.",
+        "config_error": (
+            "Supabase connection settings are missing. Configure .env as described in README."
+        ),
         "auth_error": "Authentication failed. Check your details and try again.",
         "logout": "Sign out",
         "workspaces": "Workspaces",
@@ -73,7 +75,9 @@ TEXT = {
         "empty": "No workspace has been created yet.",
         "api_error": "The API request failed.",
         "created": "Workspace created.",
-        "role_note": "Visible information is constrained by your role and database security policies.",
+        "role_note": (
+            "Visible information is constrained by your role and database security policies."
+        ),
         "welcome": "Sign in or create an account to begin.",
     },
 }
@@ -186,7 +190,10 @@ def render_auth(t: dict[str, str]) -> None:
             password = st.text_input(t["password"], type="password", key="login-password")
             submitted = st.form_submit_button(t["login_button"], use_container_width=True)
         if submitted:
-            result = auth_request("token?grant_type=password", {"email": email, "password": password})
+            result = auth_request(
+                "token?grant_type=password",
+                {"email": email, "password": password},
+            )
             if result and result.get("access_token"):
                 save_session(result)
                 st.rerun()
@@ -265,7 +272,11 @@ def render_dashboard(t: dict[str, str]) -> None:
 
 def main() -> None:
     st.set_page_config(page_title="NEXUS OS", page_icon="◈", layout="wide")
-    language = st.sidebar.selectbox("Language / زبان", ["fa", "en"], format_func=lambda x: "فارسی" if x == "fa" else "English")
+    language = st.sidebar.selectbox(
+        "Language / زبان",
+        ["fa", "en"],
+        format_func=lambda value: "فارسی" if value == "fa" else "English",
+    )
     t = TEXT[language]
     st.title(t["title"])
     st.caption(t["subtitle"])
