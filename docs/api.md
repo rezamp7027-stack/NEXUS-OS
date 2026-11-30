@@ -1,8 +1,36 @@
 # NEXUS OS API
 
-## Runtime
+NEXUS OS exposes a JWT-protected Supabase Edge Function as its initial hosted API. A FastAPI implementation is also maintained for local development or a future self-hosted runtime.
 
-The API is a FastAPI service. Run locally with:
+## Hosted API
+
+Function: `nexus-api`  
+Project: `zdztrcblgsfkhroupetd`  
+Base URL: `https://zdztrcblgsfkhroupetd.supabase.co/functions/v1/nexus-api`  
+Gateway JWT verification: enabled (`verify_jwt=true`).
+
+Routes (all require a valid Supabase user access token):
+
+- `GET /health`: authenticated service health.
+- `GET /me`: verified caller identity.
+- `GET /workspaces`: workspaces visible through RLS.
+- `POST /workspaces`: create workspace through the authenticated `public.create_workspace(p_name,p_slug)` RPC.
+- `GET /workspaces/{workspace_id}/overview`: RLS-filtered operational counts.
+
+Example request:
+
+```bash
+curl \\
+  -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \\
+  -H "Authorization: Bearer $SUPABASE_USER_ACCESS_TOKEN" \\
+  "https://zdztrcblgsfkhroupetd.supabase.co/functions/v1/nexus-api/workspaces"
+```
+
+The Edge Function calls Supabase Auth to validate the user, then forwards the same user JWT and publishable key to PostgREST. It does not use a service-role or secret key. All tenant reads and workspace provisioning are subject to database RLS. CORS can be restricted using the Edge Function secret `NEXUS_CORS_ORIGINS` (comma-separated exact origins); without a configured allowlist, the function allows wildcard origins but does not enable credentialed cookies. Bearer authentication remains mandatory.
+
+## Local FastAPI runtime
+
+Run locally with:
 
 ```bash
 pip install -e ".[api,dev]"
@@ -13,20 +41,11 @@ Required server environment variables:
 
 - `SUPABASE_URL`: project API URL.
 - `SUPABASE_PUBLISHABLE_KEY`: publishable key used as the API key header.
-- `NEXUS_ENVIRONMENT`: set to `production` in production to disable interactive API docs.
-- `NEXUS_CORS_ORIGINS`: comma-separated exact browser origins; leave empty when no browser origin is required.
+- `ENVIRONMENT`: set to `production` to disable interactive API docs.
+- `NEXUS_CORS_ORIGINS`: comma-separated exact browser origins.
 
-The API does not use a Supabase service-role/secret key. It verifies the caller's access token against Supabase Auth and forwards that same token to PostgREST. Database RLS remains the authorization boundary. The workspace-create endpoint invokes the existing authenticated `public.create_workspace(p_name,p_slug)` SECURITY INVOKER RPC.
+The FastAPI API also avoids the service-role key. It verifies caller access tokens through Supabase Auth and forwards the same token to PostgREST.
 
-## Routes
+## Deployment and verification gates
 
-- `GET /health/live`: process liveness.
-- `GET /health/ready`: required Supabase configuration is present; this is not a database round-trip.
-- `GET /api/v1/me`: verified caller identity.
-- `GET /api/v1/workspaces`: workspaces visible through RLS.
-- `POST /api/v1/workspaces`: create workspace through the scoped RPC.
-- `GET /api/v1/workspaces/{workspace_id}/overview`: RLS-filtered operational counts.
-
-## Deployment gate
-
-Do not deploy until the hosting provider has the three environment settings configured, HTTPS is enabled, CORS origins are explicit, and authenticated workspace/RLS integration tests pass. Never place secrets in Docker build args, frontend bundles, GitHub files, or Deepnote notebook cells.
+The Edge Function is deployed and marked ACTIVE with gateway JWT verification enabled. A positive authenticated invocation and end-to-end browser flow are not yet verified because the Supabase Auth user table currently has zero users. Do not send a real user token to logs, notebooks, GitHub or this chat. Provision a real user through the intended Auth sign-up/invite flow before testing the positive path.
