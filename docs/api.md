@@ -7,7 +7,7 @@ NEXUS OS exposes a JWT-protected Supabase Edge Function as its initial hosted AP
 Function: `nexus-api`  
 Project: `zdztrcblgsfkhroupetd`  
 Base URL: `https://zdztrcblgsfkhroupetd.supabase.co/functions/v1/nexus-api`  
-Gateway JWT verification: enabled (`verify_jwt=true`).
+Auth middleware: `@supabase/server` with `auth: user`; gateway `verify_jwt=false` because the SDK validates the user token and supports the new Supabase key model.
 
 Routes (all require a valid Supabase user access token):
 
@@ -17,7 +17,7 @@ Routes (all require a valid Supabase user access token):
 - `POST /workspaces`: create workspace through the authenticated `public.create_workspace(p_name,p_slug)` RPC.
 - `GET /workspaces/{workspace_id}/overview`: RLS-filtered operational counts.
 
-A separate `nexus-ingest` Edge Function accepts `POST /workspaces/{workspace_id}/market-observations` for batches of 1–1,000 validated market observations. It verifies the caller and workspace membership with the user JWT, allows only owner/admin/analyst roles, and then performs narrowly scoped writes with the server-only Supabase service-role key. It creates/updates a `data_sources` record and `ingestion_runs` audit record, upserts assets and observations idempotently, preserves source provenance, and records failed runs. The service-role key is never sent to the client.
+A separate `nexus-ingest` Edge Function accepts `POST /workspaces/{workspace_id}/market-observations` for batches of 1–1,000 validated market observations. It verifies the caller and workspace membership with the user JWT, allows only owner/admin/analyst roles, and then performs narrowly scoped writes through the SDK's server-only `ctx.supabaseAdmin` client. It creates/updates a `data_sources` record and `ingestion_runs` audit record, upserts assets and observations idempotently, preserves source provenance, and records failed runs. The service-role key is never sent to the client.
 
 Example request:
 
@@ -28,7 +28,7 @@ curl \\
   "https://zdztrcblgsfkhroupetd.supabase.co/functions/v1/nexus-api/workspaces"
 ```
 
-The Edge Function calls Supabase Auth to validate the user, then forwards the same user JWT and publishable key to PostgREST. It does not use a service-role or secret key. All tenant reads and workspace provisioning are subject to database RLS. CORS can be restricted using the Edge Function secret `NEXUS_CORS_ORIGINS` (comma-separated exact origins); without a configured allowlist, the function allows wildcard origins but does not enable credentialed cookies. Bearer authentication remains mandatory.
+The `nexus-api` function uses `ctx.supabase` and the caller's verified identity; all tenant reads and workspace provisioning remain subject to database RLS. The `nexus-ingest` function uses `ctx.supabaseAdmin` only after a user-scoped membership check. The `@supabase/server` middleware validates the user token and handles CORS. Restrict allowed origins before public deployment.
 
 ## Streamlit Command Center
 
