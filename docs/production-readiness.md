@@ -1,27 +1,29 @@
 # Production readiness gates
 
-NEXUS OS is an active foundation/MVP build, not yet production-certified.
+NEXUS OS is an active foundation/MVP build, not yet production-certified or publicly launched.
 
 ## Verified
 
 - Supabase NEXUS-OS project is active (PostgreSQL 17.12).
 - Five foundational migrations are applied.
 - 20 public tables have RLS enabled and 20 policies are present.
+- Current database check confirms zero Auth users and zero workspaces; no real user data has been provisioned.
 - Deepnote PostgreSQL Session Pooler integration is attached and a live read-only SQL query succeeded.
-- Deepnote notebook smoke tests passed for contracts, CSV ingestion, finance metrics and model evaluation; the UI and CSV parser source were mirrored for syntax/data-quality checks.
-- Transactional SQL-level tenant-isolation test passed: user B saw only their own workspace and could not read user A's workspace or membership; rollback verified zero test records remained.
-- GitHub CI passed for Python 3.11 and 3.13 (compile, Ruff, pytest) and Deno type-check for both Edge Functions; Deno validation unit tests are now included.
-- Supabase Edge Function `nexus-api` is ACTIVE (version 4) and uses `@supabase/server` user-auth middleware.
-- Supabase Edge Function `nexus-ingest` is ACTIVE (version 4) and uses a user-scoped membership/role check before the SDK's server-only admin client writes ingestion records.
-- Bilingual Streamlit Command Center is implemented with Auth sign-in/sign-up, refresh, sign-out, workspace operations and CSV import UI.
+- Deepnote notebook last full run (2026-11-30) completed successfully.
+- Notebook smoke tests cover contracts, CSV ingestion, finance metrics, model evaluation and UI source import/syntax checks.
+- Transactional SQL-level tenant-isolation test passed: user B saw only their own workspace and could not read user A's workspace or membership; rollback verified zero test records remained. This used synthetic JWT subject claims, not real Auth sessions.
+- Supabase Security Advisor returned no security lints at the latest check. Performance Advisor reports 28 informational unused-index findings; do not remove indexes until workload evidence exists.
+- Supabase Edge Function `nexus-api` is ACTIVE (version 6), deployed from GitHub source with `verify_jwt=true` and `@supabase/server` user-auth middleware.
+- Supabase Edge Function `nexus-ingest` is ACTIVE (version 6), deployed from GitHub source with `verify_jwt=true` and user-scoped membership/role checks before privileged writes.
+- Bilingual Streamlit Command Center source supports Auth sign-in/sign-up, refresh, sign-out, workspace operations and CSV import UI.
 
 ## Not yet verified / not deployed
 
-- A real Supabase Auth user and first workspace (Auth users, workspaces, memberships and audit events currently remain at zero).
-- Real Supabase-issued access-token tests using two independent user sessions; current tenant-isolation test uses synthetic subjects in a rolled-back SQL transaction.
-- Positive end-to-end CSV ingestion with a real user, including persisted source, run, asset and observation records.
-- Deno lockfiles and Deno type-check CI for the pinned Edge Function SDK are still being finalized.
-- Positive hosted Edge Function invocation, production browser-origin CORS allowlist, and explicit rate-limit/abuse controls.
+- A real Supabase Auth user and first workspace.
+- Real Supabase-issued access-token tests using two independent user sessions.
+- Positive end-to-end CSV ingestion with a real user and persisted source/run/asset/observation records.
+- Latest GitHub Actions status for the current documentation/source commit must be checked before release.
+- Production browser-origin CORS allowlist, explicit rate-limit/abuse controls and public hosting.
 - Licensed external market-data providers, source attribution, provider-specific rate limits, freshness checks and retry policies.
 - Public Streamlit hosting with HTTPS and managed secrets.
 - A least-privilege read-only database role for Deepnote; its current integration authenticates as `postgres` and is privileged.
