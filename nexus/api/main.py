@@ -5,6 +5,8 @@ workspace provisioning execute with the caller's JWT and database RLS.
 """
 from __future__ import annotations
 
+import asyncio
+import os
 from contextlib import asynccontextmanager
 from typing import Any
 from uuid import UUID
@@ -49,7 +51,7 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-allowed_origins = [item.strip() for item in __import__("os").getenv("NEXUS_CORS_ORIGINS", "").split(",") if item.strip()]
+allowed_origins = [item.strip() for item in os.getenv("NEXUS_CORS_ORIGINS", "").split(",") if item.strip()]
 if allowed_origins:
     app.add_middleware(
         CORSMiddleware,
@@ -151,7 +153,6 @@ async def ready() -> dict[str, str]:
 
 @app.get("/api/v1/me", tags=["identity"])
 async def me(
-    request: Request,
     user: UserContext = Depends(get_current_user),
     credentials: HTTPAuthorizationCredentials = Depends(bearer),
 ) -> dict[str, str | None]:
@@ -202,7 +203,7 @@ async def workspace_overview(
 ) -> dict[str, Any]:
     token = credentials.credentials
     scoped = {"workspace_id": f"eq.{workspace_id}", "select": "id,status"}
-    sources, ingestions, alerts, approvals = await __import__("asyncio").gather(
+    sources, ingestions, alerts, approvals = await asyncio.gather(
         _rest(request, token, "data_sources", params=scoped),
         _rest(request, token, "ingestion_runs", params=scoped),
         _rest(request, token, "alerts", params={**scoped, "select": "id,status,severity"}),
