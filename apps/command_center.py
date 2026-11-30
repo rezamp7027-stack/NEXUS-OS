@@ -183,7 +183,7 @@ def render_auth(t: dict[str, str]) -> None:
             if result and result.get("access_token"):
                 save_session(result)
                 st.rerun()
-            if result and result.get("user"):
+            if result and (result.get("user") or result.get("id")):
                 st.success(t["confirm_email"])
             else:
                 st.error(t["auth_error"])
@@ -203,11 +203,15 @@ def render_dashboard(t: dict[str, str]) -> None:
         return
     st.subheader(t["workspaces"])
     if workspaces:
-        selected = st.selectbox(
+        selected_index = st.selectbox(
             t["overview"],
-            workspaces,
-            format_func=lambda item: f"{item.get('name', 'Workspace')} · {item.get('slug', '')}",
+            range(len(workspaces)),
+            format_func=lambda index: (
+                f"{workspaces[index].get('name', 'Workspace')} · "
+                f"{workspaces[index].get('slug', '')}"
+            ),
         )
+        selected = workspaces[selected_index]
         workspace_id = selected["id"]
         overview = api_request("GET", f"/workspaces/{workspace_id}/overview")
         if not isinstance(overview, dict):
