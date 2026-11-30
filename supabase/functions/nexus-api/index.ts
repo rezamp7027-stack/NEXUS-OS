@@ -173,16 +173,27 @@ Deno.serve(async (request: Request): Promise<Response> => {
       if (!UUID_PATTERN.test(workspaceId)) {
         return errorResponse(request, 422, "Workspace identifier is invalid.");
       }
+      const membershipRows = await restRequest(
+        `workspace_members?workspace_id=eq.${workspaceId}&user_id=eq.${user.id}&select=role`,
+        authorization,
+      );
+      if (!Array.isArray(membershipRows) || membershipRows.length === 0) {
+        return errorResponse(request, 404, "Workspace not found.");
+      }
+      const role = (membershipRows[0] as Record<string, unknown>).role;
+      const isAdmin = role === "owner" || role === "admin";
       const scope = `workspace_id=eq.${workspaceId}&select=id,status`;
-      const [sources, ingestions, alerts, approvals] = await Promise.all([
+      const [sources, ingestions, alerts] = await Promise.all([
         restRequest(`data_sources?${scope}`, authorization),
         restRequest(`ingestion_runs?${scope}`, authorization),
         restRequest(
           `alerts?workspace_id=eq.${workspaceId}&select=id,status,severity`,
           authorization,
         ),
-        restRequest(`approvals?${scope}`, authorization),
       ]);
+      const approvals = isAdmin
+        ? await restRequest(`approvals?${scope}`, authorization)
+        : [];
       return jsonResponse(request, {
         workspace_id: workspaceId,
         data_sources: countBy(sources, "status"),
