@@ -1,46 +1,44 @@
 # Production readiness gates
 
-NEXUS OS is an active foundation/MVP build, not yet production-certified or publicly launched.
+NEXUS OS is an active foundation/MVP build. It has passed core isolation, ingestion-transaction, CI and UI smoke checks, but it is **not production-certified or publicly launched**.
 
-## Verified
+## Verified deployment
 
-- Supabase NEXUS-OS project is active (PostgreSQL 17.12).
-- Five foundational migrations are applied.
-- 20 public tables have RLS enabled and 20 policies are present.
-- Current database check confirms zero Auth users and zero workspaces; no real user data has been provisioned.
-- Deepnote PostgreSQL Session Pooler integration is attached and a live read-only SQL query succeeded.
-- Deepnote notebook last full run (2026-11-30) completed successfully.
-- Notebook smoke tests cover contracts, CSV ingestion, finance metrics, model evaluation and UI source import/syntax checks.
-- Transactional SQL-level tenant-isolation test passed: user B saw only their own workspace and could not read user A's workspace or membership; rollback verified zero test records remained. This used synthetic JWT subject claims, not real Auth sessions.
-- Supabase Security Advisor returned no security lints at the latest check. Performance Advisor reports 28 informational unused-index findings; do not remove indexes until workload evidence exists.
-- Supabase Edge Function `nexus-api` is ACTIVE (version 6), deployed from GitHub source with `verify_jwt=true` and `@supabase/server` user-auth middleware.
-- Supabase Edge Function `nexus-ingest` is ACTIVE (version 7), deployed from GitHub source with `verify_jwt=true` and user-scoped membership/role checks before calling the atomic ingestion RPC.
-- Migration `0006_atomic_market_ingestion` is applied. The RPC rechecks workspace membership, uses a fixed empty `search_path`, and is executable only by `service_role`; verification confirms anon/authenticated cannot execute it.
-- Market asset and observation writes are atomic. If the write block fails, it rolls back while the ingestion run is retained with failed status.
-- The Deepnote Command Center source is synchronized to the GitHub main-branch application and configured with project URL, publishable key and hosted-app redirect through Streamlit Secrets.
-- Bilingual Streamlit Command Center source supports Auth sign-in/sign-up, refresh, sign-out, workspace operations and CSV import UI.
+- Supabase project `zdztrcblgsfkhroupetd` is active on PostgreSQL 17.12.
+- Six tracked migrations are applied through `atomic_market_ingestion`.
+- Live database: 22 public tables, all 22 with RLS enabled, and 28 public policies.
+- No table grants are assigned to `anon`; the atomic ingestion RPC is executable only by `service_role`.
+- Supabase Security Advisor and Health Advisor returned zero lints.
+- `nexus-api` is ACTIVE (version 6) with `verify_jwt=true`.
+- `nexus-ingest` is ACTIVE (version 7) with `verify_jwt=true`; it checks caller membership/role and delegates writes to the atomic database RPC.
+- Atomic ingestion tests passed for success, failure rollback, retained failed-run metadata, idempotency, deduplication and invalid inputs.
+- SQL-level multi-tenant isolation and role policy tests passed with synthetic JWT subject claims; every test fixture was rolled back.
+- GitHub Actions run [46481817885](https://github.com/rezamp7027-stack/NEXUS-OS/actions/runs/46481817885) passed Python 3.11, Python 3.13 and Deno Edge Function checks.
+- Deepnote Command Center AppTest passed with no Streamlit exceptions/errors. Hosted app health currently reports running.
+- Deepnote NEXUS smoke blocks passed for contracts/quality, finance calculations, model evaluation and CSV ingestion.
 
-## Not yet verified / not deployed
+## Known blockers and risks
 
-- A real Supabase Auth user and first workspace.
-- Real Supabase-issued access-token tests using two independent user sessions.
-- Positive end-to-end CSV ingestion with a real user and persisted source/run/asset/observation records.
-- Latest GitHub Actions status for the current documentation/source commit must be checked before release.
-- Production browser-origin CORS allowlist, explicit rate-limit/abuse controls and public hosting.
-- Licensed external market-data providers, source attribution, provider-specific rate limits, freshness checks and retry policies.
-- Public Streamlit hosting with HTTPS and managed secrets.
-- A least-privilege read-only database role for Deepnote; its current integration authenticates as `postgres` and is privileged.
-- Private object storage and workspace-scoped storage policies if document/artifact uploads are required.
-- Backup retention, restore rehearsal, alert routing and incident response.
-- Scheduled jobs, monitoring, BI dashboards on validated production data, model drift monitoring and agent approval workflows.
+1. **Schema drift:** the live database has 22 public tables, while migrations 0001–0006 create 20. The extra tables are `strategy_backtest_runs` and `strategy_backtest_trades`. They have RLS and role policies that passed tests, but their DDL is not represented in the GitHub migration chain. Recover and commit their exact reproducible migration before certifying clean rebuilds.
+2. **No real Auth E2E:** there are currently zero Auth users, workspaces and memberships. Synthetic JWT SQL tests do not replace testing with Supabase-issued access tokens. SMTP/email confirmation and a real test identity are required.
+3. **Deepnote privilege:** the current PostgreSQL integration authenticates as `postgres`. Replace it with a dedicated read-only role before production analytics.
+4. **No Storage buckets:** private object storage and workspace-scoped storage policies are not configured.
+5. **External data access:** the Dukascopy XAUUSD request returned HTTP 403 from CloudFront. A supported/licensed provider and a verified live feed remain open.
+6. **Recovery and operations:** backup retention, restore rehearsal, alert routing, incident response, rate-limit/abuse controls and load testing remain unverified.
+7. **Production UI:** app health is running, but a real-user browser flow, email confirmation callback, and successful CSV ingestion through the UI have not been verified.
+
+## QA report
+
+See [QA report — 2026-11-30](qa-report-2026-11-30.md) for individual test outcomes and test hygiene.
 
 ## Release gates
 
-1. CI green on supported Python versions and Deno checks green for Edge Functions.
-2. Authenticated integration tests prove workspace creation, membership and cross-tenant denial.
-3. Positive CSV ingestion is verified against a real workspace with provenance and idempotency checks.
-4. No critical/high Supabase security issues; performance findings triaged using workload evidence.
-5. Provider contracts, attribution, rate limits and data-quality thresholds documented.
-6. Deployment secrets managed outside GitHub, notebooks and client bundles.
-7. Backups and a restore rehearsal completed.
-8. Monitoring, rate limits and rollback procedure exercised.
+1. Resolve the 2-table schema drift with a reviewed migration and prove a clean rebuild from migrations 0001 onward.
+2. Configure SMTP and test sign-up, confirmation, sign-in, refresh and sign-out using real Supabase-issued sessions.
+3. Test two real users in separate workspaces and prove cross-tenant denial through API and PostgREST.
+4. Complete positive CSV ingestion through the hosted UI and verify source/run/asset/observation provenance and idempotency.
+5. Replace the Deepnote `postgres` integration with a least-privilege read-only database role.
+6. Select a reliable market-data provider, document license/attribution, rate limits, freshness and retry policies.
+7. Configure private Storage if document/artifact uploads are in scope.
+8. Complete backup/restore rehearsal, monitoring, rate limits, load test and rollback procedure.
+9. Verify all deployment secrets remain outside GitHub, notebooks and client bundles.
