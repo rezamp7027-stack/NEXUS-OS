@@ -19,7 +19,7 @@
 - Supabase Security Advisor previously returned no warning-severity security issues; current informational unused-index findings are expected before workload exists and must not be blindly removed.
 - Deepnote's NEXUS-SUPABASE PostgreSQL Session Pooler integration is attached. A live read-only SQL test succeeded: PostgreSQL 17.12, 20 public tables, 20 RLS-enabled tables and 20 policies.
 - Deepnote notebook smoke tests passed for environment, provenance/data validation, CSV ingestion, finance metrics and model evaluation.
-- An authenticated FastAPI foundation is available on the current feature branch; deployment and live user-session/RLS integration tests are still gated.
+- A JWT-verified Supabase Edge Function `nexus-api` is deployed (version 1, `verify_jwt=true`) with user-scoped workspace and overview routes. The FastAPI implementation is also maintained for local/self-hosted runtime; valid-user-token invocation tests remain gated because no Auth users have been provisioned.
 
 ## Architecture principles
 
