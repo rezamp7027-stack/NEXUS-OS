@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 import streamlit as st
@@ -19,6 +20,7 @@ INGEST_URL = os.getenv(
     "NEXUS_INGEST_URL",
     f"{SUPABASE_URL}/functions/v1/nexus-ingest" if SUPABASE_URL else "",
 ).rstrip("/")
+APP_URL = os.getenv("NEXUS_APP_URL", "http://localhost:8501").rstrip("/")
 TIMEOUT = httpx.Timeout(15.0, connect=5.0)
 
 TEXT = {
@@ -195,6 +197,23 @@ def api_request(
         return response.json() if response.content else None
     except (httpx.HTTPError, ValueError):
         return None
+
+
+def handle_auth_callback(t: dict[str, str]) -> None:
+    token_hash = st.query_params.get("token_hash")
+    token_type = st.query_params.get("type")
+    if not token_hash or not token_type:
+        return
+    if token_type not in {"signup", "email", "magiclink", "recovery", "invite", "email_change"}:
+        st.error(t["email_verify_failed"])
+        return
+    result = auth_request("verify", {"token_hash": token_hash, "type": token_type})
+    if isinstance(result, dict) and result.get("access_token"):
+        save_session(result)
+        st.query_params.clear()
+        st.success(t["email_verify_success"])
+        st.rerun()
+    st.error(t["email_verify_failed"])
 
 
 def render_auth(t: dict[str, str]) -> None:
