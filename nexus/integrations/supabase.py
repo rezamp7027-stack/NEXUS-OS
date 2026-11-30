@@ -1,6 +1,7 @@
 """Server-side Supabase client factory. Never use this module in browser code."""
-from supabase import Client, create_client
 from nexus.core.config import get_settings
+from supabase import Client, create_client
+
 
 def create_server_client() -> Client:
     """Create a privileged client from managed server environment variables."""
