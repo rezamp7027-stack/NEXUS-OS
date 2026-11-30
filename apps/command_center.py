@@ -22,7 +22,7 @@ INGEST_URL = os.getenv(
 TIMEOUT = httpx.Timeout(15.0, connect=5.0)
 CSV_TEMPLATE = (
     "symbol,asset_class,price,currency,observed_at,source_key,retrieved_at,"
-    "source_uri,license,checksum\\n"
+    "source_uri,license,checksum\n"
 )
 
 TEXT = {
