@@ -34,7 +34,9 @@ TEXT = {
         "password": "رمز عبور",
         "login_button": "ورود به حساب",
         "signup_button": "ثبت‌نام",
-        "confirm_email": "حساب ساخته شد. اگر تأیید ایمیل فعال است، لینک تأیید را بررسی کن.",
+        "confirm_email": "حساب ساخته شد. لینک تأیید به ایمیل شما ارسال شده است.",
+        "email_verify_success": "ایمیل تأیید شد و وارد حساب شدی.",
+        "email_verify_failed": "تأیید ایمیل ناموفق بود یا لینک منقضی شده است.",
         "config_error": "تنظیمات اتصال Supabase کامل نیست. فایل .env را طبق README تنظیم کن.",
         "auth_error": "ورود یا ثبت‌نام انجام نشد. اطلاعات را بررسی کن و دوباره تلاش کن.",
         "logout": "خروج",
@@ -68,7 +70,9 @@ TEXT = {
         "password": "Password",
         "login_button": "Sign in",
         "signup_button": "Sign up",
-        "confirm_email": "Account created. Check your email if confirmation is enabled.",
+        "confirm_email": "Account created. Check your email for the confirmation link.",
+        "email_verify_success": "Email verified. You are signed in.",
+        "email_verify_failed": "Email verification failed or the link has expired.",
         "config_error": (
             "Supabase connection settings are missing. Configure .env as described in README."
         ),
@@ -239,7 +243,11 @@ def render_auth(t: dict[str, str]) -> None:
             password = st.text_input(t["password"], type="password", key="signup-password")
             submitted = st.form_submit_button(t["signup_button"], use_container_width=True)
         if submitted:
-            result = auth_request("signup", {"email": email, "password": password})
+            redirect = quote(APP_URL, safe="")
+            result = auth_request(
+                f"signup?redirect_to={redirect}",
+                {"email": email, "password": password},
+            )
             if result and result.get("access_token"):
                 save_session(result)
                 st.rerun()
@@ -374,6 +382,7 @@ def main() -> None:
         format_func=lambda value: "فارسی" if value == "fa" else "English",
     )
     t = TEXT[language]
+    handle_auth_callback(t)
     st.title(t["title"])
     st.caption(t["subtitle"])
     if not SUPABASE_URL or not PUBLISHABLE_KEY or not API_URL:
