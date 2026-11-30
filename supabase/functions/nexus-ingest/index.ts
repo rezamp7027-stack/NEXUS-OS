@@ -186,7 +186,11 @@ Deno.serve(async (request: Request): Promise<Response> => {
     const workspaceId = segments[1];
     let body: unknown;
     try {
-      body = await request.json();
+      const rawBody = await request.text();
+      if (new TextEncoder().encode(rawBody).byteLength > 5_000_000) {
+        return errorResponse(request, 413, "Upload exceeds the 5 MB limit.");
+      }
+      body = JSON.parse(rawBody);
     } catch {
       return errorResponse(request, 400, "A valid JSON body is required.");
     }
