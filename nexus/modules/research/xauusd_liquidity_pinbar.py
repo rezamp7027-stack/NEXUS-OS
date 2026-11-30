@@ -369,7 +369,7 @@ def calculate_metrics(trades: pd.DataFrame) -> dict:
     peak = equity.cummax().clip(lower=0)
     drawdown = equity - peak
     return {
-        "trade_legs": int(len(trades)),
+        "trade_legs": len(trades),
         "setups": int(trades["setup_id"].nunique()),
         "win_rate_pct": round(float((r > 0).mean() * 100), 2),
         "profit_factor": round(gross_win / gross_loss, 4) if gross_loss else None,
