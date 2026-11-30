@@ -1,0 +1,15 @@
+FROM python:3.13-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
+
+WORKDIR /app
+RUN addgroup --system nexus && adduser --system --ingroup nexus nexus
+COPY pyproject.toml README.md ./
+COPY nexus ./nexus
+COPY apps ./apps
+RUN pip install --no-cache-dir .[ui]
+USER nexus
+EXPOSE 8501
+CMD ["streamlit", "run", "apps/command_center.py", "--server.address=0.0.0.0", "--server.port=8501", "--server.headless=true"]
