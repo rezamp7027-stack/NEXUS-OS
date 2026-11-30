@@ -21,6 +21,7 @@ class StrategyConfig:
     max_level_age_h1: int = 240
     level_tolerance_atr: float = 0.12
     pinbar_max_wait_m5: int = 3
+    max_entry_wait_m5: int = 6
     confirmation_bars: int = 2
     wick_body_ratio: float = 2.0
     opposite_wick_body_max: float = 1.25
@@ -162,7 +163,7 @@ def _simulate_leg(
     cfg: StrategyConfig, setup_id: int, leg: int, signal_time: pd.Timestamp,
     pinbar_time: pd.Timestamp, confirmation_time: pd.Timestamp, sweep_level: float,
 ) -> Trade | None:
-    for j in range(start_i, min(len(bid), start_i + cfg.max_holding_bars)):
+    for j in range(start_i, min(len(bid), start_i + cfg.max_entry_wait_m5)):
         bt, at = bid.iloc[j], ask.iloc[j]
         time = bid.index[j]
         if side == "long":
@@ -180,7 +181,8 @@ def _simulate_leg(
                     reason = ""
                     exit_time = time
                 if reason:
-                    result = (exit_price - entry) / risk
+                    actual_risk = entry - stop
+                    result = (exit_price - entry) / actual_risk if actual_risk > 0 else 0.0
                     return Trade(setup_id, side, leg, signal_time, time, exit_time, entry,
                                  stop, target, exit_price, result, exit_price-entry, reason,
                                  sweep_level, pinbar_time, confirmation_time)
@@ -194,7 +196,8 @@ def _simulate_leg(
                         exit_price, reason = float(b["close"]), "time_exit"
                     else:
                         continue
-                    result = (exit_price - entry) / risk
+                    actual_risk = entry - stop
+                    result = (exit_price - entry) / actual_risk if actual_risk > 0 else 0.0
                     return Trade(setup_id, side, leg, signal_time, time, bid.index[k],
                                  entry, stop, target, exit_price, result, exit_price-entry,
                                  reason, sweep_level, pinbar_time, confirmation_time)
@@ -214,7 +217,8 @@ def _simulate_leg(
                     exit_price = float("nan")
                     exit_time = time
                 if reason:
-                    result = (entry - exit_price) / risk
+                    actual_risk = stop - entry
+                    result = (entry - exit_price) / actual_risk if actual_risk > 0 else 0.0
                     return Trade(setup_id, side, leg, signal_time, time, exit_time, entry,
                                  stop, target, exit_price, result, entry-exit_price, reason,
                                  sweep_level, pinbar_time, confirmation_time)
@@ -228,7 +232,8 @@ def _simulate_leg(
                         exit_price, reason = float(a["close"]), "time_exit"
                     else:
                         continue
-                    result = (entry - exit_price) / risk
+                    actual_risk = stop - entry
+                    result = (entry - exit_price) / actual_risk if actual_risk > 0 else 0.0
                     return Trade(setup_id, side, leg, signal_time, time, bid.index[k],
                                  entry, stop, target, exit_price, result, entry-exit_price,
                                  reason, sweep_level, pinbar_time, confirmation_time)
@@ -251,8 +256,10 @@ def run_backtest(
         raise ValueError("BID and ASK M5 timestamps must align exactly")
     if cfg.legs < 1 or cfg.legs > 3:
         raise ValueError("legs must be between 1 and 3")
-    levels = _confirmed_h1_levels(h1, cfg)
+    levels = sorted(_confirmed_h1_levels(h1, cfg), key=lambda x: x['available_at'])
     atr_h1 = _atr(h1)
+    level_start = 0
+    level_end = 0
     trades: list[Trade] = []
     setup_id = 0
     last_signal_index = -1
@@ -263,7 +270,11 @@ def run_backtest(
             continue
         now = bid.index[i]
         # Only levels confirmed before the current M5 bar began are eligible.
-        available = [x for x in levels if x["available_at"] <= now]
+        while level_end < len(levels) and levels[level_end]["available_at"] <= now:
+            level_end += 1
+        while level_start < level_end and now - levels[level_start]["pivot_time"] > max_age:
+            level_start += 1
+        available = levels[level_start:level_end]
         if not available:
             continue
         current = bid.iloc[i]
@@ -310,7 +321,9 @@ def run_backtest(
         risk = entry_trigger - stop if side == "long" else stop - entry_trigger
         if risk < cfg.min_stop_distance_price or risk > cfg.max_stop_distance_price:
             continue
-        targets = _next_targets(available, side, entry_trigger, now, max_age, cfg.legs)
+        confirmation_time = bid.index[conf_i]
+        target_levels = [x for x in levels if x["available_at"] <= confirmation_time and confirmation_time - x["pivot_time"] <= max_age]
+        targets = _next_targets(target_levels, side, entry_trigger, confirmation_time, max_age, cfg.legs)
         # Require at least one real next liquidity pool; never fabricate a target.
         if not targets:
             continue
