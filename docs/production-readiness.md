@@ -14,7 +14,10 @@ NEXUS OS is an active foundation/MVP build, not yet production-certified or publ
 - Transactional SQL-level tenant-isolation test passed: user B saw only their own workspace and could not read user A's workspace or membership; rollback verified zero test records remained. This used synthetic JWT subject claims, not real Auth sessions.
 - Supabase Security Advisor returned no security lints at the latest check. Performance Advisor reports 28 informational unused-index findings; do not remove indexes until workload evidence exists.
 - Supabase Edge Function `nexus-api` is ACTIVE (version 6), deployed from GitHub source with `verify_jwt=true` and `@supabase/server` user-auth middleware.
-- Supabase Edge Function `nexus-ingest` is ACTIVE (version 6), deployed from GitHub source with `verify_jwt=true` and user-scoped membership/role checks before privileged writes.
+- Supabase Edge Function `nexus-ingest` is ACTIVE (version 7), deployed from GitHub source with `verify_jwt=true` and user-scoped membership/role checks before calling the atomic ingestion RPC.
+- Migration `0006_atomic_market_ingestion` is applied. The RPC rechecks workspace membership, uses a fixed empty `search_path`, and is executable only by `service_role`; verification confirms anon/authenticated cannot execute it.
+- Market asset and observation writes are atomic. If the write block fails, it rolls back while the ingestion run is retained with failed status.
+- The Deepnote Command Center source is synchronized to the GitHub main-branch application and configured with project URL, publishable key and hosted-app redirect through Streamlit Secrets.
 - Bilingual Streamlit Command Center source supports Auth sign-in/sign-up, refresh, sign-out, workspace operations and CSV import UI.
 
 ## Not yet verified / not deployed
