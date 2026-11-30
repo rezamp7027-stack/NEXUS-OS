@@ -10,17 +10,29 @@ import streamlit as st
 
 from nexus.data.csv_ingest import parse_market_csv
 
-SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")
-PUBLISHABLE_KEY = os.getenv("SUPABASE_PUBLISHABLE_KEY", "")
-API_URL = os.getenv(
+def setting(name: str, default: str = "") -> str:
+    """Read deployment configuration from environment or Streamlit secrets."""
+    value = os.getenv(name)
+    if value:
+        return value
+    try:
+        secret_value = st.secrets.get(name, default)
+    except (AttributeError, KeyError, FileNotFoundError):
+        return default
+    return str(secret_value) if secret_value is not None else default
+
+
+SUPABASE_URL = setting("SUPABASE_URL").rstrip("/")
+PUBLISHABLE_KEY = setting("SUPABASE_PUBLISHABLE_KEY")
+API_URL = setting(
     "NEXUS_API_URL",
     f"{SUPABASE_URL}/functions/v1/nexus-api" if SUPABASE_URL else "",
 ).rstrip("/")
-INGEST_URL = os.getenv(
+INGEST_URL = setting(
     "NEXUS_INGEST_URL",
     f"{SUPABASE_URL}/functions/v1/nexus-ingest" if SUPABASE_URL else "",
 ).rstrip("/")
-APP_URL = os.getenv("NEXUS_APP_URL", "http://localhost:8501").rstrip("/")
+APP_URL = setting("NEXUS_APP_URL", "http://localhost:8501").rstrip("/")
 TIMEOUT = httpx.Timeout(15.0, connect=5.0)
 CSV_TEMPLATE = (
     "symbol,asset_class,price,currency,observed_at,source_key,retrieved_at,"
@@ -41,7 +53,7 @@ TEXT = {
         "confirm_email": "حساب ساخته شد. لینک تأیید به ایمیل شما ارسال شده است.",
         "email_verify_success": "ایمیل تأیید شد و وارد حساب شدی.",
         "email_verify_failed": "تأیید ایمیل ناموفق بود یا لینک منقضی شده است.",
-        "config_error": "تنظیمات اتصال Supabase کامل نیست. فایل .env را طبق README تنظیم کن.",
+        "config_error": "تنظیمات اتصال Supabase کامل نیست. متغیرهای محیطی یا Streamlit Secrets را طبق README تنظیم کن.",
         "auth_error": "ورود یا ثبت‌نام انجام نشد. اطلاعات را بررسی کن و دوباره تلاش کن.",
         "logout": "خروج",
         "workspaces": "فضاهای کاری",
@@ -79,7 +91,7 @@ TEXT = {
         "email_verify_success": "Email verified. You are signed in.",
         "email_verify_failed": "Email verification failed or the link has expired.",
         "config_error": (
-            "Supabase connection settings are missing. Configure .env as described in README."
+            "Supabase connection settings are missing. Configure environment variables or Streamlit Secrets as described in README."
         ),
         "auth_error": "Authentication failed. Check your details and try again.",
         "logout": "Sign out",
