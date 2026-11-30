@@ -1,4 +1,4 @@
-import { withSupabase } from "@supabase/server";
+import { withSupabase } from "npm:@supabase/server@1.9.2";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const SLUG=/^[a-z0-9][a-z0-9-]{1,62}$/;
 const json=(data:unknown,status=200)=>Response.json(data,{status,headers:{"Cache-Control":"no-store"}});
