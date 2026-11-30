@@ -16,7 +16,7 @@ NEXUS OS is an active foundation build, not yet a production-certified service.
 
 - A real Supabase Auth user and first workspace (Auth users, workspaces, memberships and audit events currently remain at zero; synthetic SQL test records were rolled back).
 - Real Supabase-issued access-token tests using two independent user sessions (a transactional SQL-level RLS simulation with two synthetic subjects has passed; see `database/tests/rls_tenant_isolation.sql`).
-- Production API hosting, TLS, domain, CORS and rate limiting.
+- Positive authenticated Edge Function invocation, production browser-origin CORS allowlist, and explicit rate-limit/abuse controls.
 - Edge Functions and scheduled ingestion jobs (the project currently has zero deployed Edge Functions and zero Storage buckets).
 - Approved external market-data providers, licensing, freshness and retry policies.
 - Production Streamlit deployment and authenticated API integration.
