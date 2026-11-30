@@ -378,19 +378,43 @@ def run_backtest(
 def calculate_metrics(trades: pd.DataFrame) -> dict:
     if trades.empty:
         return {
-            "trade_legs": 0, "setups": 0, "win_rate_pct": None,
-            "profit_factor": None, "expectancy_r": None,
-            "net_r": 0.0, "max_drawdown_r": 0.0,
-            "avg_win_r": None, "avg_loss_r": None,
+            "trade_legs": 0,
+            "setups": 0,
+            "win_rate_pct": None,
+            "profit_factor": None,
+            "expectancy_r": None,
+            "net_r": 0.0,
+            "max_drawdown_r": 0.0,
+            "avg_win_r": None,
+            "avg_loss_r": None,
+            "setup_win_rate_pct": None,
+            "avg_net_r_per_setup": None,
+            "positive_setups": 0,
+            "negative_setups": 0,
         }
+
     r = trades["result_r"].astype(float)
     wins = r[r > 0]
     losses = r[r < 0]
     gross_win = float(wins.sum())
     gross_loss = abs(float(losses.sum()))
-    equity = r.cumsum()
+
+    # Realized equity is accumulated in exit-time order, grouping simultaneous exits.
+    chronological = trades.assign(
+        _exit_time=pd.to_datetime(trades["exit_time"], utc=True)
+    )
+    equity = (
+        chronological.groupby("_exit_time")["result_r"]
+        .sum()
+        .sort_index()
+        .cumsum()
+    )
     peak = equity.cummax().clip(lower=0)
     drawdown = equity - peak
+
+    setup_r = trades.groupby("setup_id")["result_r"].sum()
+    setup_count = len(setup_r)
+
     return {
         "trade_legs": len(trades),
         "setups": int(trades["setup_id"].nunique()),
@@ -401,6 +425,14 @@ def calculate_metrics(trades: pd.DataFrame) -> dict:
         "max_drawdown_r": round(float(drawdown.min()), 4),
         "avg_win_r": round(float(wins.mean()), 4) if len(wins) else None,
         "avg_loss_r": round(float(losses.mean()), 4) if len(losses) else None,
-        "target_exit_pct": round(float((trades["exit_reason"] == "target").mean() * 100), 2),
-        "stop_exit_pct": round(float(trades["exit_reason"].str.startswith("stop").mean() * 100), 2),
+        "setup_win_rate_pct": round(float((setup_r > 0).mean() * 100), 2),
+        "avg_net_r_per_setup": round(float(setup_r.mean()), 4) if setup_count else None,
+        "positive_setups": int((setup_r > 0).sum()),
+        "negative_setups": int((setup_r < 0).sum()),
+        "target_exit_pct": round(
+            float((trades["exit_reason"] == "target").mean() * 100), 2
+        ),
+        "stop_exit_pct": round(
+            float(trades["exit_reason"].str.startswith("stop").mean() * 100), 2
+        ),
     }
