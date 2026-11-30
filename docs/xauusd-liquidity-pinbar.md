@@ -48,3 +48,16 @@ Baseline (119 filled setups, 356 trade legs):
 - Short legs: 153; average -0.6386 R, net -97.7124 R
 
 Interpretation: this initial specification is not profitable on the available pilot sample under the stated assumptions. The short side is the main negative contributor. The six-month, single-source, unlabelled-quote sample is too short and too weak for a final performance claim. Do not enable live trading. Next gates: obtain multi-year broker-appropriate bid/ask data, test spread/slippage sensitivity, add chronological out-of-sample and walk-forward splits, and re-check long/short behavior without selecting parameters on the final holdout.
+
+
+### Spread sensitivity
+
+The same rule set was re-run with different synthetic full-spread assumptions (USD per ounce); slippage remained USD 0.02 per fill.
+
+| Assumed full spread | Filled setups | Legs | Win rate | Profit factor | Expectancy (R/leg) | Net R |
+|---:|---:|---:|---:|---:|---:|---:|
+| $0.15 | 121 | 362 | 14.36% | 0.7298 | -0.2309 | -83.5913 |
+| $0.30 | 119 | 356 | 14.33% | 0.7211 | -0.2374 | -84.5013 |
+| $0.50 | 117 | 351 | 13.11% | 0.5989 | -0.3463 | -121.5356 |
+
+The negative expectancy persists across all three spread assumptions. This is a robustness warning, not proof of the strategy's long-run behavior.
