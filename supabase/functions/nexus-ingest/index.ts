@@ -97,7 +97,13 @@ function normalizeObservation(value: unknown): Record<string, unknown> {
   if (!currency || currency.length < 3 || currency.length > 8) {
     throw new Error("NEXUS_INVALID_ROW");
   }
-  if (!/^(?:\d+)(?:\.\d+)?$/.test(price) || !Number.isFinite(Number(price))) {
+  const [wholeDigits, fractionalDigits = ""] = price.split(".");
+  if (
+    !/^(?:\\d+)(?:\\.\\d+)?$/.test(price) ||
+    wholeDigits.length > 18 ||
+    fractionalDigits.length > 10 ||
+    !Number.isFinite(Number(price))
+  ) {
     throw new Error("NEXUS_INVALID_ROW");
   }
   if (!ISO_DATETIME.test(observedAt) || !Number.isFinite(Date.parse(observedAt))) {
@@ -306,7 +312,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
     await serviceRequest(
       `ingestion_runs?id=eq.${runId}`,
       "PATCH",
-      [{ status: "succeeded", finished_at: new Date().toISOString(), records_written: recordsWritten }],
+      { status: "succeeded", finished_at: new Date().toISOString(), records_written: recordsWritten },
       "return=minimal",
     );
     return jsonResponse(request, {
