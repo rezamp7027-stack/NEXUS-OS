@@ -14,7 +14,7 @@ def test_parse_market_csv_and_report_invalid_rows() -> None:
         "BAD", "crypto", "not-a-price", "USD", "2026-01-01T00:00:00Z",
         "feed-a", "2026-01-01T00:01:00Z", "", "", "",
     ]
-    content = "\\n".join([",".join(header), ",".join(good_row), ",".join(bad_row)])
+    content = "\n".join([",".join(header), ",".join(good_row), ",".join(bad_row)])
     observations, report = parse_market_csv(content)
     assert len(observations) == 1
     assert report.accepted == 1
@@ -26,7 +26,7 @@ def test_parse_market_csv_and_report_invalid_rows() -> None:
 
 def test_parse_market_csv_requires_schema() -> None:
     try:
-        parse_market_csv("symbol,price\\nBTC,1\\n")
+        parse_market_csv("symbol,price\nBTC,1\n")
     except ValueError as error:
         assert "missing required columns" in str(error)
     else:
