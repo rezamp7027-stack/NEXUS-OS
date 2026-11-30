@@ -22,8 +22,10 @@
 - Deepnote notebook smoke tests passed for environment, provenance/data validation, CSV ingestion, finance metrics and model evaluation. Latest recorded full notebook run: 2026-11-30, success.
 - GitHub CI previously passed Python 3.11 and 3.13 compile, Ruff and pytest checks; verify the latest commit's status before release.
 - Supabase Edge Function `nexus-api` is ACTIVE (version 6) with Gateway JWT verification enabled and user-scoped workspace and overview routes.
-- Supabase Edge Function `nexus-ingest` is ACTIVE (version 6) with Gateway JWT verification enabled. It checks caller membership and role before controlled ingestion writes.
-- Edge Function deployments were made from the matching GitHub source files.
+- Supabase Edge Function `nexus-ingest` is ACTIVE (version 7) with Gateway JWT verification enabled. It checks caller membership and role, then delegates all durable ingestion writes to an atomic database RPC restricted to `service_role`.
+- Edge Function deployments were made from the matching GitHub source files. `supabase/config.toml` now keeps `verify_jwt = true` for both user-authenticated functions, matching deployed configuration.
+- Market CSV ingestion uses migration `0006_atomic_market_ingestion`: asset and observation writes execute in one database transaction; on failure, those writes roll back and the ingestion run is retained as failed.
+- The Deepnote Command Center source is synchronized with `apps/command_center.py`; its hosted project reads deployment values from Streamlit Secrets or environment variables.
 
 ## Architecture principles
 
