@@ -7,11 +7,17 @@ from typing import Any
 import httpx
 import streamlit as st
 
+from nexus.data.csv_ingest import parse_market_csv
+
 SUPABASE_URL = os.getenv("SUPABASE_URL", "").rstrip("/")
 PUBLISHABLE_KEY = os.getenv("SUPABASE_PUBLISHABLE_KEY", "")
 API_URL = os.getenv(
     "NEXUS_API_URL",
     f"{SUPABASE_URL}/functions/v1/nexus-api" if SUPABASE_URL else "",
+).rstrip("/")
+INGEST_URL = os.getenv(
+    "NEXUS_INGEST_URL",
+    f"{SUPABASE_URL}/functions/v1/nexus-ingest" if SUPABASE_URL else "",
 ).rstrip("/")
 TIMEOUT = httpx.Timeout(15.0, connect=5.0)
 
@@ -78,6 +84,10 @@ TEXT = {
         "role_note": (
             "Visible information is constrained by your role and database security policies."
         ),
+        "market_import": "ورود داده‌های بازار از CSV",
+        "csv_upload": "فایل CSV",
+        "import_csv": "اعتبارسنجی و ورود داده‌ها",
+        "import_success": "تعداد رکوردهای ثبت‌شده",
         "welcome": "Sign in or create an account to begin.",
     },
 }
@@ -146,11 +156,13 @@ def api_request(
     method: str,
     path: str,
     payload: dict[str, Any] | None = None,
+    base_url: str | None = None,
 ) -> Any | None:
     session = st.session_state.get("nexus_session", {})
     token = session.get("access_token")
     if not token:
         return None
+    endpoint = (base_url or API_URL).rstrip("/")
     headers = {
         "apikey": PUBLISHABLE_KEY,
         "Authorization": f"Bearer {token}",
@@ -159,7 +171,7 @@ def api_request(
     try:
         response = httpx.request(
             method,
-            f"{API_URL}/{path.lstrip('/')}",
+            f"{endpoint}/{path.lstrip('/')}",
             headers=headers,
             json=payload,
             timeout=TIMEOUT,
@@ -214,6 +226,62 @@ def render_auth(t: dict[str, str]) -> None:
                 st.error(t["auth_error"])
 
 
+def render_market_import(t: dict[str, str], workspace_id: str) -> None:
+    with st.expander(t["market_import"], expanded=False):
+        uploaded_file = st.file_uploader(t["csv_upload"], type=["csv"], key=f"csv-{workspace_id}")
+        if uploaded_file is None:
+            return
+        try:
+            csv_content = uploaded_file.getvalue().decode("utf-8-sig")
+            observations, report = parse_market_csv(csv_content)
+        except (UnicodeDecodeError, ValueError):
+            st.error(t["api_error"])
+            return
+        quality_columns = st.columns(3)
+        quality_columns[0].metric("Accepted", report.accepted)
+        quality_columns[1].metric("Rejected", report.rejected)
+        quality_columns[2].metric("Duplicates", report.duplicates)
+        if report.warnings:
+            st.warning(" · ".join(report.warnings[:5]))
+        source_keys = {item.provenance.source_key for item in observations}
+        if not observations:
+            st.warning(t["api_error"])
+            return
+        if len(source_keys) != 1:
+            st.error("CSV must contain exactly one source_key per import.")
+            return
+        if st.button(t["import_csv"], key=f"import-{workspace_id}"):
+            payload = {
+                "source_key": next(iter(source_keys)),
+                "observations": [
+                    {
+                        "symbol": item.symbol,
+                        "asset_class": item.asset_class.value,
+                        "price": str(item.price),
+                        "currency": item.currency,
+                        "observed_at": item.observed_at.isoformat(),
+                        "retrieved_at": item.provenance.retrieved_at.isoformat(),
+                        "source_uri": item.provenance.source_uri,
+                        "license": item.provenance.license,
+                        "checksum": item.provenance.checksum,
+                        "metadata": item.metadata,
+                    }
+                    for item in observations
+                ],
+            }
+            result = api_request(
+                "POST",
+                f"/workspaces/{workspace_id}/market-observations",
+                payload,
+                base_url=INGEST_URL,
+            )
+            if isinstance(result, dict) and result.get("status") == "succeeded":
+                st.success(f"{t['import_success']}: {result.get('records_written', 0)}")
+                st.caption(f"Ingestion run: {result.get('ingestion_run_id', '')}")
+            else:
+                st.error(t["api_error"])
+
+
 def render_dashboard(t: dict[str, str]) -> None:
     session = st.session_state.get("nexus_session", {})
     user = session.get("user", {})
@@ -254,6 +322,7 @@ def render_dashboard(t: dict[str, str]) -> None:
         with st.expander(t["overview"], expanded=True):
             st.json(overview)
         st.caption(t["role_note"])
+        render_market_import(t, workspace_id)
     else:
         st.info(t["empty"])
 
