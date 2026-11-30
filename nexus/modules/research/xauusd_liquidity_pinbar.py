@@ -125,7 +125,8 @@ def _confirmed_h1_levels(h1: pd.DataFrame, cfg: StrategyConfig) -> list[dict]:
         if highs[pivot] >= window_h.max() and (window_h == highs[pivot]).sum() == 1:
             levels.append({
                 "kind": "high", "price": float(highs[pivot]),
-                "pivot_time": times[pivot], "available_at": times[confirmed_at] + pd.Timedelta(hours=1),
+                "pivot_time": times[pivot],
+                "available_at": times[confirmed_at] + pd.Timedelta(hours=1),
             })
         if lows[pivot] <= window_l.min() and (window_l == lows[pivot]).sum() == 1:
             levels.append({
@@ -291,9 +292,17 @@ def run_backtest(
             if now - lvl["pivot_time"] > max_age:
                 continue
             price = float(lvl["price"])
-            if lvl["kind"] == "low" and float(current["low"]) < price - tolerance and float(current["close"]) > price:
+            if (
+                lvl["kind"] == "low"
+                and float(current["low"]) < price - tolerance
+                and float(current["close"]) > price
+            ):
                 sweep_candidates.append(("long", price))
-            elif lvl["kind"] == "high" and float(current["high"]) > price + tolerance and float(current["close"]) < price:
+            elif (
+                lvl["kind"] == "high"
+                and float(current["high"]) > price + tolerance
+                and float(current["close"]) < price
+            ):
                 sweep_candidates.append(("short", price))
         if not sweep_candidates:
             continue
@@ -316,14 +325,28 @@ def run_backtest(
             continue
 
         pin = bid.iloc[pin_i]
-        entry_trigger = float(pin["close"]) + cfg.entry_buffer_price if side == "long" else float(pin["close"]) - cfg.entry_buffer_price
-        stop = float(pin["low"]) - cfg.stop_buffer_price if side == "long" else float(pin["high"]) + cfg.stop_buffer_price
+        entry_trigger = (
+            float(pin["close"]) + cfg.entry_buffer_price
+            if side == "long"
+            else float(pin["close"]) - cfg.entry_buffer_price
+        )
+        stop = (
+            float(pin["low"]) - cfg.stop_buffer_price
+            if side == "long"
+            else float(pin["high"]) + cfg.stop_buffer_price
+        )
         risk = entry_trigger - stop if side == "long" else stop - entry_trigger
         if risk < cfg.min_stop_distance_price or risk > cfg.max_stop_distance_price:
             continue
         confirmation_time = bid.index[conf_i]
-        target_levels = [x for x in levels if x["available_at"] <= confirmation_time and confirmation_time - x["pivot_time"] <= max_age]
-        targets = _next_targets(target_levels, side, entry_trigger, confirmation_time, max_age, cfg.legs)
+        target_levels = [
+            x for x in levels
+            if x["available_at"] <= confirmation_time
+            and confirmation_time - x["pivot_time"] <= max_age
+        ]
+        targets = _next_targets(
+            target_levels, side, entry_trigger, confirmation_time, max_age, cfg.legs
+        )
         # Require at least one real next liquidity pool; never fabricate a target.
         if not targets:
             continue
