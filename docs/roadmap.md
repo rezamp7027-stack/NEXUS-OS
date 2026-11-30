@@ -17,6 +17,7 @@
 - [x] Private CSV ingestion Edge Function `nexus-ingest` deployed with JWT verification, workspace membership/role checks, batch validation, provenance, source tracking and ingestion-run audit records.
 - [x] Command Center CSV import path wired to the ingestion function.
 - [x] Pure financial risk/performance metrics and Decimal-based business KPI primitives added with unit tests.
+- [x] Auth email-confirmation redirect and token-hash callback implemented; SMTP and redirect allowlist configuration remain external setup.
 - [x] Private Deepnote Streamlit operations dashboard created, attached to the PostgreSQL integration and reporting healthy app status.
 - [x] Deno dependency versions pinned with committed lockfiles; Edge Functions type-checked and validation unit tests added.
 
