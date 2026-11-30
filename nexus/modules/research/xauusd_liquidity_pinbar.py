@@ -279,7 +279,7 @@ def run_backtest(
             continue
         current = bid.iloc[i]
         # ATR value from the latest fully closed H1 candle at/before this M5 time.
-        h1_pos = h1.index.searchsorted(now, side="left") - 1
+        h1_pos = h1.index.searchsorted(now - pd.Timedelta(hours=1), side="right") - 1
         if h1_pos < 14:
             continue
         atr_value = float(atr_h1.iloc[h1_pos])
@@ -347,7 +347,7 @@ def run_backtest(
         "m5_bars": len(bid), "h1_bars": len(h1),
         "from_utc": bid.index.min().isoformat() if len(bid) else None,
         "to_utc": bid.index.max().isoformat() if len(bid) else None,
-        "source": "Dukascopy BID/ASK; broker-specific fills not guaranteed",
+        "source": "Caller-supplied BID/ASK OHLC; broker-specific fills not guaranteed",
     }
     return frame, metrics
 
