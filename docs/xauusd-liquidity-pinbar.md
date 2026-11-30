@@ -19,7 +19,7 @@
 9. One setup at a time; no overlapping new setup until the confirmation window closes. Time exit after 288 M5 bars (24 hours).
 
 ## Data
-Use Dukascopy bid and ask OHLC files. Download M5 and H1 separately, align timestamps, check duplicates/gaps, market closure intervals, impossible OHLC, and bid/ask inversion. Do not mix broker feeds without recording the source. Dukascopy has published XAUUSD M5/H1 history from 2003-05-05 UTC. The downloader command is documented at https://www.dukascopy-node.app/instrument/xauusd.
+Preferred production research source: Dukascopy bid and ask OHLC/tick data. Dukascopy publishes XAUUSD M5/H1 history from 2003-05-05 UTC; downloader documentation: https://www.dukascopy-node.app/instrument/xauusd. The direct Dukascopy request from the Deepnote runtime returned HTTP 403 (CloudFront), so no Dukascopy data was ingested in the current pilot.\n\nPilot fallback: public GetData XAUUSD M5 and H1 GitHub samples, loaded from `getdata-finance/xauusd-5m-ohlcv-metals-historical-data` and `getdata-finance/xauusd-1h-ohlcv-metals-historical-data`. The sample quote side is unspecified and contains no separate bid/ask. The pilot therefore creates synthetic bid/ask around the reference OHLC using a fixed full spread assumption; this is exploratory only and must not be treated as broker-accurate execution.
 
 ## Validation plan
 - Run a unit test suite on synthetic candles.
@@ -29,3 +29,22 @@ Use Dukascopy bid and ask OHLC files. Download M5 and H1 separately, align times
 - Report win rate, profit factor, expectancy in R, net R, max drawdown in R, average win/loss, sample size, and results by year/session/volatility regime.
 - Repeat with higher spread and slippage assumptions.
 - Never claim the strategy works from an in-sample win rate alone.
+
+
+## Preliminary pilot result (not a validated edge)
+
+Dataset: public GetData reference OHLC sample, 2026-03-26 through 2026-09-25 UTC; 35,954 M5 bars and 3,006 H1 bars. Quality checks found zero duplicate timestamps, zero missing OHLC rows and zero invalid OHLC bars. Session/weekend gaps remain and are not treated as missing trading bars.
+
+Execution assumptions: fixed full spread USD 0.30, slippage USD 0.02 per fill, synthetic BID/ASK derived from unlabelled reference OHLC. Results are not broker-specific.
+
+Baseline (119 filled setups, 356 trade legs):
+- Leg-level win rate: 14.33%
+- Profit factor: 0.7211
+- Expectancy: -0.2374 R per leg
+- Net: -84.5013 R
+- Maximum drawdown: -152.8457 R
+- Setup-level win rate: 15.13%; average net result: -0.7101 R per setup
+- Long legs: 203; average +0.0651 R, net +13.2111 R
+- Short legs: 153; average -0.6386 R, net -97.7124 R
+
+Interpretation: this initial specification is not profitable on the available pilot sample under the stated assumptions. The short side is the main negative contributor. The six-month, single-source, unlabelled-quote sample is too short and too weak for a final performance claim. Do not enable live trading. Next gates: obtain multi-year broker-appropriate bid/ask data, test spread/slippage sensitivity, add chronological out-of-sample and walk-forward splits, and re-check long/short behavior without selecting parameters on the final holdout.
