@@ -13,6 +13,7 @@ dependencies = ["pydantic>=2.7,<3", "pydantic-settings>=2.2,<3", "python-dotenv>
 [project.optional-dependencies]
 data = ["pandas>=2.2,<3", "numpy>=1.26,<3", "polars>=1.0,<2", "duckdb>=1.0,<2"]
 supabase = ["supabase>=2.5,<3"]
+ui = ["streamlit>=1.38,<2"]
 dev = ["pytest>=8,<9", "ruff>=0.5,<1", "mypy>=1.10,<2"]
 
 [tool.setuptools.packages.find]
