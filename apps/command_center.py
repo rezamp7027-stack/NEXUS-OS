@@ -20,6 +20,10 @@ INGEST_URL = os.getenv(
     f"{SUPABASE_URL}/functions/v1/nexus-ingest" if SUPABASE_URL else "",
 ).rstrip("/")
 TIMEOUT = httpx.Timeout(15.0, connect=5.0)
+CSV_TEMPLATE = (
+    "symbol,asset_class,price,currency,observed_at,source_key,retrieved_at,"
+    "source_uri,license,checksum\\n"
+)
 
 TEXT = {
     "fa": {
@@ -52,6 +56,7 @@ TEXT = {
         "role_note": "نمایش اطلاعات بر اساس نقش و سیاست‌های امنیتی پایگاه داده محدود شده است.",
         "market_import": "ورود داده‌های بازار از CSV",
         "csv_upload": "فایل CSV",
+        "download_template": "دریافت قالب CSV",
         "import_csv": "اعتبارسنجی و ورود داده‌ها",
         "import_success": "تعداد رکوردهای ثبت‌شده",
         "welcome": "برای شروع وارد حساب شو یا حساب جدید بساز.",
@@ -90,6 +95,7 @@ TEXT = {
         ),
         "market_import": "Import market data from CSV",
         "csv_upload": "CSV file",
+        "download_template": "Download CSV template",
         "import_csv": "Validate and import",
         "import_success": "Records written",
         "welcome": "Sign in or create an account to begin.",
@@ -232,6 +238,12 @@ def render_auth(t: dict[str, str]) -> None:
 
 def render_market_import(t: dict[str, str], workspace_id: str) -> None:
     with st.expander(t["market_import"], expanded=False):
+        st.download_button(
+            t["download_template"],
+            data=CSV_TEMPLATE,
+            file_name="nexus_market_data_template.csv",
+            mime="text/csv",
+        )
         uploaded_file = st.file_uploader(
             t["csv_upload"],
             type=["csv"],
