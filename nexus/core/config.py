@@ -1,6 +1,6 @@
 """Typed application settings. Secrets are read from environment variables only."""
-
 from functools import lru_cache
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     supported_locales: str = "fa,en"
     supabase_url: str | None = None
     supabase_publishable_key: str | None = None
+    supabase_secret_key: SecretStr | None = None
 
     @property
     def locales(self) -> tuple[str, ...]:
