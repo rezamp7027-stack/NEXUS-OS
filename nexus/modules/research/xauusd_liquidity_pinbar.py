@@ -124,7 +124,7 @@ def _confirmed_h1_levels(h1: pd.DataFrame, cfg: StrategyConfig) -> list[dict]:
         if highs[pivot] >= window_h.max() and (window_h == highs[pivot]).sum() == 1:
             levels.append({
                 "kind": "high", "price": float(highs[pivot]),
-                "pivot_time": times[pivot], "available_at": times[confirmed_at],
+                "pivot_time": times[pivot], "available_at": times[confirmed_at] + pd.Timedelta(hours=1),
             })
         if lows[pivot] <= window_l.min() and (window_l == lows[pivot]).sum() == 1:
             levels.append({
@@ -268,7 +268,7 @@ def run_backtest(
             continue
         current = bid.iloc[i]
         # ATR value from the latest fully closed H1 candle at/before this M5 time.
-        h1_pos = h1.index.searchsorted(now, side="right") - 1
+        h1_pos = h1.index.searchsorted(now, side="left") - 1
         if h1_pos < 14:
             continue
         atr_value = float(atr_h1.iloc[h1_pos])
