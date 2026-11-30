@@ -50,6 +50,10 @@ TEXT = {
         "api_error": "دریافت اطلاعات از API ناموفق بود.",
         "created": "فضای کاری ایجاد شد.",
         "role_note": "نمایش اطلاعات بر اساس نقش و سیاست‌های امنیتی پایگاه داده محدود شده است.",
+        "market_import": "ورود داده‌های بازار از CSV",
+        "csv_upload": "فایل CSV",
+        "import_csv": "اعتبارسنجی و ورود داده‌ها",
+        "import_success": "تعداد رکوردهای ثبت‌شده",
         "welcome": "برای شروع وارد حساب شو یا حساب جدید بساز.",
     },
     "en": {
@@ -84,10 +88,10 @@ TEXT = {
         "role_note": (
             "Visible information is constrained by your role and database security policies."
         ),
-        "market_import": "ورود داده‌های بازار از CSV",
-        "csv_upload": "فایل CSV",
-        "import_csv": "اعتبارسنجی و ورود داده‌ها",
-        "import_success": "تعداد رکوردهای ثبت‌شده",
+        "market_import": "Import market data from CSV",
+        "csv_upload": "CSV file",
+        "import_csv": "Validate and import",
+        "import_success": "Records written",
         "welcome": "Sign in or create an account to begin.",
     },
 }
@@ -181,7 +185,7 @@ def api_request(
             headers["Authorization"] = f"Bearer {session['access_token']}"
             response = httpx.request(
                 method,
-                f"{API_URL}/{path.lstrip('/')}",
+                f"{endpoint}/{path.lstrip('/')}",
                 headers=headers,
                 json=payload,
                 timeout=TIMEOUT,
@@ -228,7 +232,11 @@ def render_auth(t: dict[str, str]) -> None:
 
 def render_market_import(t: dict[str, str], workspace_id: str) -> None:
     with st.expander(t["market_import"], expanded=False):
-        uploaded_file = st.file_uploader(t["csv_upload"], type=["csv"], key=f"csv-{workspace_id}")
+        uploaded_file = st.file_uploader(
+            t["csv_upload"],
+            type=["csv"],
+            key=f"csv-{workspace_id}",
+        )
         if uploaded_file is None:
             return
         try:
