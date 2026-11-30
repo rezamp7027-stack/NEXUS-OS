@@ -284,7 +284,8 @@ def render_demo_workspace(language: str) -> None:
     pages = ["نمای کلی", "بازارها", "آزمایشگاه استراتژی", "مدیریت داده", "رویدادها"] if fa else ["Overview", "Markets", "Strategy lab", "Data management", "Activity"]
     page = st.sidebar.radio("Demo navigation", pages, label_visibility="collapsed")
     st.info(note)
-    st.title(title)
+    st.title("NEXUS OS")
+    st.subheader(title)
     if page == pages[0]:
         labels = ["دارایی‌های تحت پایش", "منابع داده", "اجرای تحلیل‌ها", "هشدارهای باز"] if fa else ["Monitored assets", "Data sources", "Analysis runs", "Open alerts"]
         cols = st.columns(4)
