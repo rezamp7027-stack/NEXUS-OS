@@ -970,7 +970,8 @@ def render_demo_workspace(language: str) -> None:
         st.write("Market feed: Synthetic sample series")
         st.write("CSV workflow: Parse, validate, deduplicate, preview and export")
         st.write(
-            "Live workspace: Available from the mode selector; requires configured API and user session"
+            "Live workspace: Available from the mode selector; requires configured API "
+            "and user session"
         )
     st.caption("NEXUS OS · Demo / Local")
 
