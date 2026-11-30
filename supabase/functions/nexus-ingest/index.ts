@@ -9,7 +9,6 @@ import {
   type NormalizedObservation,
 } from "./validation.ts";
 
-
 function json(body: unknown, status = 200): Response {
   return Response.json(body, {
     status,
@@ -17,10 +16,10 @@ function json(body: unknown, status = 200): Response {
   });
 }
 
-
 Deno.serve(
   withSupabase({ auth: "user" }, async (request, ctx) => {
     if (request.method !== "POST") return json({ error: "Method not allowed." }, 405);
+
     const { data: authData, error: authError } = await ctx.supabase.auth.getUser();
     const user = authData.user;
     if (authError || !user) return json({ error: "Authentication required." }, 401);
@@ -58,7 +57,7 @@ Deno.serve(
       return json({ error: "Provide between 1 and 1000 observations." }, 422);
     }
 
-    // The user-scoped client applies RLS before any admin write is attempted.
+    // Authorize with the caller-scoped client before using the privileged RPC.
     const { data: membership, error: membershipError } = await ctx.supabase
       .from("workspace_members")
       .select("role")
@@ -78,124 +77,34 @@ Deno.serve(
       return json({ error: "One or more observations are invalid." }, 422);
     }
     const observations = deduplicateObservations(normalized);
-    const sourceKey = body.source_key;
-    const retrievedAt = new Date().toISOString();
-    const admin = ctx.supabaseAdmin;
-    let runId: string | null = null;
 
-    try {
-      const { data: source, error: sourceError } = await admin
-        .from("data_sources")
-        .upsert([{
-          workspace_id: workspaceId,
-          name: sourceKey,
-          source_type: "manual_csv",
-          status: "active",
-          configuration: { ingestion_mode: "csv_upload", last_imported_at: retrievedAt },
-          created_by: user.id,
-        }], { onConflict: "workspace_id,name" })
-        .select("id")
-        .single();
-      if (sourceError || !source) throw new Error("source_write_failed");
+    // One database RPC owns the complete write transaction. If an observation
+    // write fails, all asset/observation writes roll back and the run is marked failed.
+    const { data: result, error: ingestionError } = await ctx.supabaseAdmin.rpc(
+      "nexus_ingest_market_observations",
+      {
+        p_workspace_id: workspaceId,
+        p_user_id: user.id,
+        p_source_key: body.source_key,
+        p_observations: observations,
+        p_records_seen: normalized.length,
+        p_records_deduplicated: normalized.length - observations.length,
+      },
+    );
 
-      const { data: run, error: runError } = await admin
-        .from("ingestion_runs")
-        .insert({
-          workspace_id: workspaceId,
-          data_source_id: source.id,
-          status: "running",
-          started_at: retrievedAt,
-          records_seen: normalized.length,
-          metadata: {
-            source_key: sourceKey,
-            format: "csv",
-            deduplicated: normalized.length - observations.length,
-          },
-        })
-        .select("id")
-        .single();
-      if (runError || !run) throw new Error("run_create_failed");
-      runId = run.id;
-
-      const assetMap = new Map<string, Record<string, unknown>>();
-      for (const row of observations) {
-        const key = row.symbol + "|" + row.asset_class;
-        if (!assetMap.has(key)) {
-          assetMap.set(key, {
-            workspace_id: workspaceId,
-            symbol: row.symbol,
-            asset_class: row.asset_class,
-            quote_currency: row.currency,
-            metadata: { source_key: sourceKey },
-          });
-        }
-      }
-      const { data: assets, error: assetError } = await admin
-        .from("market_assets")
-        .upsert([...assetMap.values()], { onConflict: "workspace_id,symbol,asset_class" })
-        .select("id,symbol,asset_class");
-      if (assetError || !assets?.length) throw new Error("asset_write_failed");
-      const assetIds = new Map(
-        assets.map((asset) => [asset.symbol + "|" + asset.asset_class, asset.id]),
-      );
-
-      const observationRows = observations.map((row) => {
-        const assetId = assetIds.get(row.symbol + "|" + row.asset_class);
-        if (!assetId) throw new Error("asset_mapping_failed");
-        return {
-          workspace_id: workspaceId,
-          asset_id: assetId,
-          source_key: sourceKey,
-          observed_at: row.observed_at,
-          price: row.price,
-          currency: row.currency,
-          metadata: {
-            ...row.metadata,
-            retrieved_at: row.retrieved_at,
-            source_uri: row.source_uri,
-            license: row.license,
-            checksum: row.checksum,
-          },
-        };
-      });
-      const { data: written, error: observationError } = await admin
-        .from("market_observations")
-        .upsert(observationRows, {
-          onConflict: "workspace_id,asset_id,source_key,observed_at",
-        })
-        .select("id");
-      if (observationError) throw new Error("observation_write_failed");
-      const recordsWritten = written?.length ?? observations.length;
-      const { error: finishError } = await admin
-        .from("ingestion_runs")
-        .update({
-          status: "succeeded",
-          finished_at: new Date().toISOString(),
-          records_written: recordsWritten,
-        })
-        .eq("id", runId);
-      if (finishError) throw new Error("run_update_failed");
-
-      return json({
-        status: "succeeded",
-        ingestion_run_id: runId,
-        records_seen: normalized.length,
-        records_deduplicated: normalized.length - observations.length,
-        records_written: recordsWritten,
-      }, 201);
-    } catch (error) {
-      if (runId) {
-        await admin.from("ingestion_runs").update({
-          status: "failed",
-          finished_at: new Date().toISOString(),
-          error_summary: "Ingestion failed.",
-        }).eq("id", runId);
-      }
-      console.error("nexus-ingest failed", {
-        error_type: error instanceof Error ? error.name : "unknown",
-        ingestion_run_id: runId,
+    if (ingestionError || !isObject(result)) {
+      console.error("nexus-ingest RPC failed", {
+        error_type: ingestionError?.name ?? "unknown",
       });
       return json({ error: "Ingestion could not be completed." }, 502);
     }
+    if (result.status !== "succeeded") {
+      return json({
+        error: "Ingestion could not be completed.",
+        ingestion_run_id: result.ingestion_run_id ?? null,
+      }, 502);
+    }
+
+    return json(result, 201);
   }),
 );
