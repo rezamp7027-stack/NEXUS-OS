@@ -28,6 +28,19 @@ curl \\
 
 The Edge Function calls Supabase Auth to validate the user, then forwards the same user JWT and publishable key to PostgREST. It does not use a service-role or secret key. All tenant reads and workspace provisioning are subject to database RLS. CORS can be restricted using the Edge Function secret `NEXUS_CORS_ORIGINS` (comma-separated exact origins); without a configured allowlist, the function allows wildcard origins but does not enable credentialed cookies. Bearer authentication remains mandatory.
 
+## Streamlit Command Center
+
+The bilingual Streamlit UI supports email/password sign-in, sign-up, token refresh, workspace listing/creation and role-aware workspace summaries through the hosted Edge Function. It stores access/refresh tokens only in Streamlit's per-session server-side state and never displays them.
+
+Configure `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `NEXUS_API_URL` in the runtime environment, then run:
+
+```bash
+pip install -e ".[ui]"
+streamlit run apps/command_center.py
+```
+
+The Supabase Auth project may require email confirmation and a production SMTP provider. No Auth user has been created yet, so the positive sign-in path still needs a real user test.
+
 ## Local FastAPI runtime
 
 Run locally with:
