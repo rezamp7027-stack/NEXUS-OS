@@ -17,6 +17,8 @@ Routes (all require a valid Supabase user access token):
 - `POST /workspaces`: create workspace through the authenticated `public.create_workspace(p_name,p_slug)` RPC.
 - `GET /workspaces/{workspace_id}/overview`: RLS-filtered operational counts.
 
+A separate `nexus-ingest` Edge Function accepts `POST /workspaces/{workspace_id}/market-observations` for batches of 1–1,000 validated market observations. It verifies the caller and workspace membership with the user JWT, allows only owner/admin/analyst roles, and then performs narrowly scoped writes with the server-only Supabase service-role key. It creates/updates a `data_sources` record and `ingestion_runs` audit record, upserts assets and observations idempotently, preserves source provenance, and records failed runs. The service-role key is never sent to the client.
+
 Example request:
 
 ```bash
