@@ -9,14 +9,15 @@ NEXUS OS is an active foundation build, not yet a production-certified service.
 - 20 public tables have RLS enabled and 20 policies are present.
 - Deepnote PostgreSQL Session Pooler integration is attached and a live read-only SQL query succeeded.
 - Deepnote notebook smoke tests for contracts, CSV ingestion, finance metrics and model evaluation passed.
+- Transactional SQL-level tenant-isolation test passed: user B saw only their own workspace and could not read user A's workspace or membership; rollback verified zero test records remained.
 - A minimal authenticated API implementation is maintained in GitHub; its deployment and end-to-end auth tests remain gated.
 
 ## Not yet verified / not deployed
 
-- A real Supabase Auth user and first workspace.
-- Cross-workspace negative RLS tests using two independent user sessions.
+- A real Supabase Auth user and first workspace (Auth users, workspaces, memberships and audit events currently remain at zero; synthetic SQL test records were rolled back).
+- Real Supabase-issued access-token tests using two independent user sessions (a transactional SQL-level RLS simulation with two synthetic subjects has passed; see `database/tests/rls_tenant_isolation.sql`).
 - Production API hosting, TLS, domain, CORS and rate limiting.
-- Edge Functions and scheduled ingestion jobs.
+- Edge Functions and scheduled ingestion jobs (the project currently has zero deployed Edge Functions and zero Storage buckets).
 - Approved external market-data providers, licensing, freshness and retry policies.
 - Production Streamlit deployment and authenticated API integration.
 - Backup retention, restore rehearsal, alert routing and incident response.
