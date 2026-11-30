@@ -8,7 +8,7 @@
 - **Supabase** — PostgreSQL 17, Auth, row-level security, durable records and audit trail.
 - **Deepnote** — Python research, analytics, model experiments and reproducible data-quality checks.
 - **FastAPI** — authenticated application API. User access tokens are verified by Supabase Auth and forwarded to PostgREST so database RLS remains authoritative.
-- **Streamlit** — initial Command Center UI; it is currently a prototype shell and is not yet a deployed production application.
+- **Streamlit** — bilingual, authenticated Command Center UI using Supabase Auth and the JWT-protected Edge API; local Docker packaging is included, while public hosting is still a release gate.
 
 ## Verified foundation
 
@@ -19,7 +19,7 @@
 - Supabase Security Advisor previously returned no warning-severity security issues; current informational unused-index findings are expected before workload exists and must not be blindly removed.
 - Deepnote's NEXUS-SUPABASE PostgreSQL Session Pooler integration is attached. A live read-only SQL test succeeded: PostgreSQL 17.12, 20 public tables, 20 RLS-enabled tables and 20 policies.
 - Deepnote notebook smoke tests passed for environment, provenance/data validation, CSV ingestion, finance metrics and model evaluation.
-- A JWT-verified Supabase Edge Function `nexus-api` is deployed (version 1, `verify_jwt=true`) with user-scoped workspace and overview routes. The FastAPI implementation is also maintained for local/self-hosted runtime; valid-user-token invocation tests remain gated because no Auth users have been provisioned.
+- A JWT-verified Supabase Edge Function `nexus-api` is deployed (version 2, `verify_jwt=true`) with user-scoped workspace and overview routes. The FastAPI implementation is also maintained for local/self-hosted runtime; valid-user-token invocation tests remain gated because no Auth users have been provisioned.
 
 ## Architecture principles
 
