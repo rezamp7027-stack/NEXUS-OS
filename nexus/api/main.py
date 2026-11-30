@@ -173,7 +173,10 @@ async def _rest(
     try:
         return response.json()
     except ValueError as exc:
-        raise HTTPException(status_code=502, detail="Database returned an invalid response.") from exc
+        raise HTTPException(
+            status_code=502,
+            detail="Database returned an invalid response.",
+        ) from exc
 
 
 @app.get("/health/live", tags=["health"])
