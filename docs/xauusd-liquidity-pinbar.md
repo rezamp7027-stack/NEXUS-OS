@@ -54,11 +54,11 @@ Interpretation: this initial specification is not profitable on the available pi
 
 The same rule set was re-run with different synthetic full-spread assumptions (USD per ounce); slippage remained USD 0.02 per fill.
 
-| Assumed full spread | Filled setups | Legs | Win rate | Profit factor | Expectancy (R/leg) | Net R |
-|---:|---:|---:|---:|---:|---:|---:|
-| $0.15 | 121 | 362 | 14.36% | 0.7298 | -0.2309 | -83.5913 |
-| $0.30 | 119 | 356 | 14.33% | 0.7211 | -0.2374 | -84.5013 |
-| $0.50 | 117 | 351 | 13.11% | 0.5989 | -0.3463 | -121.5356 |
+| Assumed full spread | Filled setups | Legs | Win rate | Profit factor | Expectancy (R/leg) | Net R | Max drawdown (R) |
+|---:|---:|---:|---:|---:|---:|---:|---:|
+| $0.15 | 121 | 362 | 14.36% | 0.7298 | -0.2309 | -83.5913 | -151.7029 |
+| $0.30 | 119 | 356 | 14.33% | 0.7211 | -0.2374 | -84.5013 | -149.8221 |
+| $0.50 | 117 | 351 | 13.11% | 0.5989 | -0.3463 | -121.5356 | -152.2588 |
 
 The negative expectancy persists across all three spread assumptions. Maximum drawdown is calculated from realized R grouped and ordered by exit timestamp; it is not an account-equity percentage and does not model concurrent open exposure. This is a robustness warning, not proof of the strategy's long-run behavior.
 
