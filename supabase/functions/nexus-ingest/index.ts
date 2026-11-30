@@ -99,7 +99,7 @@ function normalizeObservation(value: unknown): Record<string, unknown> {
   }
   const [wholeDigits, fractionalDigits = ""] = price.split(".");
   if (
-    !/^(?:\\d+)(?:\\.\\d+)?$/.test(price) ||
+    !/^(?:\d+)(?:\\.\d+)?$/.test(price) ||
     wholeDigits.length > 18 ||
     fractionalDigits.length > 10 ||
     !Number.isFinite(Number(price))
