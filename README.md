@@ -7,8 +7,9 @@
 - **GitHub** — source of truth for application code, SQL migrations, tests, CI and operational documentation.
 - **Supabase** — PostgreSQL 17, Auth, row-level security, durable records and audit trail.
 - **Deepnote** — Python research, analytics, model experiments and reproducible data-quality checks.
-- **FastAPI** — authenticated application API. User access tokens are verified by Supabase Auth and forwarded to PostgREST so database RLS remains authoritative.
-- **Streamlit** — bilingual, authenticated Command Center UI using Supabase Auth and the JWT-protected Edge API; local Docker packaging is included, while public hosting is still a release gate.
+- **FastAPI** — authenticated application API for local/self-hosted runtime.
+- **Supabase Edge Functions** — hosted authenticated API and controlled ingestion endpoints.
+- **Streamlit** — bilingual Command Center prototype; public hosting remains a release gate.
 
 ## Verified foundation
 
@@ -16,11 +17,13 @@
 - 20 public tables exist; all 20 have RLS enabled and 20 public policies are installed.
 - Client roles are read-only by default; privileged database writes are not exposed as broad table grants.
 - Workspace provisioning uses an authenticated SECURITY INVOKER RPC wrapper and a private SECURITY DEFINER worker.
-- Supabase Security Advisor previously returned no warning-severity security issues; current informational unused-index findings are expected before workload exists and must not be blindly removed.
+- Supabase Security Advisor currently reports no warning-level security findings; 28 informational unused-index findings remain and must be triaged after workload exists, not blindly removed.
 - Deepnote's NEXUS-SUPABASE PostgreSQL Session Pooler integration is attached. A live read-only SQL test succeeded: PostgreSQL 17.12, 20 public tables, 20 RLS-enabled tables and 20 policies.
-- Deepnote notebook smoke tests passed for environment, provenance/data validation, CSV ingestion, finance metrics and model evaluation.
-- A JWT-verified Supabase Edge Function `nexus-api` is deployed (version 4, using `@supabase/server` user-auth middleware) with user-scoped workspace and overview routes.
-- A separate `nexus-ingest` Edge Function is deployed (version 3, using `@supabase/server` user-auth middleware) for workspace-authorized CSV market-data ingestion. It checks the caller's membership and role before using the server-only admin client to write source, ingestion-run, asset and observation records after a role check. The FastAPI implementation is also maintained for local/self-hosted runtime; valid-user-token invocation tests remain gated because no Auth users have been provisioned.
+- Deepnote notebook smoke tests passed for environment, provenance/data validation, CSV ingestion, finance metrics and model evaluation. Latest recorded full notebook run: 2026-11-30, success.
+- GitHub CI previously passed Python 3.11 and 3.13 compile, Ruff and pytest checks; verify the latest commit's status before release.
+- Supabase Edge Function `nexus-api` is ACTIVE (version 6) with Gateway JWT verification enabled and user-scoped workspace and overview routes.
+- Supabase Edge Function `nexus-ingest` is ACTIVE (version 6) with Gateway JWT verification enabled. It checks caller membership and role before controlled ingestion writes.
+- Edge Function deployments were made from the matching GitHub source files.
 
 ## Architecture principles
 
@@ -41,6 +44,7 @@
 - `nexus/data/`: contracts, validation and ingestion
 - `nexus/modules/`: finance, BI, research and AI/ML domains
 - `database/migrations/`: ordered Supabase SQL migrations
+- `supabase/functions/`: deployed Edge Function source
 - `docs/`: architecture, security, API and operational runbooks
 - `notebooks/`: Deepnote research notes and experiments
 - `tests/`: automated tests
@@ -54,7 +58,7 @@
 4. Run checks: `ruff check . && pytest -q`.
 5. Start API: `uvicorn nexus.api.main:app --reload`.
 6. Install UI dependencies separately: `pip install -e ".[ui]"`.
-7. Launch prototype UI: `streamlit run apps/command_center.py`.
+7. Launch the Command Center prototype: `streamlit run apps/command_center.py`.
 
 ## Supabase target
 
@@ -68,11 +72,11 @@ Never apply these migrations to the legacy Crash project.
 ## API configuration
 
 - `SUPABASE_URL`: Supabase project API URL.
-- `SUPABASE_PUBLISHABLE_KEY`: publishable key used server-side as the Data API key.
+- `SUPABASE_PUBLISHABLE_KEY`: publishable key used as the Data API key.
 - `ENVIRONMENT`: use `production` to disable interactive API docs.
 - `NEXUS_CORS_ORIGINS`: comma-separated exact browser origins; do not use wildcard origins with credentials.
 
-The `nexus-api` function uses user-scoped Supabase access and RLS, without an admin key. The separate `nexus-ingest` function uses the SDK's server-only admin context only after checking user identity, workspace membership and role. See [API documentation](docs/api.md).
+The `nexus-api` function uses user-scoped Supabase access and RLS. The separate `nexus-ingest` function uses the SDK's server-only admin context only after checking user identity, workspace membership and role. Both deployed functions currently require Gateway JWT verification. See [API documentation](docs/api.md).
 
 ## Security
 
@@ -80,4 +84,4 @@ Never commit `.env`, Supabase secret/service-role keys, access tokens, private k
 
 ## Production status
 
-The foundation is connected and smoke-tested, but NEXUS OS is **not yet production-certified or fully deployed**. Remaining gates include authenticated cross-tenant integration tests, API hosting/TLS, provider-approved market-data ingestion, a production Command Center, background jobs, monitoring, backups and restore drills. Track these in [production readiness](docs/production-readiness.md) and [roadmap](docs/roadmap.md).
+The connected foundation and initial API/ingestion services are deployed, but NEXUS OS is **not production-certified or publicly launched**. No real Auth users or workspaces currently exist. Remaining gates include real-user end-to-end tests, production hosting/TLS, provider-approved market-data ingestion, production UI, background jobs, least-privilege analytics access, monitoring, backups and restore drills. Track these in [production readiness](docs/production-readiness.md) and [roadmap](docs/roadmap.md).
