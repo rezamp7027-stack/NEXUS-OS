@@ -32,7 +32,7 @@
 
 1. Sign in to the Streamlit Command Center using a Supabase Auth account.
 2. Select a workspace where the user has `owner`, `admin`, or `analyst` role.
-3. Upload a CSV with required columns: `symbol, asset_class, price, currency, observed_at, source_key, retrieved_at`. Optional provenance columns: `source_uri, license, checksum`.
+3. Download the provided CSV template from the import panel, then populate it. Required columns: `symbol, asset_class, price, currency, observed_at, source_key, retrieved_at`. Optional provenance columns: `source_uri, license, checksum`.
 4. Review accepted, rejected and duplicate row counts. The UI imports only validated rows and requires exactly one `source_key` per upload.
 5. The `nexus-ingest` Edge Function verifies the JWT and workspace role, limits batches to 1,000 observations and 5 MB, then writes a data source, ingestion run, market assets and observations.
 6. Confirm the ingestion run is `succeeded` and inspect the row counts. A failed run records a generic error summary; do not put secrets or raw personal data in source metadata.
