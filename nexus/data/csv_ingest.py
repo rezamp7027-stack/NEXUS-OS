@@ -19,7 +19,7 @@ def parse_market_csv(content: str) -> tuple[list[MarketObservation], QualityRepo
     """Parse CSV rows, reject malformed rows, and deduplicate accepted observations.
 
     Required columns: symbol, asset_class, price, currency, observed_at,
-    source_key, retrieved_at. Optional: source_uri.
+    source_key, retrieved_at. Optional: source_uri, license, checksum.
     """
     reader = csv.DictReader(StringIO(content))
     required = {
@@ -46,6 +46,8 @@ def parse_market_csv(content: str) -> tuple[list[MarketObservation], QualityRepo
                     source_key=(row.get("source_key") or "").strip(),
                     retrieved_at=_parse_datetime(row.get("retrieved_at") or ""),
                     source_uri=(row.get("source_uri") or "").strip() or None,
+                    license=(row.get("license") or "").strip() or None,
+                    checksum=(row.get("checksum") or "").strip() or None,
                 ),
             )
             parsed.append(observation)

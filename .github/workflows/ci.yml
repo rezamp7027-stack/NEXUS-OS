@@ -30,3 +30,18 @@ jobs:
         run: ruff check .
       - name: Test
         run: pytest -q
+
+
+  edge-functions:
+    name: edge-functions
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Supabase Edge Functions and resolve pinned dependencies
+        run: |
+          deno check --frozen --config supabase/functions/nexus-api/deno.json supabase/functions/nexus-api/index.ts
+          deno check --frozen --config supabase/functions/nexus-ingest/deno.json supabase/functions/nexus-ingest/index.ts
+          deno test --frozen --config supabase/functions/nexus-ingest/deno.json supabase/functions/nexus-ingest/validation_test.ts

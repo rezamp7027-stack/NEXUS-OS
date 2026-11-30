@@ -1,2 +1,9 @@
+project_id = "zdztrcblgsfkhroupetd"
+
+# @supabase/server validates user JWTs and resolves new publishable/secret keys.
+# Gateway JWT verification must be disabled for the new-key flow; auth is enforced in code.
 [functions.nexus-api]
-verify_jwt = true
+verify_jwt = false
+
+[functions.nexus-ingest]
+verify_jwt = false
