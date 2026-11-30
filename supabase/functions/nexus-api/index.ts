@@ -35,18 +35,20 @@ Deno.serve(withSupabase({auth:"user"},async(req,ctx)=>{
   }
   if(req.method==="GET"&&p.length===3&&p[0]==="workspaces"&&UUID.test(p[1])){
    const wid=p[1],resource=p[2];
-   const spec:Record<string,{table:string;columns:string;sort:string}>={
+   const specs:Record<string,{table:string;columns:string;sort:string}>={
     "data-sources":{table:"data_sources",columns:"id,name,source_type,status,created_at,updated_at",sort:"created_at"},
     "ingestion-runs":{table:"ingestion_runs",columns:"id,data_source_id,status,started_at,finished_at,records_seen,records_written,error_summary,metadata,created_at",sort:"created_at"},
     "market-observations":{table:"market_observations",columns:"id,observed_at,ingested_at,price,currency,source_key,metadata,market_assets(symbol,asset_class,display_name)",sort:"observed_at"},
     "alerts":{table:"alerts",columns:"id,alert_key,severity,title,body,status,metadata,created_at,resolved_at",sort:"created_at"},
     "approvals":{table:"approvals",columns:"id,action_type,action_payload,status,requested_at,reviewed_at,requested_by,reviewed_by",sort:"requested_at"}
-   }[resource];
+   };
+   const spec=specs[resource];
    if(!spec)return json({error:"Route not found."},404);
    const {data:m,error:me}=await ctx.supabase.from("workspace_members").select("role").eq("workspace_id",wid).eq("user_id",user.id).maybeSingle();
    if(me)return json({error:"Workspace access check failed."},502);if(!m)return json({error:"Workspace not found."},404);
    if(resource==="approvals"&&!["owner","admin"].includes(m.role))return json({error:"Approvals are available to workspace owners and admins."},403);
-   const {data,error}=await ctx.supabase.from(spec.table).select(spec.columns).eq("workspace_id",wid).order(spec.sort,{ascending:false}).limit(500);
+   const db:any=ctx.supabase;
+   const {data,error}=await db.from(spec.table).select(spec.columns).eq("workspace_id",wid).order(spec.sort,{ascending:false}).limit(500);
    if(error)return json({error:"Workspace resource query failed."},502);return json(data??[]);
   }
   return json({error:"Route not found."},404);
