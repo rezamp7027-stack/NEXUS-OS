@@ -41,3 +41,41 @@ def test_backtest_requires_aligned_bid_ask():
     h1 = pd.DataFrame({"open": 2300.0, "high": 2301.0, "low": 2299.0, "close": 2300.0}, index=h1_idx)
     with pytest.raises(ValueError, match="timestamps must align"):
         run_backtest(bid, ask, h1)
+
+
+
+def test_synthetic_sweep_confirmation_and_target_execution():
+    cfg = StrategyConfig(
+        swing_left=3, swing_right=3, level_tolerance_atr=0.12,
+        confirmation_bars=2, pinbar_max_wait_m5=3,
+        entry_buffer_price=0.02, stop_buffer_price=0.05,
+        min_stop_distance_price=0.10, max_stop_distance_price=15.0,
+        legs=3, max_entry_wait_m5=6, slippage_price=0.02,
+    )
+    h1_idx = pd.date_range("2026-01-01", periods=40, freq="1h", tz="UTC")
+    h1 = pd.DataFrame(
+        {"open": 2300.0, "high": 2305.0, "low": 2295.0, "close": 2300.0},
+        index=h1_idx,
+    )
+    h1.loc[h1_idx[10], "high"] = 2320.0  # confirmed buy-side liquidity target
+    h1.loc[h1_idx[20], "low"] = 2280.0   # confirmed sell-side liquidity pool
+
+    m5_idx = pd.date_range("2026-01-01", periods=40 * 12, freq="5min", tz="UTC")
+    bid = pd.DataFrame(
+        {"open": 2300.0, "high": 2302.0, "low": 2298.0, "close": 2300.0},
+        index=m5_idx,
+    )
+    # At 24:00, sweep below the confirmed H1 low and close back above it.
+    bid.loc[m5_idx[288], ["open", "high", "low", "close"]] = [2290.0, 2293.0, 2278.0, 2292.0]
+    # One bullish hammer confirmation candle, one bar after the initial pin bar.
+    bid.loc[m5_idx[289], ["open", "high", "low", "close"]] = [2292.0, 2294.0, 2288.0, 2293.0]
+    # Entry and first liquidity target are both reached after confirmation.
+    bid.loc[m5_idx[290], ["open", "high", "low", "close"]] = [2290.0, 2321.0, 2289.0, 2300.0]
+    ask = bid.copy()
+    for col in ["open", "high", "low", "close"]:
+        ask[col] = ask[col] + 0.30
+
+    trades, metrics = run_backtest(bid, ask, h1, cfg)
+    assert metrics["trade_legs"] == 1
+    assert trades.iloc[0]["exit_reason"] == "target"
+    assert trades.iloc[0]["result_r"] > 0
