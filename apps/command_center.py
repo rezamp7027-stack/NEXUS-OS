@@ -91,6 +91,24 @@ def clear_session() -> None:
     st.session_state.pop("nexus_session", None)
 
 
+def logout_session() -> None:
+    session = st.session_state.get("nexus_session", {})
+    token = session.get("access_token")
+    if token and SUPABASE_URL and PUBLISHABLE_KEY:
+        try:
+            httpx.post(
+                f"{SUPABASE_URL}/auth/v1/logout",
+                headers={
+                    "apikey": PUBLISHABLE_KEY,
+                    "Authorization": f"Bearer {token}",
+                },
+                timeout=TIMEOUT,
+            )
+        except httpx.HTTPError:
+            pass
+    clear_session()
+
+
 def auth_request(path: str, payload: dict[str, str]) -> dict[str, Any] | None:
     try:
         response = httpx.post(
@@ -195,7 +213,7 @@ def render_dashboard(t: dict[str, str]) -> None:
     with st.sidebar:
         st.caption(user.get("email", "Authenticated user"))
         if st.button(t["logout"], use_container_width=True):
-            clear_session()
+            logout_session()
             st.rerun()
     workspaces = api_request("GET", "/workspaces")
     if not isinstance(workspaces, list):
