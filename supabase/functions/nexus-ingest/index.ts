@@ -322,7 +322,7 @@ Deno.serve(async (request: Request): Promise<Response> => {
         await serviceRequest(
           `ingestion_runs?id=eq.${runId}`,
           "PATCH",
-          [{ status: "failed", finished_at: new Date().toISOString(), error_summary: "Ingestion failed." }],
+          { status: "failed", finished_at: new Date().toISOString(), error_summary: "Ingestion failed." },
           "return=minimal",
         );
       } catch {
