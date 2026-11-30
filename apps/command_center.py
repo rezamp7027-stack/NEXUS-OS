@@ -55,7 +55,8 @@ TEXT = {
         "email_verify_success": "ایمیل تأیید شد و وارد حساب شدی.",
         "email_verify_failed": "تأیید ایمیل ناموفق بود یا لینک منقضی شده است.",
         "config_error": (
-            "تنظیمات اتصال Supabase کامل نیست. متغیرهای محیطی یا Streamlit Secrets را طبق README تنظیم کن."
+            "تنظیمات اتصال Supabase کامل نیست. متغیرهای محیطی یا "
+            "Streamlit Secrets را طبق README تنظیم کن."
         ),
         "auth_error": "ورود یا ثبت‌نام انجام نشد. اطلاعات را بررسی کن و دوباره تلاش کن.",
         "logout": "خروج",
@@ -94,10 +95,8 @@ TEXT = {
         "email_verify_success": "Email verified. You are signed in.",
         "email_verify_failed": "Email verification failed or the link has expired.",
         "config_error": (
-            (
-                "Supabase connection settings are missing. Configure environment variables "
-                "or Streamlit Secrets as described in README."
-            )
+            "Supabase connection settings are missing. Configure environment variables "
+            "or Streamlit Secrets as described in README."
         ),
         "auth_error": "Authentication failed. Check your details and try again.",
         "logout": "Sign out",
