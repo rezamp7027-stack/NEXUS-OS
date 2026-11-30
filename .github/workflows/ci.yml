@@ -42,7 +42,7 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-            - name: Type-check Supabase Edge Functions and resolve pinned dependencies
+      - name: Type-check Supabase Edge Functions and resolve pinned dependencies
         run: |
           deno check supabase/functions/nexus-api/index.ts
           deno check supabase/functions/nexus-ingest/index.ts
