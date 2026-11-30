@@ -13,7 +13,7 @@
 
 ## Privileged ingestion boundary
 
-The `nexus-ingest` Edge Function is the only current user-facing ingestion writer. It first validates the Supabase access token, then checks the caller's `workspace_members` row and allows only `owner`, `admin`, or `analyst`. Only after this check does it use the Edge runtime's server-side `SUPABASE_SERVICE_ROLE_KEY` to upsert source, ingestion-run, asset and observation rows. The key is never returned to the browser, Streamlit session, notebook, logs or GitHub. Do not copy this pattern into a client application.
+The `nexus-ingest` Edge Function is the only current user-facing ingestion writer. It first validates the Supabase access token, then checks the caller's `workspace_members` row and allows only `owner`, `admin`, or `analyst`. Only after this check does it use the SDK-provided server-side `ctx.supabaseAdmin` client to upsert source, ingestion-run, asset and observation rows. The SDK manages the new Supabase secret-key model; the key is not read directly in application code. The key is never returned to the browser, Streamlit session, notebook, logs or GitHub. Do not copy this pattern into a client application.
 
 ## Deepnote database integration
 
