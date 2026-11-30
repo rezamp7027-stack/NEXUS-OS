@@ -11,7 +11,7 @@ NEXUS OS is an active foundation/MVP build, not yet production-certified.
 - Deepnote notebook smoke tests passed for contracts, CSV ingestion, finance metrics and model evaluation; the UI and CSV parser source were mirrored for syntax/data-quality checks.
 - Transactional SQL-level tenant-isolation test passed: user B saw only their own workspace and could not read user A's workspace or membership; rollback verified zero test records remained.
 - GitHub CI passed for Python 3.11 and 3.13 (compile, Ruff, pytest) and Deno type-check for both Edge Functions; Deno validation unit tests are now included.
-- Supabase Edge Function `nexus-api` is ACTIVE (version 3) and uses `@supabase/server` user-auth middleware.
+- Supabase Edge Function `nexus-api` is ACTIVE (version 4) and uses `@supabase/server` user-auth middleware.
 - Supabase Edge Function `nexus-ingest` is ACTIVE (version 4) and uses a user-scoped membership/role check before the SDK's server-only admin client writes ingestion records.
 - Bilingual Streamlit Command Center is implemented with Auth sign-in/sign-up, refresh, sign-out, workspace operations and CSV import UI.
 
