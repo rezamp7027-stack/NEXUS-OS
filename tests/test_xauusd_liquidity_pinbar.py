@@ -82,3 +82,19 @@ def test_synthetic_sweep_confirmation_and_target_execution():
     assert metrics["trade_legs"] == 1
     assert trades.iloc[0]["exit_reason"] == "target"
     assert trades.iloc[0]["result_r"] > 0
+
+
+
+def test_drawdown_uses_chronological_exit_order():
+    times = pd.date_range("2026-01-01", periods=3, freq="1h", tz="UTC")
+    frame = pd.DataFrame(
+        {
+            "setup_id": [1, 2, 3],
+            "result_r": [2.0, -1.0, -3.0],
+            "exit_time": [times[1], times[0], times[2]],
+            "exit_reason": ["target", "stop", "stop"],
+        }
+    )
+    result = calculate_metrics(frame)
+    assert result["max_drawdown_r"] == -3.0
+    assert result["setup_win_rate_pct"] == pytest.approx(33.33, abs=0.01)
