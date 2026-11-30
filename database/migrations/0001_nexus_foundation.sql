@@ -76,22 +76,13 @@ using (exists (
   where m.workspace_id = audit_events.workspace_id and m.user_id = (select auth.uid())
 ));
 
-drop policy if exists audit_events_insert_actor on public.audit_events;
-create policy audit_events_insert_actor on public.audit_events
-for insert to authenticated
-with check (
-  actor_user_id = (select auth.uid())
-  and exists (
-    select 1 from public.workspace_members m
-    where m.workspace_id = audit_events.workspace_id and m.user_id = (select auth.uid())
-  )
-);
+-- Remove any broad/default client grants, then explicitly allow only read paths.
+revoke all on public.workspaces, public.workspace_members, public.system_settings, public.audit_events from anon, authenticated;
 
--- Membership provisioning and settings writes are intentionally server-side only
--- until the trusted workspace-admin workflow is implemented.
+-- Membership provisioning, settings writes and audit-event writes are server-side only
 grant select on public.workspaces to authenticated;
 grant select on public.workspace_members to authenticated;
 grant select on public.system_settings to authenticated;
-grant select, insert on public.audit_events to authenticated;
+grant select on public.audit_events to authenticated;
 
 commit;
