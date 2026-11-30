@@ -1,5 +1,6 @@
 """Typed application settings. Secrets are read from environment variables only."""
 from functools import lru_cache
+
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
