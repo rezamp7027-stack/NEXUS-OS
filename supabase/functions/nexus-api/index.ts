@@ -95,15 +95,18 @@ Deno.serve(
         if (membershipError) return json({ error: "Workspace access check failed." }, 502);
         if (!membership) return json({ error: "Workspace not found." }, 404);
 
-        const scope = (table: string, select: string) =>
-          ctx.supabase.from(table).select(select).eq("workspace_id", workspaceId);
         const [sources, ingestions, alerts] = await Promise.all([
-          scope("data_sources", "id,status"),
-          scope("ingestion_runs", "id,status"),
-          scope("alerts", "id,status,severity"),
+          ctx.supabase.from("data_sources").select("id,status").eq("workspace_id", workspaceId),
+          ctx.supabase.from("ingestion_runs").select("id,status").eq("workspace_id", workspaceId),
+          ctx.supabase.from("alerts").select("id,status,severity").eq("workspace_id", workspaceId),
         ]);
         const isAdmin = membership.role === "owner" || membership.role === "admin";
-        const approvals = isAdmin ? await scope("approvals", "id,status") : { data: [], error: null };
+        const approvals = isAdmin
+          ? await ctx.supabase
+            .from("approvals")
+            .select("id,status")
+            .eq("workspace_id", workspaceId)
+          : { data: [], error: null };
         if (sources.error || ingestions.error || alerts.error || approvals.error) {
           return json({ error: "Workspace overview query failed." }, 502);
         }
