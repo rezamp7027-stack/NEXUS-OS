@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import os
 import re
+import math
 from typing import Any
 from urllib.parse import quote
 
@@ -275,10 +276,97 @@ def render_workspace(t: dict[str,str], workspace: dict[str,Any]) -> None:
             if df.empty: st.info(t["no_data"])
             else: st.dataframe(df,use_container_width=True,hide_index=True)
 
+
+def render_demo_workspace(language: str) -> None:
+    fa = language == "fa"
+    title = "داشبورد نمایشی" if fa else "Demo dashboard"
+    note = "داده‌ها نمونه‌اند، زنده نیستند و در پایگاه داده ذخیره نمی‌شوند." if fa else "Sample data only: not live and not persisted."
+    pages = ["نمای کلی", "بازارها", "آزمایشگاه استراتژی", "مدیریت داده", "رویدادها"] if fa else ["Overview", "Markets", "Strategy lab", "Data management", "Activity"]
+    page = st.sidebar.radio("Demo navigation", pages, label_visibility="collapsed")
+    st.info(note)
+    st.title(title)
+    if page == pages[0]:
+        labels = ["دارایی‌های تحت پایش", "منابع داده", "اجرای تحلیل‌ها", "هشدارهای باز"] if fa else ["Monitored assets", "Data sources", "Analysis runs", "Open alerts"]
+        cols = st.columns(4)
+        for col, label, value in zip(cols, labels, ["04", "03", "12", "02"]):
+            col.metric(label, value)
+        values = [2345 + 3.4 * (math.sin(i / 3.2) + .42 * math.sin(i / 1.7) + i * .012) for i in range(48)]
+        st.subheader("XAUUSD · Sample series")
+        st.line_chart(pd.DataFrame({"Sample price": values}))
+        st.dataframe(pd.DataFrame([
+            {"Module":"Market data","State":"Sample","Records":48},
+            {"Module":"Strategy lab","State":"Ready","Records":1},
+            {"Module":"CSV validation","State":"Ready","Records":0},
+        ]), use_container_width=True, hide_index=True)
+    elif page == pages[1]:
+        symbol = st.selectbox("Symbol / نماد", ["XAUUSD", "EURUSD", "BTCUSD", "US500"])
+        base = {"XAUUSD":2345.0,"EURUSD":1.084,"BTCUSD":67400.0,"US500":5280.0}[symbol]
+        scale = base * (.008 if symbol == "BTCUSD" else .0015)
+        values = [base + scale * (math.sin(i/3.2)+.42*math.sin(i/1.7)+i*.012) for i in range(48)]
+        a,b,d = st.columns(3)
+        a.metric("Sample price", f"{values[-1]:,.4f}" if base < 100 else f"{values[-1]:,.2f}")
+        b.metric("Sample change", f"{(values[-1]/values[-2]-1)*100:+.3f}%")
+        d.metric("Samples", "48")
+        st.line_chart(pd.DataFrame({symbol + " · sample": values}), height=380)
+    elif page == pages[2]:
+        a,b = st.columns(2)
+        with a:
+            capital = st.number_input("Starting capital / سرمایه اولیه", min_value=100.0, value=10000.0, step=500.0)
+            risk = st.slider("Risk per trade (%) / ریسک هر معامله", 0.1, 5.0, 1.0, 0.1)
+            win = st.slider("Win rate (%) / نرخ برد", 1, 99, 45)
+            rr = st.number_input("Reward/risk / نسبت سود به زیان", 0.1, 10.0, 2.0, 0.1)
+            trades = st.number_input("Trades / تعداد معاملات", 1, 1000, 100, 10)
+        expectancy = win / 100 * rr - (1 - win / 100)
+        pf = (win / 100 * rr) / (1 - win / 100)
+        risk_cash = capital * risk / 100
+        ending = capital + risk_cash * expectancy * trades
+        with b:
+            st.metric("Expectancy (R)", f"{expectancy:.3f}R")
+            st.metric("Profit Factor", f"{pf:.2f}")
+            st.metric("Risk cash", f"{risk_cash:,.2f}")
+            st.metric("Scenario ending capital", f"{ending:,.2f}", delta=f"{ending-capital:+,.2f}")
+        st.warning("Simplified scenario: fees, slippage and win/loss sequence are excluded. Not trading advice.")
+    elif page == pages[3]:
+        template = "symbol,asset_class,price,currency,observed_at,source_key,retrieved_at,source_uri,license,checksum\nXAUUSD,commodity,2345.50,USD,2026-11-30T10:00:00Z,demo-feed,2026-11-30T10:01:00Z,,,\n"
+        st.download_button("Download CSV template", template, file_name="nexus_market_template.csv", mime="text/csv")
+        upload = st.file_uploader("Upload CSV / بارگذاری فایل", type=["csv"])
+        if upload is None:
+            st.info("Upload a CSV file to validate.")
+        else:
+            try:
+                observations, report = parse_market_csv(upload.getvalue().decode("utf-8-sig"))
+                a,b,d = st.columns(3)
+                a.metric("Accepted", report.accepted)
+                b.metric("Rejected", report.rejected)
+                d.metric("Duplicates", report.duplicates)
+                if report.warnings:
+                    st.warning(" · ".join(report.warnings[:8]))
+                rows = [{"Symbol":x.symbol,"Asset class":x.asset_class.value,"Price":str(x.price),"Currency":x.currency,"Observed at":x.observed_at.isoformat(),"Source":x.provenance.source_key} for x in observations]
+                if rows:
+                    df = pd.DataFrame(rows)
+                    st.dataframe(df, use_container_width=True, hide_index=True)
+                    st.download_button("Download normalized preview", df.to_csv(index=False), file_name="nexus-validated-preview.csv", mime="text/csv")
+            except (UnicodeDecodeError, ValueError) as exc:
+                st.error(f"CSV validation failed: {exc}")
+        st.caption("Local validation only; nothing is persisted.")
+    else:
+        st.dataframe(pd.DataFrame([
+            {"Time":"10:15 UTC","Event":"CSV validation module","Status":"Completed"},
+            {"Time":"10:12 UTC","Event":"Strategy scenario calculation","Status":"Completed"},
+            {"Time":"10:05 UTC","Event":"Live market provider","Status":"Pending"},
+            {"Time":"09:58 UTC","Event":"Command Center UI smoke test","Status":"Passed"},
+        ]), use_container_width=True)
+    st.caption("NEXUS OS · Demo / Local")
+
+
 def main() -> None:
     st.set_page_config(page_title="NEXUS OS",page_icon="◈",layout="wide",initial_sidebar_state="expanded")
     language=st.sidebar.selectbox("Language / زبان",["fa","en"],format_func=lambda x:"فارسی" if x=="fa" else "English")
     t=TEXT[language]
+    mode=st.sidebar.radio("Workspace mode / حالت اجرا",["Demo workspace / محیط نمایشی","Live workspace / محیط متصل"],index=0)
+    if mode.startswith("Demo"):
+        render_demo_workspace(language)
+        return
     handle_auth_callback(t)
     st.title(t["title"]); st.caption(t["subtitle"])
     if not SUPABASE_URL or not PUBLISHABLE_KEY or not API_URL:
