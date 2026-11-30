@@ -240,8 +240,21 @@ async def workspace_overview(
     user: CurrentUser,
     token: AccessToken,
 ) -> dict[str, Any]:
+    membership_rows = await _rest(
+        request,
+        token,
+        "workspace_members",
+        params={
+            "workspace_id": f"eq.{workspace_id}",
+            "user_id": f"eq.{user.id}",
+            "select": "role",
+        },
+    )
+    if not isinstance(membership_rows, list) or not membership_rows:
+        raise HTTPException(status_code=404, detail="Workspace not found.")
+    is_admin = membership_rows[0].get("role") in {"owner", "admin"}
     scoped = {"workspace_id": f"eq.{workspace_id}", "select": "id,status"}
-    sources, ingestions, alerts, approvals = await asyncio.gather(
+    sources, ingestions, alerts = await asyncio.gather(
         _rest(request, token, "data_sources", params=scoped),
         _rest(request, token, "ingestion_runs", params=scoped),
         _rest(
@@ -250,7 +263,11 @@ async def workspace_overview(
             "alerts",
             params={**scoped, "select": "id,status,severity"},
         ),
-        _rest(request, token, "approvals", params=scoped),
+    )
+    approvals = (
+        await _rest(request, token, "approvals", params=scoped)
+        if is_admin
+        else []
     )
 
     def counts(rows: Any, key: str = "status") -> dict[str, int]:
