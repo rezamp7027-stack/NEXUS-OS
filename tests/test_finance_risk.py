@@ -19,7 +19,8 @@ def test_sharpe_ratio_and_zero_volatility() -> None:
 
 
 def test_cagr_and_beta() -> None:
-    assert compound_annual_growth_rate(100, 121, periods=2, periods_per_year=1) == pytest.approx(0.1)
+    cagr = compound_annual_growth_rate(100, 121, periods=2, periods_per_year=1)
+    assert cagr == pytest.approx(0.1)
     assert beta([0.1, 0.2, 0.0], [0.05, 0.1, 0.0]) == pytest.approx(2.0)
 
 
