@@ -38,7 +38,10 @@ def test_backtest_requires_aligned_bid_ask():
     ask = bid.copy()
     ask.index = ask.index + pd.Timedelta(minutes=1)
     h1_idx = pd.date_range("2025-12-29", periods=40, freq="1h", tz="UTC")
-    h1 = pd.DataFrame({"open": 2300.0, "high": 2301.0, "low": 2299.0, "close": 2300.0}, index=h1_idx)
+    h1 = pd.DataFrame(
+        {"open": 2300.0, "high": 2301.0, "low": 2299.0, "close": 2300.0},
+        index=h1_idx,
+    )
     with pytest.raises(ValueError, match="timestamps must align"):
         run_backtest(bid, ask, h1)
 
