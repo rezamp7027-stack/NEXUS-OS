@@ -8,7 +8,7 @@ from __future__ import annotations
 import asyncio
 import os
 from contextlib import asynccontextmanager
-from typing import Any
+from typing import Annotated, Any
 from uuid import UUID
 
 import httpx
@@ -59,7 +59,11 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-allowed_origins = [item.strip() for item in os.getenv("NEXUS_CORS_ORIGINS", "").split(",") if item.strip()]
+allowed_origins = [
+    item.strip()
+    for item in os.getenv("NEXUS_CORS_ORIGINS", "").split(",")
+    if item.strip()
+]
 if allowed_origins:
     app.add_middleware(
         CORSMiddleware,
@@ -81,27 +85,46 @@ def _supabase_config() -> tuple[str, str]:
     return url.rstrip("/"), key
 
 
-async def get_current_user(
-    request: Request,
-    credentials: HTTPAuthorizationCredentials | None = Depends(bearer),
-) -> UserContext:
+async def get_access_token(
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)],
+) -> str:
     if credentials is None or credentials.scheme.lower() != "bearer":
-        raise HTTPException(status_code=401, detail="Authentication required.", headers={"WWW-Authenticate": "Bearer"})
+        raise HTTPException(
+            status_code=401,
+            detail="Authentication required.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    return credentials.credentials
+
+
+AccessToken = Annotated[str, Depends(get_access_token)]
+
+
+async def get_current_user(request: Request, token: AccessToken) -> UserContext:
     base_url, api_key = _supabase_config()
     try:
         response = await request.app.state.http.get(
             f"{base_url}/auth/v1/user",
-            headers={"apikey": api_key, "Authorization": f"Bearer {credentials.credentials}"},
+            headers={"apikey": api_key, "Authorization": f"Bearer {token}"},
         )
     except httpx.HTTPError as exc:
-        raise HTTPException(status_code=503, detail="Authentication provider unavailable.") from exc
+        raise HTTPException(
+            status_code=503, detail="Authentication provider unavailable."
+        ) from exc
     if response.status_code != 200:
-        raise HTTPException(status_code=401, detail="Invalid or expired access token.", headers={"WWW-Authenticate": "Bearer"})
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid or expired access token.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     try:
         payload = response.json()
         return UserContext(id=payload["id"], email=payload.get("email"))
     except (ValueError, KeyError, TypeError) as exc:
         raise HTTPException(status_code=401, detail="Invalid authentication response.") from exc
+
+
+CurrentUser = Annotated[UserContext, Depends(get_current_user)]
 
 
 async def _rest(
@@ -132,13 +155,18 @@ async def _rest(
     except httpx.HTTPError as exc:
         raise HTTPException(status_code=503, detail="Database API unavailable.") from exc
     if response.status_code >= 400:
-        # Do not leak raw Postgres/PostgREST messages to public clients.
         if response.status_code in (401, 403):
             raise HTTPException(status_code=403, detail="Access denied by workspace permissions.")
         if response.status_code == 409:
-            raise HTTPException(status_code=409, detail="The requested resource conflicts with existing data.")
+            raise HTTPException(
+                status_code=409,
+                detail="The requested resource conflicts with existing data.",
+            )
         if response.status_code == 400:
-            raise HTTPException(status_code=422, detail="The request violates database validation rules.")
+            raise HTTPException(
+                status_code=422,
+                detail="The request violates database validation rules.",
+            )
         raise HTTPException(status_code=502, detail="Database request failed.")
     if response.status_code == 204 or not response.content:
         return None
@@ -160,22 +188,19 @@ async def ready() -> dict[str, str]:
 
 
 @app.get("/api/v1/me", tags=["identity"])
-async def me(
-    user: UserContext = Depends(get_current_user),
-    credentials: HTTPAuthorizationCredentials = Depends(bearer),
-) -> dict[str, str | None]:
+async def me(user: CurrentUser) -> dict[str, str | None]:
     return {"id": str(user.id), "email": user.email}
 
 
 @app.get("/api/v1/workspaces", tags=["workspaces"])
 async def list_workspaces(
     request: Request,
-    user: UserContext = Depends(get_current_user),
-    credentials: HTTPAuthorizationCredentials = Depends(bearer),
+    user: CurrentUser,
+    token: AccessToken,
 ) -> list[dict[str, Any]]:
     rows = await _rest(
         request,
-        credentials.credentials,
+        token,
         "workspaces",
         params={"select": "id,name,slug,created_at", "order": "created_at.desc"},
     )
@@ -186,43 +211,52 @@ async def list_workspaces(
 async def create_workspace(
     body: WorkspaceCreate,
     request: Request,
-    user: UserContext = Depends(get_current_user),
-    credentials: HTTPAuthorizationCredentials = Depends(bearer),
+    user: CurrentUser,
+    token: AccessToken,
 ) -> dict[str, str]:
     workspace_id = await _rest(
         request,
-        credentials.credentials,
+        token,
         "rpc/create_workspace",
         method="POST",
-        payload={"p_name": body.name.strip(), "p_slug": body.slug},
+        payload={"p_name": body.name, "p_slug": body.slug},
     )
     try:
         return {"id": str(UUID(str(workspace_id))), "status": "created"}
     except ValueError as exc:
-        raise HTTPException(status_code=502, detail="Workspace provisioning returned an invalid identifier.") from exc
+        raise HTTPException(
+            status_code=502,
+            detail="Workspace provisioning returned an invalid identifier.",
+        ) from exc
 
 
 @app.get("/api/v1/workspaces/{workspace_id}/overview", tags=["workspaces"])
 async def workspace_overview(
     workspace_id: UUID,
     request: Request,
-    user: UserContext = Depends(get_current_user),
-    credentials: HTTPAuthorizationCredentials = Depends(bearer),
+    user: CurrentUser,
+    token: AccessToken,
 ) -> dict[str, Any]:
-    token = credentials.credentials
     scoped = {"workspace_id": f"eq.{workspace_id}", "select": "id,status"}
     sources, ingestions, alerts, approvals = await asyncio.gather(
         _rest(request, token, "data_sources", params=scoped),
         _rest(request, token, "ingestion_runs", params=scoped),
-        _rest(request, token, "alerts", params={**scoped, "select": "id,status,severity"}),
+        _rest(
+            request,
+            token,
+            "alerts",
+            params={**scoped, "select": "id,status,severity"},
+        ),
         _rest(request, token, "approvals", params=scoped),
     )
+
     def counts(rows: Any, key: str = "status") -> dict[str, int]:
         result: dict[str, int] = {}
         for row in rows if isinstance(rows, list) else []:
             value = str(row.get(key, "unknown"))
             result[value] = result.get(value, 0) + 1
         return result
+
     return {
         "workspace_id": str(workspace_id),
         "data_sources": counts(sources),
