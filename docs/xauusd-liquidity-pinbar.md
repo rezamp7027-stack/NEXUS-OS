@@ -42,7 +42,7 @@ Baseline (119 filled setups, 356 trade legs):
 - Profit factor: 0.7211
 - Expectancy: -0.2374 R per leg
 - Net: -84.5013 R
-- Maximum drawdown: -152.8457 R
+- Maximum drawdown: -149.8221 R (realized R, exit-time sorted)
 - Setup-level win rate: 15.13%; average net result: -0.7101 R per setup
 - Long legs: 203; average +0.0651 R, net +13.2111 R
 - Short legs: 153; average -0.6386 R, net -97.7124 R
@@ -60,4 +60,7 @@ The same rule set was re-run with different synthetic full-spread assumptions (U
 | $0.30 | 119 | 356 | 14.33% | 0.7211 | -0.2374 | -84.5013 |
 | $0.50 | 117 | 351 | 13.11% | 0.5989 | -0.3463 | -121.5356 |
 
-The negative expectancy persists across all three spread assumptions. This is a robustness warning, not proof of the strategy's long-run behavior.
+The negative expectancy persists across all three spread assumptions. Maximum drawdown is calculated from realized R grouped and ordered by exit timestamp; it is not an account-equity percentage and does not model concurrent open exposure. This is a robustness warning, not proof of the strategy's long-run behavior.
+
+
+Chronological drawdown correction: the initial pilot output accumulated leg results in insertion order. The metric was corrected to group realized R by exit timestamp and sort chronologically. The corrected baseline drawdown is -149.8221R (not the earlier -152.8457R). Win rate, profit factor, expectancy and net R are unchanged.
