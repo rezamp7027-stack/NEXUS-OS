@@ -44,3 +44,4 @@ jobs:
         run: |
           deno check --frozen --config supabase/functions/nexus-api/deno.json supabase/functions/nexus-api/index.ts
           deno check --frozen --config supabase/functions/nexus-ingest/deno.json supabase/functions/nexus-ingest/index.ts
+          deno test --frozen --config supabase/functions/nexus-ingest/deno.json supabase/functions/nexus-ingest/validation_test.ts
