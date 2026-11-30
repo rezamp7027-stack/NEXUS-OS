@@ -37,7 +37,10 @@ INGEST_URL = setting(
 ).rstrip("/")
 APP_URL = setting("NEXUS_APP_URL", "http://localhost:8501").rstrip("/")
 TIMEOUT = httpx.Timeout(20.0, connect=6.0)
-CSV_TEMPLATE = "symbol,asset_class,price,currency,observed_at,source_key,retrieved_at,source_uri,license,checksum\n"
+CSV_TEMPLATE = (
+    "symbol,asset_class,price,currency,observed_at,source_key,retrieved_at,"
+    "source_uri,license,checksum\n"
+)
 
 TEXT = {
     "fa": {
@@ -53,7 +56,10 @@ TEXT = {
         "confirm_email": "حساب ساخته شد. لینک تأیید به ایمیل شما ارسال شده است.",
         "verify_ok": "ایمیل تأیید شد.",
         "verify_fail": "تأیید ایمیل ناموفق بود یا لینک منقضی شده است.",
-        "config_error": "تنظیمات اتصال Supabase کامل نیست. متغیرهای محیطی یا Streamlit Secrets را بررسی کن.",
+        "config_error": (
+            "تنظیمات اتصال Supabase کامل نیست. متغیرهای محیطی یا "
+            "Streamlit Secrets را بررسی کن."
+        ),
         "auth_error": "ورود یا ثبت‌نام انجام نشد. اطلاعات را بررسی کن.",
         "logout": "خروج",
         "workspaces": "فضاهای کاری",
@@ -109,7 +115,10 @@ TEXT = {
         "confirm_email": "Account created. Check your email for the confirmation link.",
         "verify_ok": "Email verified.",
         "verify_fail": "Email verification failed or the link has expired.",
-        "config_error": "Supabase connection settings are missing. Configure environment variables or Streamlit Secrets.",
+        "config_error": (
+            "Supabase connection settings are missing. Configure environment variables "
+            "or Streamlit Secrets."
+        ),
         "auth_error": "Authentication failed. Check your details.",
         "logout": "Sign out",
         "workspaces": "Workspaces",
@@ -296,9 +305,7 @@ def render_auth(t: dict[str, str]) -> None:
             password = st.text_input(
                 t["password"], type="password", key="login-password"
             )
-            submitted = st.form_submit_button(
-                t["login_button"], width="stretch"
-            )
+            submitted = st.form_submit_button(t["login_button"], width="stretch")
         if submitted:
             result = auth_request(
                 "token?grant_type=password", {"email": email, "password": password}
@@ -313,9 +320,7 @@ def render_auth(t: dict[str, str]) -> None:
             password = st.text_input(
                 t["password"], type="password", key="signup-password"
             )
-            submitted = st.form_submit_button(
-                t["signup_button"], width="stretch"
-            )
+            submitted = st.form_submit_button(t["signup_button"], width="stretch")
         if submitted:
             result = auth_request(
                 f"signup?redirect_to={quote(APP_URL, safe='')}",
@@ -580,37 +585,118 @@ def render_demo_workspace(language: str) -> None:
         "approvals": "درخواست‌های تأیید" if fa else "Approvals",
         "activity": "رویدادها" if fa else "Activity",
         "settings": "تنظیمات" if fa else "Settings",
-        "note": "داده‌ها نمونه‌اند، زنده نیستند و در پایگاه داده ذخیره نمی‌شوند." if fa else "Sample data only: not live and not persisted to the database.",
+        "note": "داده‌ها نمونه‌اند، زنده نیستند و در پایگاه داده ذخیره نمی‌شوند."
+        if fa
+        else "Sample data only: not live and not persisted to the database.",
     }
-    pages = [labels[k] for k in ("overview","markets","strategy","data","sources","ingestions","alerts","approvals","activity","settings")]
+    pages = [
+        labels[k]
+        for k in (
+            "overview",
+            "markets",
+            "strategy",
+            "data",
+            "sources",
+            "ingestions",
+            "alerts",
+            "approvals",
+            "activity",
+            "settings",
+        )
+    ]
     if "nexus_demo_sources" not in st.session_state:
         st.session_state.nexus_demo_sources = [
-            {"ID":"SRC-001","Name":"Manual CSV","Type":"File","Status":"Active"},
-            {"ID":"SRC-002","Name":"Broker export","Type":"File","Status":"Pending"},
-            {"ID":"SRC-003","Name":"Market API","Type":"API","Status":"Not configured"},
+            {"ID": "SRC-001", "Name": "Manual CSV", "Type": "File", "Status": "Active"},
+            {
+                "ID": "SRC-002",
+                "Name": "Broker export",
+                "Type": "File",
+                "Status": "Pending",
+            },
+            {
+                "ID": "SRC-003",
+                "Name": "Market API",
+                "Type": "API",
+                "Status": "Not configured",
+            },
         ]
     if "nexus_demo_ingestions" not in st.session_state:
         st.session_state.nexus_demo_ingestions = [
-            {"ID":"ING-001","Source":"Manual CSV","Status":"Completed","Records":128,"Time":"10:15 UTC"},
-            {"ID":"ING-002","Source":"Broker export","Status":"Completed","Records":64,"Time":"09:42 UTC"},
-            {"ID":"ING-003","Source":"Market API","Status":"Pending","Records":0,"Time":"09:10 UTC"},
+            {
+                "ID": "ING-001",
+                "Source": "Manual CSV",
+                "Status": "Completed",
+                "Records": 128,
+                "Time": "10:15 UTC",
+            },
+            {
+                "ID": "ING-002",
+                "Source": "Broker export",
+                "Status": "Completed",
+                "Records": 64,
+                "Time": "09:42 UTC",
+            },
+            {
+                "ID": "ING-003",
+                "Source": "Market API",
+                "Status": "Pending",
+                "Records": 0,
+                "Time": "09:10 UTC",
+            },
         ]
     if "nexus_demo_alerts" not in st.session_state:
         st.session_state.nexus_demo_alerts = [
-            {"ID":"ALT-001","Title":"Missing market-data interval","Severity":"Medium","Status":"Open"},
-            {"ID":"ALT-002","Title":"Source response delayed","Severity":"High","Status":"Open"},
-            {"ID":"ALT-003","Title":"CSV schema warning","Severity":"Low","Status":"Resolved"},
+            {
+                "ID": "ALT-001",
+                "Title": "Missing market-data interval",
+                "Severity": "Medium",
+                "Status": "Open",
+            },
+            {
+                "ID": "ALT-002",
+                "Title": "Source response delayed",
+                "Severity": "High",
+                "Status": "Open",
+            },
+            {
+                "ID": "ALT-003",
+                "Title": "CSV schema warning",
+                "Severity": "Low",
+                "Status": "Resolved",
+            },
         ]
     if "nexus_demo_approvals" not in st.session_state:
         st.session_state.nexus_demo_approvals = [
-            {"ID":"APR-001","Action":"Enable data source","Requested by":"Analyst","Status":"Pending"},
-            {"ID":"APR-002","Action":"Publish strategy report","Requested by":"Research","Status":"Pending"},
+            {
+                "ID": "APR-001",
+                "Action": "Enable data source",
+                "Requested by": "Analyst",
+                "Status": "Pending",
+            },
+            {
+                "ID": "APR-002",
+                "Action": "Publish strategy report",
+                "Requested by": "Research",
+                "Status": "Pending",
+            },
         ]
     if "nexus_demo_activity" not in st.session_state:
         st.session_state.nexus_demo_activity = [
-            {"Time":"10:15 UTC","Event":"CSV validation completed","Status":"Completed"},
-            {"Time":"10:12 UTC","Event":"Strategy scenario calculated","Status":"Completed"},
-            {"Time":"10:05 UTC","Event":"Market provider awaiting setup","Status":"Pending"},
+            {
+                "Time": "10:15 UTC",
+                "Event": "CSV validation completed",
+                "Status": "Completed",
+            },
+            {
+                "Time": "10:12 UTC",
+                "Event": "Strategy scenario calculated",
+                "Status": "Completed",
+            },
+            {
+                "Time": "10:05 UTC",
+                "Event": "Market provider awaiting setup",
+                "Status": "Pending",
+            },
         ]
     page = st.sidebar.radio("Demo navigation", pages, label_visibility="collapsed")
     st.info("🟡 " + labels["note"])
@@ -618,136 +704,276 @@ def render_demo_workspace(language: str) -> None:
     st.subheader(labels["title"])
 
     if page == labels["overview"]:
-        metric_labels = ["دارایی‌های تحت پایش","منابع داده","اجرای تحلیل‌ها","هشدارهای باز"] if fa else ["Monitored assets","Data sources","Analysis runs","Open alerts"]
+        metric_labels = (
+            ["دارایی‌های تحت پایش", "منابع داده", "اجرای تحلیل‌ها", "هشدارهای باز"]
+            if fa
+            else ["Monitored assets", "Data sources", "Analysis runs", "Open alerts"]
+        )
         metrics = st.columns(4)
-        values = ["04",str(len(st.session_state.nexus_demo_sources)),"12",str(sum(x["Status"]=="Open" for x in st.session_state.nexus_demo_alerts))]
-        for col, label, value in zip(metrics, metric_labels, values):
+        values = [
+            "04",
+            str(len(st.session_state.nexus_demo_sources)),
+            "12",
+            str(sum(x["Status"] == "Open" for x in st.session_state.nexus_demo_alerts)),
+        ]
+        for col, label, value in zip(metrics, metric_labels, values, strict=True):
             col.metric(label, value)
-        values = [2345 + 3.4 * (math.sin(i / 3.2) + .42 * math.sin(i / 1.7) + i * .012) for i in range(48)]
+        values = [
+            2345 + 3.4 * (math.sin(i / 3.2) + 0.42 * math.sin(i / 1.7) + i * 0.012)
+            for i in range(48)
+        ]
         st.subheader("XAUUSD · Sample series")
         st.line_chart(pd.DataFrame({"Sample price": values}))
-        st.dataframe(pd.DataFrame([
-            {"Module":"Market data","State":"Sample","Records":48},
-            {"Module":"Strategy lab","State":"Ready","Records":1},
-            {"Module":"CSV validation","State":"Ready","Records":0},
-        ]), width="stretch", hide_index=True)
+        st.dataframe(
+            pd.DataFrame(
+                [
+                    {"Module": "Market data", "State": "Sample", "Records": 48},
+                    {"Module": "Strategy lab", "State": "Ready", "Records": 1},
+                    {"Module": "CSV validation", "State": "Ready", "Records": 0},
+                ]
+            ),
+            width="stretch",
+            hide_index=True,
+        )
 
     elif page == labels["markets"]:
-        symbol = st.selectbox("Symbol / نماد", ["XAUUSD","EURUSD","BTCUSD","US500"])
-        base = {"XAUUSD":2345.0,"EURUSD":1.084,"BTCUSD":67400.0,"US500":5280.0}[symbol]
-        scale = base * (.008 if symbol=="BTCUSD" else .0015)
-        values = [base+scale*(math.sin(i/3.2)+.42*math.sin(i/1.7)+i*.012) for i in range(48)]
-        a,b,d = st.columns(3)
-        a.metric("Sample price",f"{values[-1]:,.4f}" if base<100 else f"{values[-1]:,.2f}")
-        b.metric("Sample change",f"{(values[-1]/values[-2]-1)*100:+.3f}%")
-        d.metric("Samples","48")
-        st.line_chart(pd.DataFrame({symbol+" · sample":values}),height=380)
+        symbol = st.selectbox("Symbol / نماد", ["XAUUSD", "EURUSD", "BTCUSD", "US500"])
+        base = {"XAUUSD": 2345.0, "EURUSD": 1.084, "BTCUSD": 67400.0, "US500": 5280.0}[
+            symbol
+        ]
+        scale = base * (0.008 if symbol == "BTCUSD" else 0.0015)
+        values = [
+            base + scale * (math.sin(i / 3.2) + 0.42 * math.sin(i / 1.7) + i * 0.012)
+            for i in range(48)
+        ]
+        a, b, d = st.columns(3)
+        a.metric(
+            "Sample price", f"{values[-1]:,.4f}" if base < 100 else f"{values[-1]:,.2f}"
+        )
+        b.metric("Sample change", f"{(values[-1] / values[-2] - 1) * 100:+.3f}%")
+        d.metric("Samples", "48")
+        st.line_chart(pd.DataFrame({symbol + " · sample": values}), height=380)
 
     elif page == labels["strategy"]:
-        a,b=st.columns(2)
+        a, b = st.columns(2)
         with a:
-            capital=st.number_input("Starting capital / سرمایه اولیه",min_value=100.0,value=10000.0,step=500.0)
-            risk=st.slider("Risk per trade (%) / ریسک هر معامله",0.1,5.0,1.0,0.1)
-            win=st.slider("Win rate (%) / نرخ برد",1,99,45)
-            rr=st.number_input("Reward/risk / نسبت سود به زیان",0.1,10.0,2.0,0.1)
-            trades=st.number_input("Trades / تعداد معاملات",1,1000,100,10)
-        expectancy=win/100*rr-(1-win/100)
-        pf=(win/100*rr)/(1-win/100)
-        risk_cash=capital*risk/100
-        ending=capital+risk_cash*expectancy*trades
+            capital = st.number_input(
+                "Starting capital / سرمایه اولیه",
+                min_value=100.0,
+                value=10000.0,
+                step=500.0,
+            )
+            risk = st.slider("Risk per trade (%) / ریسک هر معامله", 0.1, 5.0, 1.0, 0.1)
+            win = st.slider("Win rate (%) / نرخ برد", 1, 99, 45)
+            rr = st.number_input("Reward/risk / نسبت سود به زیان", 0.1, 10.0, 2.0, 0.1)
+            trades = st.number_input("Trades / تعداد معاملات", 1, 1000, 100, 10)
+        expectancy = win / 100 * rr - (1 - win / 100)
+        pf = (win / 100 * rr) / (1 - win / 100)
+        risk_cash = capital * risk / 100
+        ending = capital + risk_cash * expectancy * trades
         with b:
-            st.metric("Expectancy (R)",f"{expectancy:.3f}R")
-            st.metric("Profit Factor",f"{pf:.2f}")
-            st.metric("Risk cash",f"{risk_cash:,.2f}")
-            st.metric("Scenario ending capital",f"{ending:,.2f}",delta=f"{ending-capital:+,.2f}")
-        st.warning("Simplified scenario: fees, slippage and win/loss sequence are excluded. Not trading advice.")
+            st.metric("Expectancy (R)", f"{expectancy:.3f}R")
+            st.metric("Profit Factor", f"{pf:.2f}")
+            st.metric("Risk cash", f"{risk_cash:,.2f}")
+            st.metric(
+                "Scenario ending capital",
+                f"{ending:,.2f}",
+                delta=f"{ending - capital:+,.2f}",
+            )
+        st.warning(
+            "Simplified scenario: fees, slippage and win/loss sequence are excluded. "
+            "Not trading advice."
+        )
 
     elif page == labels["data"]:
-        template="symbol,asset_class,price,currency,observed_at,source_key,retrieved_at,source_uri,license,checksum\nXAUUSD,commodity,2345.50,USD,2026-11-30T10:00:00Z,demo-feed,2026-11-30T10:01:00Z,,,\n"
-        st.download_button("Download CSV template",template,file_name="nexus_market_template.csv",mime="text/csv")
-        upload=st.file_uploader("Upload CSV / بارگذاری فایل",type=["csv"])
+        template = (
+            "symbol,asset_class,price,currency,observed_at,source_key,retrieved_at,"
+            "source_uri,license,checksum\n"
+            "XAUUSD,commodity,2345.50,USD,2026-11-30T10:00:00Z,demo-feed,"
+            "2026-11-30T10:01:00Z,,,\n"
+        )
+        st.download_button(
+            "Download CSV template",
+            template,
+            file_name="nexus_market_template.csv",
+            mime="text/csv",
+        )
+        upload = st.file_uploader("Upload CSV / بارگذاری فایل", type=["csv"])
         if upload is None:
             st.info("Upload a CSV file to validate.")
         else:
             try:
-                observations,report=parse_market_csv(upload.getvalue().decode("utf-8-sig"))
-                a,b,d=st.columns(3)
-                a.metric("Accepted",report.accepted); b.metric("Rejected",report.rejected); d.metric("Duplicates",report.duplicates)
-                if report.warnings: st.warning(" · ".join(report.warnings[:8]))
-                rows=[{"Symbol":x.symbol,"Asset class":x.asset_class.value,"Price":str(x.price),"Currency":x.currency,"Observed at":x.observed_at.isoformat(),"Source":x.provenance.source_key} for x in observations]
+                observations, report = parse_market_csv(
+                    upload.getvalue().decode("utf-8-sig")
+                )
+                a, b, d = st.columns(3)
+                a.metric("Accepted", report.accepted)
+                b.metric("Rejected", report.rejected)
+                d.metric("Duplicates", report.duplicates)
+                if report.warnings:
+                    st.warning(" · ".join(report.warnings[:8]))
+                rows = [
+                    {
+                        "Symbol": x.symbol,
+                        "Asset class": x.asset_class.value,
+                        "Price": str(x.price),
+                        "Currency": x.currency,
+                        "Observed at": x.observed_at.isoformat(),
+                        "Source": x.provenance.source_key,
+                    }
+                    for x in observations
+                ]
                 if rows:
-                    df=pd.DataFrame(rows)
-                    st.dataframe(df,width="stretch",hide_index=True)
-                    st.download_button("Download normalized preview",df.to_csv(index=False),file_name="nexus-validated-preview.csv",mime="text/csv")
-            except (UnicodeDecodeError,ValueError) as exc:
+                    df = pd.DataFrame(rows)
+                    st.dataframe(df, width="stretch", hide_index=True)
+                    st.download_button(
+                        "Download normalized preview",
+                        df.to_csv(index=False),
+                        file_name="nexus-validated-preview.csv",
+                        mime="text/csv",
+                    )
+            except (UnicodeDecodeError, ValueError) as exc:
                 st.error(f"CSV validation failed: {exc}")
         st.caption("Local validation only; nothing is persisted.")
 
     elif page == labels["sources"]:
-        st.dataframe(pd.DataFrame(st.session_state.nexus_demo_sources),width="stretch",hide_index=True)
+        st.dataframe(
+            pd.DataFrame(st.session_state.nexus_demo_sources),
+            width="stretch",
+            hide_index=True,
+        )
         with st.form("demo-add-source"):
-            name=st.text_input("Source name")
-            source_type=st.selectbox("Source type",["File","API","Manual"])
-            submitted=st.form_submit_button("Add local source")
+            name = st.text_input("Source name")
+            source_type = st.selectbox("Source type", ["File", "API", "Manual"])
+            submitted = st.form_submit_button("Add local source")
         if submitted and name.strip():
-            source_id=f"SRC-{len(st.session_state.nexus_demo_sources)+1:03d}"
-            st.session_state.nexus_demo_sources.append({"ID":source_id,"Name":name.strip(),"Type":source_type,"Status":"Draft"})
-            st.session_state.nexus_demo_activity.insert(0,{"Time":"Now","Event":f"Local source created: {name.strip()}","Status":"Demo"})
+            source_id = f"SRC-{len(st.session_state.nexus_demo_sources) + 1:03d}"
+            st.session_state.nexus_demo_sources.append(
+                {
+                    "ID": source_id,
+                    "Name": name.strip(),
+                    "Type": source_type,
+                    "Status": "Draft",
+                }
+            )
+            st.session_state.nexus_demo_activity.insert(
+                0,
+                {
+                    "Time": "Now",
+                    "Event": f"Local source created: {name.strip()}",
+                    "Status": "Demo",
+                },
+            )
             st.success("Local demo source added.")
             st.rerun()
 
     elif page == labels["ingestions"]:
-        st.dataframe(pd.DataFrame(st.session_state.nexus_demo_ingestions),width="stretch",hide_index=True)
-        if st.button("Simulate CSV ingestion",type="primary"):
-            run_id=f"ING-{len(st.session_state.nexus_demo_ingestions)+1:03d}"
-            st.session_state.nexus_demo_ingestions.insert(0,{"ID":run_id,"Source":"Manual CSV","Status":"Completed (demo)","Records":25,"Time":"Now"})
-            st.session_state.nexus_demo_activity.insert(0,{"Time":"Now","Event":f"Demo ingestion {run_id} completed","Status":"Demo"})
+        st.dataframe(
+            pd.DataFrame(st.session_state.nexus_demo_ingestions),
+            width="stretch",
+            hide_index=True,
+        )
+        if st.button("Simulate CSV ingestion", type="primary"):
+            run_id = f"ING-{len(st.session_state.nexus_demo_ingestions) + 1:03d}"
+            st.session_state.nexus_demo_ingestions.insert(
+                0,
+                {
+                    "ID": run_id,
+                    "Source": "Manual CSV",
+                    "Status": "Completed (demo)",
+                    "Records": 25,
+                    "Time": "Now",
+                },
+            )
+            st.session_state.nexus_demo_activity.insert(
+                0,
+                {
+                    "Time": "Now",
+                    "Event": f"Demo ingestion {run_id} completed",
+                    "Status": "Demo",
+                },
+            )
             st.success("Demo ingestion run added to this session.")
             st.rerun()
 
     elif page == labels["alerts"]:
-        alerts=st.session_state.nexus_demo_alerts
-        status_filter=st.selectbox("Status",["All","Open","Resolved"])
-        visible=alerts if status_filter=="All" else [x for x in alerts if x["Status"]==status_filter]
-        st.dataframe(pd.DataFrame(visible),width="stretch",hide_index=True)
-        open_ids=[x["ID"] for x in alerts if x["Status"]=="Open"]
+        alerts = st.session_state.nexus_demo_alerts
+        status_filter = st.selectbox("Status", ["All", "Open", "Resolved"])
+        visible = (
+            alerts
+            if status_filter == "All"
+            else [x for x in alerts if x["Status"] == status_filter]
+        )
+        st.dataframe(pd.DataFrame(visible), width="stretch", hide_index=True)
+        open_ids = [x["ID"] for x in alerts if x["Status"] == "Open"]
         if open_ids:
-            selected=st.selectbox("Select alert to resolve",open_ids)
+            selected = st.selectbox("Select alert to resolve", open_ids)
             if st.button("Mark resolved"):
                 for item in alerts:
-                    if item["ID"]==selected: item["Status"]="Resolved"
-                st.session_state.nexus_demo_activity.insert(0,{"Time":"Now","Event":f"Alert {selected} resolved in demo","Status":"Demo"})
+                    if item["ID"] == selected:
+                        item["Status"] = "Resolved"
+                st.session_state.nexus_demo_activity.insert(
+                    0,
+                    {
+                        "Time": "Now",
+                        "Event": f"Alert {selected} resolved in demo",
+                        "Status": "Demo",
+                    },
+                )
                 st.success("Alert updated in this demo session.")
                 st.rerun()
 
     elif page == labels["approvals"]:
-        approvals=st.session_state.nexus_demo_approvals
-        st.dataframe(pd.DataFrame(approvals),width="stretch",hide_index=True)
-        pending=[x["ID"] for x in approvals if x["Status"]=="Pending"]
+        approvals = st.session_state.nexus_demo_approvals
+        st.dataframe(pd.DataFrame(approvals), width="stretch", hide_index=True)
+        pending = [x["ID"] for x in approvals if x["Status"] == "Pending"]
         if pending:
-            selected=st.selectbox("Select request",pending)
-            left,right=st.columns(2)
+            selected = st.selectbox("Select request", pending)
+            left, right = st.columns(2)
             if left.button("Approve"):
                 for item in approvals:
-                    if item["ID"]==selected: item["Status"]="Approved (demo)"
-                st.session_state.nexus_demo_activity.insert(0,{"Time":"Now","Event":f"Approval {selected} approved in demo","Status":"Demo"})
+                    if item["ID"] == selected:
+                        item["Status"] = "Approved (demo)"
+                st.session_state.nexus_demo_activity.insert(
+                    0,
+                    {
+                        "Time": "Now",
+                        "Event": f"Approval {selected} approved in demo",
+                        "Status": "Demo",
+                    },
+                )
                 st.rerun()
             if right.button("Reject"):
                 for item in approvals:
-                    if item["ID"]==selected: item["Status"]="Rejected (demo)"
-                st.session_state.nexus_demo_activity.insert(0,{"Time":"Now","Event":f"Approval {selected} rejected in demo","Status":"Demo"})
+                    if item["ID"] == selected:
+                        item["Status"] = "Rejected (demo)"
+                st.session_state.nexus_demo_activity.insert(
+                    0,
+                    {
+                        "Time": "Now",
+                        "Event": f"Approval {selected} rejected in demo",
+                        "Status": "Demo",
+                    },
+                )
                 st.rerun()
 
     elif page == labels["activity"]:
-        st.dataframe(pd.DataFrame(st.session_state.nexus_demo_activity),width="stretch",hide_index=True)
+        st.dataframe(
+            pd.DataFrame(st.session_state.nexus_demo_activity),
+            width="stretch",
+            hide_index=True,
+        )
 
     else:
         st.write("Runtime mode: Demo / Local")
         st.write("Database persistence: Disabled in demo mode")
         st.write("Market feed: Synthetic sample series")
         st.write("CSV workflow: Parse, validate, deduplicate, preview and export")
-        st.write("Live workspace: Available from the mode selector; requires configured API and user session")
+        st.write(
+            "Live workspace: Available from the mode selector; requires configured API and user session"
+        )
     st.caption("NEXUS OS · Demo / Local")
+
 
 def main() -> None:
     st.set_page_config(
