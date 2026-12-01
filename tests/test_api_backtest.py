@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pytest
 from pydantic import ValidationError
@@ -9,10 +9,10 @@ from nexus.api.main import BacktestCreateInput
 
 
 def _payload() -> dict:
-    t0 = datetime(2026, 1, 1, 0, 0, tzinfo=timezone.utc)
-    t1 = datetime(2026, 1, 1, 0, 5, tzinfo=timezone.utc)
-    t2 = datetime(2026, 1, 1, 0, 10, tzinfo=timezone.utc)
-    t3 = datetime(2026, 1, 1, 0, 15, tzinfo=timezone.utc)
+    t0 = datetime(2026, 1, 1, 0, 0, tzinfo=UTC)
+    t1 = datetime(2026, 1, 1, 0, 5, tzinfo=UTC)
+    t2 = datetime(2026, 1, 1, 0, 10, tzinfo=UTC)
+    t3 = datetime(2026, 1, 1, 0, 15, tzinfo=UTC)
     return {
         "run": {
             "strategy_key": "xauusd_liquidity_pinbar_v1",
@@ -26,24 +26,26 @@ def _payload() -> dict:
             "parameters": {},
             "metrics": {},
         },
-        "trades": [{
-            "setup_id": 1,
-            "side": "long",
-            "leg": 1,
-            "signal_time": t0.isoformat(),
-            "pinbar_time": t0.isoformat(),
-            "confirmation_time": t1.isoformat(),
-            "entry_time": t2.isoformat(),
-            "exit_time": t3.isoformat(),
-            "entry_price": 2300.0,
-            "stop_price": 2298.0,
-            "target_price": 2304.0,
-            "exit_price": 2304.0,
-            "result_r": 2.0,
-            "result_price": 4.0,
-            "exit_reason": "target",
-            "sweep_level": 2299.0,
-        }],
+        "trades": [
+            {
+                "setup_id": 1,
+                "side": "long",
+                "leg": 1,
+                "signal_time": t0.isoformat(),
+                "pinbar_time": t0.isoformat(),
+                "confirmation_time": t1.isoformat(),
+                "entry_time": t2.isoformat(),
+                "exit_time": t3.isoformat(),
+                "entry_price": 2300.0,
+                "stop_price": 2298.0,
+                "target_price": 2304.0,
+                "exit_price": 2304.0,
+                "result_r": 2.0,
+                "result_price": 4.0,
+                "exit_reason": "target",
+                "sweep_level": 2299.0,
+            }
+        ],
     }
 
 
