@@ -7,7 +7,7 @@ const supabaseMock = [
 "    auth: {",
 "      getSession: async () => ({ data: { session: currentSession }, error: null }),",
 "      signInWithPassword: async () => { currentSession = { access_token: 'e2e-access-token', user: { email: 'operator@nexus.test' } }; return { data: { session: currentSession }, error: null }; },",
-"      signUp: async () => ({ data: { session: null, user: { identities: [{ id: "new-user" }] } }, error: null }),
+"      signUp: async ({ email }) => email === "blocked@nexus.test" ? ({ data: {}, error: { code: "email_address_not_authorized", message: "Email address not authorized" } }) : ({ data: { session: null, user: { identities: [{ id: "new-user" }] } }, error: null }),
       resend: async () => ({ error: null }),",
 "      resetPasswordForEmail: async () => ({ error: null }),",
 "      updateUser: async () => ({ error: null }),",
@@ -157,4 +157,14 @@ test("confirmation resend and password reset requests return inline status", asy
   await expect(page.locator("#auth-feedback")).toContainText("لینک تازه ارسال می‌شود");
   await page.locator("#auth-reset").click();
   await expect(page.locator("#auth-feedback")).toContainText("لینک بازیابی ارسال می‌شود");
+});
+
+test("SMTP restrictions are explained instead of showing an opaque provider error", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#auth-signup").click();
+  await page.locator("#auth-email").fill("blocked@nexus.test");
+  await page.locator("#auth-password").fill("StrongPassword123");
+  await page.locator("#auth-confirm-password").fill("StrongPassword123");
+  await page.locator("#auth-login").click();
+  await expect(page.locator("#auth-feedback")).toContainText("SMTP اختصاصی");
 });
