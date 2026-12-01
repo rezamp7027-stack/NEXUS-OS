@@ -29,6 +29,8 @@ async function mockBackend(page) {
     const url = new URL(route.request().url());
     const path = url.pathname;
     const method = route.request().method();
+    const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, apikey, content-type, x-client-info", "access-control-allow-methods": "GET, POST, OPTIONS" };
+    if (method === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
     let body = {};
     if (path.endsWith("/workspaces") && method === "GET") {
       body = [{ id: "00000000-0000-4000-8000-000000000001", name: "Demo Workspace", slug: "demo", created_at: "2026-12-01T10:00:00Z" }];
@@ -48,11 +50,11 @@ async function mockBackend(page) {
       body = [{ id: "run-001", strategy_key: "liquidity-test", symbol: "XAUUSD", entry_timeframe: "5m", metrics: { trades: 100, win_rate_pct: 42, profit_factor: 1.2, expectancy_R: 0.1 }, status: "completed" }];
     } else if (path.endsWith("/market-observations") && method === "POST") {
       body = { status: "succeeded", records_written: 1, records_seen: 1 };
-      return route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify(body) });
+      return route.fulfill({ status: 201, contentType: "application/json", headers: cors, body: JSON.stringify(body) });
     } else if (path.endsWith("/health")) {
       body = { status: "authenticated", service: "nexus-api" };
     }
-    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
+    return route.fulfill({ status: 200, contentType: "application/json", headers: cors, body: JSON.stringify(body) });
   });
 }
 
