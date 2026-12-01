@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090d18">
+  <meta name="description" content="NEXUS OS — Intelligence, market research and operations command center">
+  <title>NEXUS OS · Command Center</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script type="module">
+    import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
+
+    const CONFIG = {
+      url: "https://zdztrcblgsfkhroupetd.supabase.co",
+      key: "sb_publishable_Wd0xMLkPkwgrCw_MYcrfmw_g_0hmt2j",
+      api: "https://zdztrcblgsfkhroupetd.supabase.co/functions/v1/nexus-api",
+      ingest: "https://zdztrcblgsfkhroupetd.supabase.co/functions/v1/nexus-ingest",
+      research: "https://deepnote.com/project/20741ccb-845a-4f42-b2a9-89f9c1a99a71"
+    };
+    const supabase = createClient(CONFIG.url, CONFIG.key, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+    });
+
+    const $ = (s, root=document) => root.querySelector(s);
+    const $$ = (s, root=document) => [...root.querySelectorAll(s)];
+    const state = { lang: "fa", page: "overview", session: null, workspaces: [], workspace: null, overview: null, cache: {}, busy: false };
+    const labels = {
+      fa: {
+        overview:"نمای کلی", markets:"داده‌های بازار", strategy:"آزمایشگاه استراتژی", sources:"منابع داده", ingestion:"دریافت داده", alerts:"هشدارها", approvals:"تأییدها", settings:"تنظیمات",
+        subtitle:"مرکز فرماندهی هوشمندی و تحلیل", live:"اتصال برقرار", demo:"محیط عملیاتی", workspace:"فضای کاری", createWorkspace:"ساخت فضای کاری", name:"نام فضای کاری", slug:"شناسه انگلیسی", create:"ایجاد فضای کاری", refresh:"به‌روزرسانی", signout:"خروج", search:"جست‌وجو", all:"همه",
+        dataSources:"منابع داده", ingestions:"فرایندهای دریافت", openAlerts:"هشدارهای باز", records:"مشاهدات ثبت‌شده", latest:"آخرین مشاهدات بازار", recent:"آخرین فعالیت‌ها", noData:"داده‌ای برای نمایش وجود ندارد.", selectWorkspace:"برای مشاهده داده‌ها یک فضای کاری انتخاب کنید.", noWorkspace:"هنوز فضای کاری ندارید. اولین فضای کاری خود را بسازید.",
+        symbol:"نماد", price:"قیمت", time:"زمان مشاهده", source:"منبع", status:"وضعیت", severity:"شدت", title:"عنوان", details:"جزئیات", type:"نوع", created:"زمان ایجاد", role:"نقش",
+        uploadTitle:"ورود داده از CSV", uploadHint:"فایل استاندارد NEXUS را انتخاب کنید؛ حداکثر ۱۰۰۰ ردیف در هر درخواست.", upload:"انتخاب فایل CSV", import:"اعتبارسنجی و ثبت", accepted:"پذیرفته‌شده", rejected:"ردشده", duplicates:"تکراری", required:"ستون‌های لازم: symbol, asset_class, price, currency, observed_at, retrieved_at", importDone:"فرایند دریافت تکمیل شد.",
+        strategyTitle:"آزمایشگاه استراتژی", strategyHint:"تاریخچه بک‌تست‌های ذخیره‌شده در فضای کاری در این بخش نمایش داده می‌شود.", openResearch:"باز کردن محیط تحقیقاتی Deepnote", run:"شناسه اجرا", trades:"تعداد معاملات", winRate:"نرخ برد", pf:"Profit Factor", expectancy:"امید ریاضی (R)", period:"بازه داده", noRuns:"هنوز بک‌تستی در این فضای کاری ذخیره نشده است.",
+        loginTitle:"ورود به NEXUS OS", loginHint:"به فضای کاری تحلیلی خود وارد شوید.", email:"ایمیل", password:"رمز عبور", login:"ورود", signup:"ساخت حساب", forgot:"بازیابی رمز عبور", authRequired:"برای دسترسی به داده‌های واقعی وارد حساب شوید.", signupSent:"حساب ساخته شد. ایمیل خود را برای تأیید بررسی کنید.", authError:"ورود ناموفق بود. اطلاعات یا وضعیت تأیید ایمیل را بررسی کنید.",
+        settingsTitle:"وضعیت سامانه", backend:"بک‌اند", database:"پایگاه داده", auth:"احراز هویت", researchEnv:"محیط تحقیقاتی", connected:"متصل", protected:"محافظت‌شده با RLS", publicKey:"کلید عمومی", securityNote:"کلید publishable برای مرورگر طراحی شده است. کلید service_role و رمزهای محرمانه هرگز در فرانت‌اند قرار نمی‌گیرند.",
+        loading:"در حال دریافت اطلاعات…", error:"خطا در ارتباط با سرویس.", retry:"تلاش دوباره", pending:"در انتظار", active:"فعال", completed:"تکمیل‌شده", failed:"ناموفق", resolved:"برطرف‌شده", acknowledged:"دیده‌شده", noApprovals:"درخواستی برای تأیید وجود ندارد.", readOnly:"نمایش فقط‌خواندنی", choose:"انتخاب فضای کاری", newWorkspace:"فضای کاری جدید", workspaceCreated:"فضای کاری ساخته شد.", invalidCsv:"ساختار CSV یا مقادیر آن معتبر نیست.", maxRows:"حداکثر ۱۰۰۰ ردیف مجاز است.", importFail:"ثبت داده ناموفق بود."
+      },
+      en: {
+        overview:"Overview", markets:"Market data", strategy:"Strategy lab", sources:"Data sources", ingestion:"Ingestion", alerts:"Alerts", approvals:"Approvals", settings:"Settings",
+        subtitle:"Intelligence & analytics command center", live:"Connected", demo:"Operations", workspace:"Workspace", createWorkspace:"Create workspace", name:"Workspace name", slug:"Workspace slug", create:"Create workspace", refresh:"Refresh", signout:"Sign out", search:"Search", all:"All",
+        dataSources:"Data sources", ingestions:"Ingestion runs", openAlerts:"Open alerts", records:"Market observations", latest:"Latest market observations", recent:"Recent activity", noData:"No data available.", selectWorkspace:"Select a workspace to view its data.", noWorkspace:"No workspace yet. Create your first workspace.",
+        symbol:"Symbol", price:"Price", time:"Observed at", source:"Source", status:"Status", severity:"Severity", title:"Title", details:"Details", type:"Type", created:"Created", role:"Role",
+        uploadTitle:"Import market data from CSV", uploadHint:"Choose a NEXUS CSV file; up to 1,000 rows per request.", upload:"Choose CSV file", import:"Validate & ingest", accepted:"Accepted", rejected:"Rejected", duplicates:"Duplicates", required:"Required columns: symbol, asset_class, price, currency, observed_at, retrieved_at", importDone:"Ingestion completed.",
+        strategyTitle:"Strategy lab", strategyHint:"Saved backtest runs for this workspace appear here.", openResearch:"Open Deepnote research workspace", run:"Run ID", trades:"Trades", winRate:"Win rate", pf:"Profit Factor", expectancy:"Expectancy (R)", period:"Data period", noRuns:"No backtests have been saved to this workspace yet.",
+        loginTitle:"Sign in to NEXUS OS", loginHint:"Access your research and operations workspace.", email:"Email", password:"Password", login:"Sign in", signup:"Create account", forgot:"Reset password", authRequired:"Sign in to access live workspace data.", signupSent:"Account created. Check your email to confirm your address.", authError:"Authentication failed. Check your details and email confirmation status.",
+        settingsTitle:"System status", backend:"Backend", database:"Database", auth:"Authentication", researchEnv:"Research environment", connected:"Connected", protected:"Protected by RLS", publicKey:"Publishable key", securityNote:"The publishable key is intended for browser use. Service-role keys and secrets never belong in the frontend.",
+        loading:"Loading data…", error:"Service request failed.", retry:"Retry", pending:"Pending", active:"Active", completed:"Completed", failed:"Failed", resolved:"Resolved", acknowledged:"Acknowledged", noApprovals:"No approval requests.", readOnly:"Read only", choose:"Choose workspace", newWorkspace:"New workspace", workspaceCreated:"Workspace created.", invalidCsv:"CSV structure or values are invalid.", maxRows:"A maximum of 1,000 rows is allowed.", importFail:"Data ingestion failed."
+      }
+    };
+    const t = () => labels[state.lang];
+    const esc = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+    const fmt = (v, digits=2) => v == null || v === "" ? "—" : new Intl.NumberFormat(state.lang==="fa"?"fa-IR":"en-US",{maximumFractionDigits:digits}).format(Number(v));
+    const date = (v) => v ? new Date(v).toLocaleString(state.lang==="fa"?"fa-IR":"en-GB",{dateStyle:"medium",timeStyle:"short"}) : "—";
+    const notify = (msg, bad=false) => { const el=$("#toast"); el.textContent=msg; el.className="toast show"+(bad?" bad":""); clearTimeout(notify.timer); notify.timer=setTimeout(()=>el.className="toast",3800); };
+    const setBusy = (v) => { state.busy=v; $("#global-loader").classList.toggle("show",v); };
+    const api = async (path, method="GET", body=null, base=CONFIG.api) => {
+      const {data:{session}} = await supabase.auth.getSession();
+      if (!session?.access_token) throw new Error("AUTH_REQUIRED");
+      const res = await fetch(base + path, { method, headers: { "apikey":CONFIG.key, "Authorization":"Bearer "+session.access_token, "Content-Type":"application/json" }, body:body?JSON.stringify(body):undefined });
+      const data = await res.json().catch(()=>({}));
+      if (!res.ok) throw new Error(data.error || ("HTTP "+res.status));
+      return data;
+    };
+    const icon = (name) => {
+      const paths = {
+        grid:'<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+        chart:'<path d="M3 3v18h18"/><path d="m7 14 4-4 4 3 6-7"/>',
+        database:'<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+        upload:'<path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 20h16"/>',
+        bell:'<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/>',
+        check:'<path d="m5 12 4 4L19 6"/>',
+        settings:'<circle cx="12" cy="12" r="3"/><path d="m19.4 15 .1.1 1.4 1.1-1.4 2.4-1.7-.7a8 8 0 0 1-1.7 1l-.3 1.8h-2.8l-.3-1.8a8 8 0 0 1-1.7-1l-1.7.7-1.4-2.4 1.4-1.1a8 8 0 0 1 0-2l-1.4-1.1 1.4-2.4 1.7.7a8 8 0 0 1 1.7-1l.3-1.8h2.8l.3 1.8a8 8 0 0 1 1.7 1l1.7-.7 1.4 2.4-1.4 1.1a8 8 0 0 1 0 2Z"/>',
+        layers:'<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5"/><path d="m3 16 9 5 9-5"/>',
+        activity:'<path d="M3 12h4l3-8 4 16 3-8h4"/>',
+        logout:'<path d="M10 17l5-5-5-5"/><path d="M15 12H3"/><path d="M12 3h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/>',
+        menu:'<path d="M4 6h16M4 12h16M4 18h16"/>'
+      };
+      return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[name]||paths.grid)+'</svg>';
+    };
+    function renderShell() {
+      const l=t();
+      document.documentElement.lang=state.lang;
+      document.documentElement.dir=state.lang==="fa"?"rtl":"ltr";
+      $("#nav").innerHTML = [
+        ["overview","grid"],["markets","chart"],["strategy","activity"],["sources","database"],["ingestion","upload"],["alerts","bell"],["approvals","check"],["settings","settings"]
+      ].map(([key,ico])=>'<button class="nav-item '+(state.page===key?"active":"")+'" data-page="'+key+'">'+icon(ico)+'<span>'+l[key]+'</span></button>').join("");
+      $$(".nav-item").forEach(b=>b.addEventListener("click",()=>go(b.dataset.page)));
+      $("#brand-subtitle").textContent=l.subtitle;
+      $("#workspace-label").textContent=l.workspace;
+      $("#refresh-btn").textContent=l.refresh;
+      $("#logout-btn").innerHTML=icon("logout")+'<span>'+l.signout+'</span>';
+      $("#lang-btn").textContent=state.lang==="fa"?"EN":"فا";
+      $("#workspace-select").innerHTML='<option value="">'+l.choose+'</option>'+state.workspaces.map(w=>'<option value="'+esc(w.id)+'">'+esc(w.name)+'</option>').join("");
+      if(state.workspace) $("#workspace-select").value=state.workspace.id;
+      $("#page-title").textContent=l[state.page];
+      $("#page-subtitle").textContent=l.subtitle;
+      $("#user-email").textContent=state.session?.user?.email || "—";
+      $("#workspace-pill").textContent=state.workspace?.name || l.choose;
+    }
+    function go(page) { state.page=page; renderShell(); renderPage(); }
+    async function loadWorkspaces() {
+      state.workspaces=await api("/workspaces");
+      if(!Array.isArray(state.workspaces)) state.workspaces=[];
+      if(!state.workspace || !state.workspaces.some(w=>w.id===state.workspace.id)) state.workspace=state.workspaces[0]||null;
+      renderShell();
+      if(state.workspace) await loadWorkspace();
+      else renderPage();
+    }
+    async function loadWorkspace() {
+      if(!state.workspace) return renderPage();
+      setBusy(true);
+      try {
+        const wid=encodeURIComponent(state.workspace.id);
+        const tasks=[
+          api("/workspaces/"+wid+"/overview"),
+          api("/workspaces/"+wid+"/data-sources"),
+          api("/workspaces/"+wid+"/ingestion-runs"),
+          api("/workspaces/"+wid+"/market-observations"),
+          api("/workspaces/"+wid+"/alerts"),
+          api("/workspaces/"+wid+"/approvals").catch(()=>[]),
+          api("/workspaces/"+wid+"/strategy-lab-runs").catch(()=>[])
+        ];
+        const [overview,sources,ingestions,markets,alerts,approvals,strategy]=await Promise.all(tasks);
+        state.cache={overview,sources,ingestions,markets,alerts,approvals,strategy};
+      } catch(e) { notify(e.message==="AUTH_REQUIRED"?t().authRequired:t().error+" "+e.message,true); }
+      finally { setBusy(false); renderPage(); }
+    }
+    function metric(label,value,sub,ico,accent) {
+      return '<article class="metric-card"><div class="metric-top"><span>'+label+'</span><span class="metric-icon '+(accent||"")+'">'+icon(ico)+'</span></div><div class="metric-value">'+value+'</div><div class="metric-sub">'+(sub||"NEXUS OS")+'</div></article>';
+    }
+    function table(headers, rows, empty) {
+      if(!rows?.length) return '<div class="empty-state">'+icon("database")+'<p>'+empty+'</p></div>';
+      return '<div class="table-wrap"><table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join("")+'</tr></thead><tbody>'+rows.join("")+'</tbody></table></div>';
+    }
+    function badge(value) {
+      const v=String(value||"unknown").toLowerCase();
+      const cls=/active|completed|resolved|approved|success/.test(v)?"good":/failed|error|rejected|critical/.test(v)?"bad":/pending|warning|processing/.test(v)?"warn":"neutral";
+      return '<span class="status '+cls+'">'+esc(value||"—")+'</span>';
+    }
+    function renderOverview() {
+      const l=t(), c=state.cache, o=c.overview||{};
+      const sources=Object.values(o.data_sources||{}).reduce((a,b)=>a+b,0);
+      const ingestions=Object.values(o.ingestion_runs||{}).reduce((a,b)=>a+b,0);
+      const alerts=Object.entries(o.alerts_by_status||{}).filter(([k])=>!["resolved","closed"].includes(k)).reduce((a,[,b])=>a+b,0);
+      const markets=c.markets||[];
+      const rows=markets.slice(0,8).map(x=>'<tr><td class="symbol-cell">'+esc(x.market_assets?.symbol||x.symbol||"—")+'</td><td class="mono">'+fmt(x.price,4)+' '+esc(x.currency||"")+'</td><td>'+date(x.observed_at)+'</td><td>'+esc(x.source_key||"—")+'</td></tr>');
+      $("#page-content").innerHTML=
+        '<div class="metric-grid">'+
+        metric(l.dataSources,fmt(sources,0),l.active+" / "+(o.data_sources?.active||0),"database","purple")+
+        metric(l.ingestions,fmt(ingestions,0),l.completed+" / "+(o.ingestion_runs?.completed||0),"upload","blue")+
+        metric(l.openAlerts,fmt(alerts,0),l.all+" / "+(Object.values(o.alerts_by_status||{}).reduce((a,b)=>a+b,0)),"bell","amber")+
+        metric(l.records,fmt(markets.length,0),l.latest,"chart","green")+
+        '</div><div class="content-grid"><section class="panel panel-wide"><div class="panel-head"><div><h3>'+l.latest+'</h3><p>'+l.subtitle+'</p></div><button class="ghost-btn" id="to-markets">'+l.all+' ↗</button></div>'+
+        table([l.symbol,l.price,l.time,l.source],rows,l.noData)+'</section><section class="panel"><div class="panel-head"><div><h3>'+l.recent+'</h3><p>NEXUS activity</p></div></div>'+
+        '<div class="activity-list">'+(c.ingestions||[]).slice(0,6).map(x=>'<div class="activity-row"><span class="activity-dot"></span><div><b>'+esc(x.status||"ingestion")+'</b><small>'+date(x.created_at||x.started_at)+'</small></div>'+badge(x.status)+'</div>').join("")+'<div class="activity-foot">'+(c.ingestions?.length? "":l.noData)+'</div></div></section></div>';
+      $("#to-markets").onclick=()=>go("markets");
+    }
+    function renderMarkets() {
+      const l=t(), rows=(state.cache.markets||[]).map(x=>'<tr><td class="symbol-cell">'+esc(x.market_assets?.symbol||x.symbol||"—")+'</td><td>'+esc(x.market_assets?.asset_class||"—")+'</td><td class="mono">'+fmt(x.price,5)+' '+esc(x.currency||"")+'</td><td>'+date(x.observed_at)+'</td><td>'+esc(x.source_key||"—")+'</td></tr>');
+      $("#page-content").innerHTML='<section class="panel"><div class="panel-head"><div><h3>'+l.latest+'</h3><p>'+l.readOnly+' · PostgreSQL</p></div><span class="status neutral">'+(state.cache.markets||[]).length+' '+l.records+'</span></div>'+table([l.symbol,l.type,l.price,l.time,l.source],rows,l.noData)+'</section><section class="panel upload-panel"><div class="panel-head"><div><h3>'+l.uploadTitle+'</h3><p>'+l.uploadHint+'</p></div><span class="panel-icon">'+icon("upload")+'</span></div><p class="hint">'+l.required+'</p><div class="upload-row"><input type="file" id="csv-file" accept=".csv,text/csv"><button class="primary-btn" id="import-csv">'+l.import+'</button></div><div id="import-result" class="import-result"></div></section>';
+      $("#import-csv").onclick=importCsv;
+    }
+    function renderSources() {
+      const l=t(), rows=(state.cache.sources||[]).map(x=>'<tr><td><b>'+esc(x.name)+'</b><small class="subline">'+esc(x.source_type)+'</small></td><td>'+badge(x.status)+'</td><td>'+date(x.created_at)+'</td><td class="mono">'+esc(x.id?.slice(0,8)||"—")+'</td></tr>');
+      $("#page-content").innerHTML='<section class="panel"><div class="panel-head"><div><h3>'+l.dataSources+'</h3><p>'+l.readOnly+'</p></div><span class="status neutral">'+(state.cache.sources||[]).length+'</span></div>'+table([l.title,l.status,l.created,"ID"],rows,l.noData)+'</section>';
+    }
+    function renderIngestion() {
+      const l=t(), rows=(state.cache.ingestions||[]).map(x=>'<tr><td class="mono">'+esc(x.id?.slice(0,8)||"—")+'</td><td>'+badge(x.status)+'</td><td>'+fmt(x.records_seen,0)+'</td><td>'+fmt(x.records_written,0)+'</td><td>'+date(x.created_at||x.started_at)+'</td></tr>');
+      $("#page-content").innerHTML='<section class="panel"><div class="panel-head"><div><h3>'+l.ingestions+'</h3><p>Atomic market-data ingestion</p></div></div>'+table([l.run,l.status,"Seen","Written",l.created],rows,l.noData)+'</section>';
+    }
+    function renderAlerts() {
+      const l=t(), rows=(state.cache.alerts||[]).map(x=>'<tr><td><b>'+esc(x.title||x.alert_key||"—")+'</b><small class="subline">'+esc(x.body||"")+'</small></td><td>'+badge(x.severity)+'</td><td>'+badge(x.status)+'</td><td>'+date(x.created_at)+'</td></tr>');
+      $("#page-content").innerHTML='<section class="panel"><div class="panel-head"><div><h3>'+l.alerts+'</h3><p>Workspace-scoped operational alerts</p></div></div>'+table([l.title,l.severity,l.status,l.created],rows,l.noData)+'</section>';
+    }
+    function renderApprovals() {
+      const l=t(), rows=(state.cache.approvals||[]).map(x=>'<tr><td><b>'+esc(x.action_type||"—")+'</b><small class="subline">'+esc(JSON.stringify(x.action_payload||{}).slice(0,140))+'</small></td><td>'+badge(x.status)+'</td><td>'+date(x.requested_at)+'</td><td>'+esc(x.requested_by?.slice(0,8)||"—")+'</td></tr>');
+      $("#page-content").innerHTML='<section class="panel"><div class="panel-head"><div><h3>'+l.approvals+'</h3><p>'+l.readOnly+'</p></div></div>'+table([l.type,l.status,l.created,"User"],rows,l.noApprovals)+'</section>';
+    }
+    function renderStrategy() {
+      const l=t(), runs=state.cache.strategy||[];
+      const rows=runs.map(x=>{
+        const m=x.metrics||{};
+        return '<tr><td class="mono">'+esc(x.id?.slice(0,8)||"—")+'</td><td><b>'+esc(x.strategy_key||"—")+'</b><small class="subline">'+esc(x.symbol||"")+' · '+esc(x.entry_timeframe||"")+'</small></td><td>'+fmt(m.trades??m.trade_count,0)+'</td><td>'+fmt(m.win_rate_pct??m.win_rate,1)+'%</td><td>'+fmt(m.profit_factor,3)+'</td><td>'+fmt(m.expectancy_R??m.expectancy_r,3)+'</td><td>'+badge(x.status)+'</td></tr>';
+      });
+      $("#page-content").innerHTML='<section class="panel strategy-banner"><div><span class="eyebrow">RESEARCH / BACKTESTING</span><h2>'+l.strategyTitle+'</h2><p>'+l.strategyHint+'</p><a class="primary-link" href="'+CONFIG.research+'" target="_blank" rel="noopener">'+l.openResearch+' ↗</a></div><div class="strategy-mark">N<span>×</span></div></section><section class="panel"><div class="panel-head"><div><h3>Saved experiments</h3><p>Supabase · strategy_lab_runs</p></div><span class="status neutral">'+runs.length+' runs</span></div>'+table([l.run,"Strategy",l.trades,l.winRate,l.pf,l.expectancy,l.status],rows,l.noRuns)+'</section><div class="notice"><b>Research integrity:</b> Backtest outputs are historical research, not live trade instructions. The current tested XAUUSD and BTC strategy families have not demonstrated robust positive expectancy. Live execution remains disabled.</div>';
+    }
+    function renderSettings() {
+      const l=t();
+      $("#page-content").innerHTML='<section class="panel"><div class="panel-head"><div><h3>'+l.settingsTitle+'</h3><p>Infrastructure status</p></div><span class="status good">'+l.connected+'</span></div><div class="settings-list">'+
+        [['GitHub','Source control & Pages','https://github.com/rezamp7027-stack/NEXUS-OS'],['Supabase',l.backend+' · PostgreSQL 17','https://supabase.com/dashboard/project/zdztrcblgsfkhroupetd'],['Deepnote',l.researchEnv,CONFIG.research]].map(x=>'<a class="setting-row" href="'+x[2]+'" target="_blank" rel="noopener"><span><b>'+x[0]+'</b><small>'+x[1]+'</small></span><span>↗</span></a>').join("")+
+        '</div><div class="security-note">'+icon("check")+'<span>'+l.securityNote+'</span></div></section>';
+    }
+    function renderPage() {
+      renderShell();
+      if(!state.workspace) {
+        $("#page-content").innerHTML='<section class="panel empty-workspace"><div class="empty-symbol">N</div><h2>'+t().noWorkspace+'</h2><button class="primary-btn" id="show-create">'+t().createWorkspace+'</button><div id="create-form" class="create-form hidden"><input id="workspace-name" placeholder="'+t().name+'"><input id="workspace-slug" placeholder="'+t().slug+'"><button class="primary-btn" id="create-workspace">'+t().create+'</button></div></section>';
+        $("#show-create").onclick=()=>$("#create-form").classList.toggle("hidden");
+        $("#create-workspace").onclick=createWorkspace;
+        return;
+      }
+      const renderers={overview:renderOverview,markets:renderMarkets,strategy:renderStrategy,sources:renderSources,ingestion:renderIngestion,alerts:renderAlerts,approvals:renderApprovals,settings:renderSettings};
+      (renderers[state.page]||renderOverview)();
+    }
+    async function createWorkspace() {
+      const name=$("#workspace-name").value.trim();
+      const slug=$("#workspace-slug").value.trim().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+      if(!name||!/^[a-z0-9][a-z0-9-]{1,62}$/.test(slug)) return notify("نام و شناسه فضای کاری را بررسی کنید.",true);
+      try { await api("/workspaces","POST",{name,slug}); notify(t().workspaceCreated); await loadWorkspaces(); }
+      catch(e){notify(e.message,true);}
+    }
+    function parseCsv(text) {
+      const lines=[]; let row=[], cell="", quoted=false;
+      for(let i=0;i<text.length;i++){
+        const c=text[i];
+        if(c==='"' && quoted && text[i+1]==='"'){cell+='"';i++;}
+        else if(c==='"') quoted=!quoted;
+        else if(c===","&&!quoted){row.push(cell);cell="";}
+        else if((c==="\n"||c==="\r")&&!quoted){if(c==="\r"&&text[i+1]==="\n")i++;row.push(cell);if(row.some(v=>v.trim()))lines.push(row);row=[];cell="";}
+        else cell+=c;
+      }
+      if(cell.length||row.length){row.push(cell);if(row.some(v=>v.trim()))lines.push(row);}
+      if(lines.length<2) throw new Error("CSV_EMPTY");
+      const heads=lines.shift().map(x=>x.trim().toLowerCase());
+      const required=["symbol","asset_class","price","currency","observed_at","retrieved_at"];
+      if(required.some(x=>!heads.includes(x))) throw new Error("CSV_COLUMNS");
+      if(lines.length>1000) throw new Error("CSV_LIMIT");
+      return lines.map(cols=>{
+        const o={}; heads.forEach((h,i)=>o[h]=(cols[i]||"").trim());
+        const iso=(v)=>{const d=new Date(v);return Number.isNaN(d.getTime())?null:d.toISOString();};
+        const observed=iso(o.observed_at), retrieved=iso(o.retrieved_at);
+        if(!o.symbol||!["fx","commodity","equity","crypto","index","other"].includes(o.asset_class)||!o.currency||!/^\d+(\.\d+)?$/.test(o.price)||!observed||!retrieved) throw new Error("CSV_ROW");
+        return {symbol:o.symbol.toUpperCase(),asset_class:o.asset_class.toLowerCase(),price:o.price,currency:o.currency.toUpperCase(),observed_at:observed,retrieved_at:retrieved,source_uri:o.source_uri||null,license:o.license||null,checksum:o.checksum||null,metadata:{}};
+      });
+    }
+    async function importCsv() {
+      const file=$("#csv-file").files[0];
+      if(!file) return notify(t().upload,true);
+      if(file.size>5*1024*1024) return notify("Maximum file size is 5 MB.",true);
+      const button=$("#import-csv"); button.disabled=true; button.textContent=t().loading;
+      try {
+        const observations=parseCsv(await file.text());
+        const result=await api("/workspaces/"+encodeURIComponent(state.workspace.id)+"/market-observations","POST",{source_key:"nexus-csv-upload",observations},CONFIG.ingest);
+        $("#import-result").innerHTML='<span class="status good">'+t().importDone+'</span> <span>'+esc(JSON.stringify(result))+'</span>';
+        notify(t().importDone); await loadWorkspace();
+      } catch(e) {
+        const msg=e.message==="CSV_LIMIT"?t().maxRows:e.message.startsWith("CSV_")?t().invalidCsv:t().importFail+" "+e.message;
+        $("#import-result").innerHTML='<span class="status bad">'+esc(msg)+'</span>'; notify(msg,true);
+      } finally { button.disabled=false; button.textContent=t().import; }
+    }
+    async function showAuth() {
+      $("#auth-view").classList.remove("hidden");
+      $("#app-view").classList.add("hidden");
+      $("#auth-title").textContent=t().loginTitle;
+      $("#auth-hint").textContent=t().loginHint;
+      $("#auth-email-label").textContent=t().email;
+      $("#auth-password-label").textContent=t().password;
+      $("#auth-login").textContent=t().login;
+      $("#auth-signup").textContent=t().signup;
+      $("#auth-required").textContent=t().authRequired;
+    }
+    async function enterApp(session) {
+      state.session=session;
+      $("#auth-view").classList.add("hidden"); $("#app-view").classList.remove("hidden");
+      renderShell();
+      try { await loadWorkspaces(); } catch(e) { notify(t().error+" "+e.message,true); }
+    }
+    $("#auth-login").addEventListener("click",async()=>{
+      const email=$("#auth-email").value.trim(),password=$("#auth-password").value;
+      if(!email||!password) return notify(t().authError,true);
+      setBusy(true);
+      const {data,error}=await supabase.auth.signInWithPassword({email,password});
+      setBusy(false);
+      if(error) return notify(error.message,true);
+      await enterApp(data.session);
+    });
+    $("#auth-signup").addEventListener("click",async()=>{
+      const email=$("#auth-email").value.trim(),password=$("#auth-password").value;
+      if(!email||password.length<8) return notify(t().authError,true);
+      setBusy(true);
+      const {data,error}=await supabase.auth.signUp({email,password,options:{emailRedirectTo:window.location.origin+window.location.pathname}});
+      setBusy(false);
+      if(error) return notify(error.message,true);
+      if(data.session) await enterApp(data.session); else notify(t().signupSent);
+    });
+    $("#auth-reset").addEventListener("click",async()=>{
+      const email=$("#auth-email").value.trim();
+      if(!email) return notify(t().email,true);
+      const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:window.location.href});
+      notify(error?error.message:"Password reset email requested.",!!error);
+    });
+    $("#logout-btn").addEventListener("click",async()=>{await supabase.auth.signOut();state.session=null;state.workspace=null;state.cache={};await showAuth();});
+    $("#workspace-select").addEventListener("change",async e=>{
+      state.workspace=state.workspaces.find(w=>w.id===e.target.value)||null;
+      renderShell(); await loadWorkspace();
+    });
+    $("#refresh-btn").addEventListener("click",()=>loadWorkspace());
+    $("#lang-btn").addEventListener("click",()=>{state.lang=state.lang==="fa"?"en":"fa";renderShell();renderPage();if(!state.session)showAuth();});
+    $("#mobile-menu").addEventListener("click",()=>$("#sidebar").classList.toggle("open"));
+
+    supabase.auth.onAuthStateChange((_event,session)=>{
+      if(session && !state.session) enterApp(session);
+      if(!session && state.session){state.session=null;showAuth();}
+    });
+    const {data:{session}}=await supabase.auth.getSession();
+    if(session) await enterApp(session); else await showAuth();
+  </script>
+  <style>
+    :root{color-scheme:dark;--bg:#090d18;--panel:#101827;--panel2:#121e30;--line:#223047;--muted:#8795aa;--text:#e9eef8;--accent:#8b7cff;--cyan:#5ad5d5;--green:#4bd3a0;--amber:#eab96a;--red:#f07883}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% -15%,#18243b 0,transparent 42%),var(--bg);color:var(--text);font-family:Manrope,Vazirmatn,sans-serif;min-height:100vh}button,input,select{font:inherit}button{cursor:pointer}a{color:inherit;text-decoration:none}.hidden{display:none!important}
+    .app{display:grid;grid-template-columns:252px minmax(0,1fr);min-height:100vh}.sidebar{border-inline-end:1px solid var(--line);background:rgba(9,14,25,.86);padding:24px 16px;display:flex;flex-direction:column;position:sticky;top:0;height:100vh;z-index:5;backdrop-filter:blur(16px)}
+    .brand{display:flex;align-items:center;gap:12px;padding:4px 8px 26px}.brand-mark{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(145deg,#8b7cff,#42c5d0);color:#08101c;font-size:23px;font-weight:800;box-shadow:0 8px 26px #6b62d344}.brand-name{font-weight:800;letter-spacing:2px;font-size:15px}.brand-sub{font-size:10px;color:var(--muted);margin-top:4px}
+    .side-label{font-size:10px;letter-spacing:1.6px;color:#62718a;padding:8px 12px 10px;text-transform:uppercase}.nav{display:grid;gap:5px}.nav-item{border:1px solid transparent;background:transparent;color:#9aa8bd;padding:11px 12px;border-radius:11px;display:flex;align-items:center;gap:12px;text-align:start;font-size:13px;transition:.18s}.nav-item svg,.logout svg,.ghost-btn svg,.panel-icon svg,.metric-icon svg,.security-note svg{width:18px;height:18px;flex:none}.nav-item:hover{background:#141f31;color:var(--text)}.nav-item.active{background:linear-gradient(90deg,#7568ed22,#5ad5d510);border-color:#7167d94d;color:#d9d4ff}.nav-item.active:before{content:"";width:3px;height:20px;background:var(--accent);border-radius:8px;margin-inline-start:-12px}
+    .side-bottom{margin-top:auto}.workspace-box{border:1px solid var(--line);background:#101827;border-radius:13px;padding:12px;margin:12px 0}.workspace-box label{display:block;color:var(--muted);font-size:11px;margin-bottom:8px}.workspace-box select{width:100%;background:#0b1220;color:var(--text);border:1px solid #29374d;border-radius:8px;padding:9px;font-size:12px;outline:none}
+    .user-box{display:flex;align-items:center;gap:10px;padding:12px 8px 4px;border-top:1px solid var(--line)}.avatar{width:34px;height:34px;border-radius:50%;background:#263250;color:#c9c4ff;display:grid;place-items:center;font-size:12px;font-weight:700}.user-meta{min-width:0;flex:1}.user-meta b{display:block;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.user-meta small{color:var(--muted);font-size:10px}.logout{border:0;background:transparent;color:var(--muted);padding:7px;display:flex;gap:7px;align-items:center;font-size:11px}
+    .main{min-width:0;padding:24px 34px 42px}.topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:28px}.top-left{display:flex;align-items:center;gap:12px}.page-title{font-size:23px;font-weight:800;margin:0;letter-spacing:-.6px}.page-subtitle{font-size:11px;color:var(--muted);margin:5px 0 0}.top-actions{display:flex;align-items:center;gap:9px}.pill{display:flex;align-items:center;gap:7px;padding:8px 12px;border:1px solid var(--line);border-radius:30px;color:#aab8ca;font-size:11px;background:#111b2b}.pulse{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 4px #4bd3a01b}.ghost-btn{background:#111b2b;border:1px solid var(--line);color:#aab8ca;border-radius:9px;padding:9px 12px;font-size:11px}.lang-btn{font-weight:700;min-width:40px}.mobile-menu{display:none;background:transparent;border:0;color:var(--text)}.mobile-menu svg{width:21px}
+    .metric-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:13px;margin-bottom:16px}.metric-card,.panel{background:linear-gradient(145deg,#121d2e,#0f1725);border:1px solid var(--line);border-radius:15px;box-shadow:0 10px 32px #00000012}.metric-card{padding:17px 18px;min-height:124px}.metric-top{display:flex;align-items:center;justify-content:space-between;color:#9ba9bd;font-size:11px}.metric-icon{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#8b7cff1c;color:#a89eff}.metric-icon.blue{background:#54b9e51a;color:#67c9f3}.metric-icon.amber{background:#eab96a1c;color:var(--amber)}.metric-icon.green{background:#4bd3a01a;color:var(--green)}.metric-value{font-size:27px;font-weight:800;letter-spacing:-1px;margin-top:8px}.metric-sub{font-size:10px;color:#718098;margin-top:3px}
+    .content-grid{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(260px,1fr);gap:14px}.panel{padding:19px;margin-bottom:14px;min-width:0}.panel-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:16px}.panel-head h3{margin:0;font-size:14px;font-weight:700}.panel-head p{margin:5px 0 0;color:var(--muted);font-size:10px}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;text-align:start}th{font-size:10px;color:#72829a;font-weight:600;padding:10px 12px;border-bottom:1px solid var(--line)}td{font-size:11px;color:#c4cede;padding:12px;border-bottom:1px solid #202c3e}tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:#ffffff04}.symbol-cell{font-weight:800;color:#e5e9f4}.mono{font-family:"DM Mono",monospace;font-size:10px}.subline{display:block;color:#718098;font-size:10px;margin-top:4px;max-width:330px;overflow:hidden;text-overflow:ellipsis}
+    .activity-list{display:grid;gap:13px}.activity-row{display:flex;align-items:center;gap:10px;font-size:11px}.activity-row>div{flex:1;min-width:0}.activity-row b{display:block;font-weight:600}.activity-row small{display:block;color:#75849a;font-size:9px;margin-top:4px}.activity-dot{width:7px;height:7px;border-radius:50%;background:var(--cyan);box-shadow:0 0 0 4px #5ad5d51a}.activity-foot{color:#718098;font-size:10px;padding-top:6px}
+    .status{display:inline-flex;align-items:center;padding:4px 8px;border-radius:20px;font-size:9px;background:#78869b18;color:#aab6c9;white-space:nowrap}.status.good{background:#4bd3a018;color:#6be0b1}.status.bad{background:#f0788318;color:#f28c96}.status.warn{background:#eab96a18;color:#edc47f}.status.neutral{background:#8795aa18;color:#aeb9ca}
+    .empty-state{padding:34px 12px;text-align:center;color:#718098;font-size:11px}.empty-state svg{width:24px;height:24px;opacity:.5}.empty-state p{margin:10px 0 0}
+    .upload-panel{margin-top:14px}.panel-icon{color:var(--accent)}.hint{color:#8190a6;font-size:10px}.upload-row{display:flex;gap:10px;align-items:center;margin-top:12px}.upload-row input{min-width:0;flex:1;color:#9eacc0;font-size:11px}.primary-btn,.primary-link{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;background:linear-gradient(120deg,#897bff,#55c9d4);color:#09111d;border-radius:9px;padding:10px 16px;font-size:11px;font-weight:800;box-shadow:0 7px 22px #6b62d933}.primary-btn:disabled{opacity:.5;cursor:wait}.primary-link{margin-top:16px}.import-result{font-size:10px;margin-top:12px;color:#9eacc0;overflow-wrap:anywhere}
+    .strategy-banner{display:flex;align-items:center;justify-content:space-between;min-height:180px;background:radial-gradient(circle at 85% 50%,#7568ed22,transparent 35%),linear-gradient(115deg,#171c35,#101b2c)}.strategy-banner h2{font-size:21px;margin:8px 0}.strategy-banner p{color:#94a2b7;font-size:11px;max-width:520px}.eyebrow{font-family:"DM Mono";font-size:9px;letter-spacing:2px;color:#a89eff}.strategy-mark{font-size:94px;font-weight:800;color:#9186ff24;line-height:1}.strategy-mark span{color:#5ad5d55c}.notice{padding:14px 16px;border:1px solid #eab96a3b;background:#eab96a0d;color:#c6b28d;border-radius:11px;font-size:10px;line-height:1.8}
+    .settings-list{display:grid}.setting-row{padding:15px 3px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;color:#cbd5e4}.setting-row b{display:block;font-size:12px}.setting-row small{display:block;color:#8291a7;font-size:10px;margin-top:5px}.setting-row>span:last-child{color:var(--accent)}.security-note{display:flex;gap:10px;align-items:flex-start;margin-top:18px;color:#88a89f;background:#4bd3a00c;border:1px solid #4bd3a025;padding:13px;border-radius:10px;font-size:10px;line-height:1.8}.security-note svg{color:var(--green)}
+    .empty-workspace{text-align:center;padding:48px 20px;max-width:620px;margin:50px auto}.empty-symbol{width:64px;height:64px;display:grid;place-items:center;margin:0 auto 18px;border-radius:20px;background:linear-gradient(145deg,#8b7cff,#42c5d0);color:#08101c;font-size:32px;font-weight:800}.empty-workspace h2{font-size:17px}.empty-workspace .primary-btn{margin-top:12px}.create-form{max-width:350px;margin:20px auto 0;display:grid;gap:9px}.create-form input,.auth-card input{width:100%;background:#0a1220;border:1px solid #29374d;border-radius:9px;padding:12px;color:var(--text);outline:none;font-size:12px}.create-form input:focus,.auth-card input:focus{border-color:var(--accent)}
+    .auth-view{min-height:100vh;display:grid;place-items:center;padding:22px;background:radial-gradient(ellipse at 50% 20%,#25234b 0,transparent 45%),var(--bg)}.auth-card{width:min(100%,410px);background:#111b2b;border:1px solid #2a3650;border-radius:20px;padding:30px;box-shadow:0 25px 80px #0008}.auth-brand{text-align:center;margin-bottom:24px}.auth-brand .brand-mark{margin:0 auto 13px}.auth-brand h1{font-size:20px;letter-spacing:3px;margin:0}.auth-brand p{color:#8493aa;font-size:11px;margin:8px 0}.auth-card label{display:block;color:#aebbd0;font-size:10px;margin:14px 0 7px}.auth-card .primary-btn{width:100%;margin-top:17px;padding:12px}.auth-secondary{width:100%;background:transparent;border:1px solid var(--line);color:#aab8ca;padding:11px;border-radius:9px;margin-top:9px;font-size:11px}.auth-foot{font-size:9px;color:#718098;line-height:1.7;margin-top:18px;text-align:center}
+    .toast{position:fixed;bottom:22px;left:22px;z-index:20;background:#1a2a3e;border:1px solid #3c526d;color:#dce7f5;border-radius:10px;padding:12px 16px;font-size:11px;max-width:min(90vw,450px);opacity:0;transform:translateY(12px);pointer-events:none;transition:.2s}.toast.show{opacity:1;transform:translateY(0)}.toast.bad{border-color:#9b4b5a;background:#351e2b}.global-loader{position:fixed;inset:0;background:#080c16a8;display:none;place-items:center;z-index:30;backdrop-filter:blur(3px)}.global-loader.show{display:grid}.spinner{width:34px;height:34px;border:3px solid #59677b;border-top-color:var(--cyan);border-radius:50%;animation:spin .7s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+    @media(max-width:1100px){.main{padding:22px}.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.content-grid{grid-template-columns:1fr}}
+    @media(max-width:760px){.app{grid-template-columns:1fr}.sidebar{position:fixed;inset:0 auto 0 0;width:260px;transform:translateX(-105%);transition:.22s;box-shadow:20px 0 60px #0008}.sidebar.open{transform:translateX(0)}[dir=rtl] .sidebar{inset:0 0 0 auto;transform:translateX(105%)}[dir=rtl] .sidebar.open{transform:translateX(0)}.main{padding:18px 14px 30px}.mobile-menu{display:block}.page-title{font-size:19px}.page-subtitle{font-size:9px}.pill{display:none}.metric-grid{gap:9px}.metric-card{padding:13px;min-height:112px}.metric-value{font-size:23px}.panel{padding:14px}.topbar{margin-bottom:20px}.upload-row{align-items:stretch;flex-direction:column}.upload-row input{width:100%}.strategy-mark{font-size:64px}}
+    @media(max-width:390px){.metric-grid{grid-template-columns:1fr 1fr}.metric-card{padding:11px}.metric-top{font-size:10px}.metric-icon{width:29px;height:29px}.metric-value{font-size:21px}.top-actions{gap:5px}.ghost-btn{padding:8px}}
+  </style>
+</head>
+<body>
+  <div id="auth-view" class="auth-view hidden">
+    <div class="auth-card">
+      <div class="auth-brand"><div class="brand-mark">N</div><h1>NEXUS OS</h1><p id="auth-hint">Intelligence & analytics command center</p></div>
+      <h2 id="auth-title" style="font-size:16px;margin:0 0 18px">Sign in</h2>
+      <label id="auth-email-label" for="auth-email">Email</label><input id="auth-email" type="email" autocomplete="email" placeholder="name@example.com">
+      <label id="auth-password-label" for="auth-password">Password</label><input id="auth-password" type="password" autocomplete="current-password" placeholder="••••••••">
+      <button class="primary-btn" id="auth-login">Sign in</button>
+      <button class="auth-secondary" id="auth-signup">Create account</button>
+      <button class="auth-secondary" id="auth-reset" style="border:0">Forgot password?</button>
+      <p class="auth-foot" id="auth-required">Sign in to access live workspace data. · NEXUS OS</p>
+    </div>
+  </div>
+  <div id="app-view" class="app hidden">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand"><div class="brand-mark">N</div><div><div class="brand-name">NEXUS OS</div><div class="brand-sub" id="brand-subtitle">Intelligence & analytics</div></div></div>
+      <div class="side-label">WORKSPACE</div>
+      <nav class="nav" id="nav"></nav>
+      <div class="side-bottom">
+        <div class="workspace-box"><label id="workspace-label">Workspace</label><select id="workspace-select"><option>Choose workspace</option></select></div>
+        <div class="user-box"><div class="avatar">NX</div><div class="user-meta"><b id="user-email">—</b><small>NEXUS member</small></div><button class="logout" id="logout-btn"></button></div>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div class="top-left"><button class="mobile-menu" id="mobile-menu" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button><div><h1 class="page-title" id="page-title">Overview</h1><p class="page-subtitle" id="page-subtitle">Intelligence & analytics command center</p></div></div>
+        <div class="top-actions"><span class="pill"><span class="pulse"></span><span id="workspace-pill">Workspace</span></span><button class="ghost-btn" id="refresh-btn">Refresh</button><button class="ghost-btn lang-btn" id="lang-btn">EN</button></div>
+      </header>
+      <div id="page-content"></div>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <div class="global-loader" id="global-loader"><div class="spinner"></div></div>
+</body>
+</html>
