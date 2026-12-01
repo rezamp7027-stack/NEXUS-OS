@@ -21,6 +21,7 @@ const supabaseMock = [
 ].join("\n");
 
 async function mockBackend(page) {
+  let hasImportedMarketData = false;
   await page.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/+esm", route =>
     route.fulfill({ status: 200, contentType: "text/javascript", headers: { "access-control-allow-origin": "*" }, body: supabaseMock })
   );
@@ -43,7 +44,10 @@ async function mockBackend(page) {
     } else if (path.endsWith("/ingestion-runs")) {
       body = [{ id: "ingest-001", status: "completed", records_seen: 25, records_written: 24, created_at: "2026-12-01T10:00:00Z" }];
     } else if (path.endsWith("/market-observations") && method === "GET") {
-      body = [{ id: "obs-001", observed_at: "2026-12-01T10:00:00Z", price: 2350.25, currency: "USD", source_key: "test-feed", market_assets: { symbol: "XAUUSD", asset_class: "commodity" } }];
+      body = hasImportedMarketData ? [
+        { id: "obs-001", observed_at: "2026-12-01T10:00:00Z", price: 2350.25, currency: "USD", source_key: "test-feed", market_assets: { symbol: "XAUUSD", asset_class: "commodity" } },
+        { id: "obs-002", observed_at: "2026-12-01T10:05:00Z", price: 2352.10, currency: "USD", source_key: "test-feed", market_assets: { symbol: "XAUUSD", asset_class: "commodity" } }
+      ] : [{ id: "obs-001", observed_at: "2026-12-01T10:00:00Z", price: 2350.25, currency: "USD", source_key: "test-feed", market_assets: { symbol: "XAUUSD", asset_class: "commodity" } }];
     } else if (path.endsWith("/alerts")) {
       body = [{ id: "alert-001", title: "Feed delay detected", body: "Source latency above threshold", severity: "warning", status: "open", created_at: "2026-12-01T10:00:00Z" }];
     } else if (path.endsWith("/approvals")) {
@@ -51,7 +55,8 @@ async function mockBackend(page) {
     } else if (path.endsWith("/strategy-lab-runs")) {
       body = [{ id: "run-001", strategy_key: "liquidity-test", symbol: "XAUUSD", entry_timeframe: "5m", metrics: { trades: 100, win_rate_pct: 42, profit_factor: 1.2, expectancy_R: 0.1 }, status: "completed" }];
     } else if (path.endsWith("/market-observations") && method === "POST") {
-      body = { status: "succeeded", records_written: 1, records_seen: 1 };
+      hasImportedMarketData = true;
+      body = { status: "succeeded", records_written: 2, records_seen: 2 };
       return route.fulfill({ status: 201, contentType: "application/json", headers: cors, body: JSON.stringify(body) });
     } else if (path.endsWith("/health")) {
       body = { status: "authenticated", service: "nexus-api" };
@@ -141,12 +146,15 @@ test("CSV import validates, previews and submits a valid file", async ({ page })
   await page.locator("#csv-file").setInputFiles({
     name: "market.csv",
     mimeType: "text/csv",
-    buffer: Buffer.from("symbol,asset_class,price,currency,observed_at,retrieved_at\nXAUUSD,commodity,2350.25,USD,2026-12-01T10:00:00Z,2026-12-01T10:01:00Z")
+    buffer: Buffer.from("symbol,asset_class,price,currency,observed_at,retrieved_at\nXAUUSD,commodity,2350.25,USD,2026-12-01T10:00:00Z,2026-12-01T10:01:00Z\nXAUUSD,commodity,2352.10,USD,2026-12-01T10:05:00Z,2026-12-01T10:06:00Z")
   });
   await expect(page.locator("#csv-preview")).toBeVisible();
   await expect(page.locator("#import-csv")).toBeEnabled();
   await page.locator("#import-csv").click();
   await expect(page.locator("#toast")).toContainText("با موفقیت ثبت شدند");
+  await page.locator('[data-page="overview"]').click();
+  await expect(page.locator(".trend-svg")).toBeVisible();
+  await expect(page.locator(".chart-empty [data-go='markets']")).toHaveCount(0);
 });
 
 test("mobile navigation opens without horizontal overflow", async ({ page }) => {
