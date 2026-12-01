@@ -14,7 +14,7 @@ NEXUS OS is an active foundation/MVP build. It has passed core isolation, ingest
 - Atomic ingestion tests passed for success, failure rollback, retained failed-run metadata, idempotency, deduplication and invalid inputs.
 - SQL-level multi-tenant isolation and role policy tests passed with synthetic JWT subject claims; every test fixture was rolled back.
 - GitHub Actions run [46481817885](https://github.com/rezamp7027-stack/NEXUS-OS/actions/runs/46481817885) passed Python 3.11, Python 3.13 and Deno Edge Function checks.
-- Deepnote strategy engine and OHLC CSV regression suite: 15 passed. The hosted app machine restart and live health check are still pending.
+- Deepnote full Python suite: 22 passed; Ruff on changed files passed. Streamlit AppTest passed for the demo landing and Strategy Lab render. The hosted app machine restart and live health check are still pending.
 - Deepnote NEXUS smoke blocks passed for contracts/quality, finance calculations, model evaluation and CSV ingestion.
 
 ## Known blockers and risks
