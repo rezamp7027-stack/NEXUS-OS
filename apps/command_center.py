@@ -350,7 +350,6 @@ def _show_error(t: dict[str, str]) -> None:
     st.error(f"{t['api_error']} {detail}" if detail else t["api_error"])
 
 
-
 def render_strategy_lab(
     language: str,
     workspace_id: str | None = None,
@@ -358,19 +357,21 @@ def render_strategy_lab(
 ) -> None:
     fa = language == "fa"
     labels = {
-        "title": "بک‌تست XAUUSD · نقدینگی و پین‌بار" if fa else "XAUUSD · Liquidity Sweep + Pin Bar",
+        "title": "بک‌تست XAUUSD · نقدینگی و پین‌بار"
+        if fa
+        else "XAUUSD · Liquidity Sweep + Pin Bar",
         "description": (
             "ورود M5، ساختار H1، سه فایل مستقل BID M5، ASK M5 و BID H1. "
             "زمان‌های بدون منطقه زمانی UTC فرض می‌شوند."
-            if fa else
-            "M5 entries, H1 structure. Upload separate BID M5, ASK M5 and BID H1 CSV files. "
+            if fa
+            else "M5 entries, H1 structure. Upload separate BID M5, ASK M5 and BID H1 CSV files. "
             "Naive timestamps are interpreted as UTC."
         ),
         "research_only": (
             "فقط ابزار تحقیق و بک‌تست است؛ هیچ سفارش واقعی ارسال نمی‌کند. "
             "نتیجه مثبت یا منفی این نمونه به‌تنهایی اثبات‌کننده مزیت معاملاتی نیست."
-            if fa else
-            "Research only. No live orders are placed. A single backtest sample does not prove a tradable edge."
+            if fa
+            else "Research only. No live orders are placed. A single backtest sample does not prove a tradable edge."
         ),
         "bid_m5": "فایل BID پنج‌دقیقه‌ای" if fa else "BID M5 CSV",
         "ask_m5": "فایل ASK پنج‌دقیقه‌ای" if fa else "ASK M5 CSV",
@@ -378,13 +379,17 @@ def render_strategy_lab(
         "template": "دانلود قالب OHLC" if fa else "Download OHLC template",
         "legs": "تعداد پله‌های خروج" if fa else "Target legs",
         "tolerance": "حداقل عبور از نقدینگی × ATR" if fa else "Sweep tolerance × ATR",
-        "entry_buffer": "فاصله ورود از بسته‌شدن پین‌بار ($)" if fa else "Entry buffer from pin close ($)",
+        "entry_buffer": "فاصله ورود از بسته‌شدن پین‌بار ($)"
+        if fa
+        else "Entry buffer from pin close ($)",
         "stop_buffer": "حاشیه حد ضرر ($)" if fa else "Stop buffer ($)",
         "slippage": "اسلیپیج هر اجرا ($)" if fa else "Slippage per fill ($)",
         "holding": "حداکثر کندل نگهداری" if fa else "Maximum holding bars",
         "age": "حداکثر عمر سطح H1 (ساعت)" if fa else "Maximum H1 level age (hours)",
         "run": "اجرای بک‌تست" if fa else "Run backtest",
-        "missing": "هر سه فایل BID M5، ASK M5 و BID H1 را بارگذاری کن." if fa else "Upload all three files: BID M5, ASK M5 and BID H1.",
+        "missing": "هر سه فایل BID M5، ASK M5 و BID H1 را بارگذاری کن."
+        if fa
+        else "Upload all three files: BID M5, ASK M5 and BID H1.",
         "legs_metric": "تعداد پله‌ها" if fa else "Trade legs",
         "setups": "ستاپ‌های پرشده" if fa else "Filled setups",
         "win_rate": "نرخ برد" if fa else "Win rate",
@@ -395,12 +400,22 @@ def render_strategy_lab(
         "ledger": "دفتر معاملات" if fa else "Trade ledger",
         "download": "دانلود دفتر معاملات" if fa else "Download trade ledger",
         "save": "ذخیره در فضای کاری" if fa else "Save to workspace",
-        "saved": "نتایج بک‌تست در دیتابیس ذخیره شد." if fa else "Backtest results saved to the database.",
+        "saved": "نتایج بک‌تست در دیتابیس ذخیره شد."
+        if fa
+        else "Backtest results saved to the database.",
         "history": "بک‌تست‌های قبلی" if fa else "Previous backtests",
-        "no_history": "هنوز بک‌تستی ذخیره نشده است." if fa else "No saved backtests yet.",
-        "no_trades": "در این بازه معامله‌ای با شرایط تعریف‌شده پیدا نشد." if fa else "No filled trades matched the current rules in this data window.",
-        "negative": "امید ریاضی این نمونه منفی است؛ آن را مبنای معامله زنده قرار نده." if fa else "This sample has negative expectancy. Do not use it as a live-trading signal.",
-        "no_save": "ذخیره‌سازی فقط برای نقش‌های owner، admin و analyst فعال است." if fa else "Saving requires the owner, admin or analyst workspace role.",
+        "no_history": "هنوز بک‌تستی ذخیره نشده است."
+        if fa
+        else "No saved backtests yet.",
+        "no_trades": "در این بازه معامله‌ای با شرایط تعریف‌شده پیدا نشد."
+        if fa
+        else "No filled trades matched the current rules in this data window.",
+        "negative": "امید ریاضی این نمونه منفی است؛ آن را مبنای معامله زنده قرار نده."
+        if fa
+        else "This sample has negative expectancy. Do not use it as a live-trading signal.",
+        "no_save": "ذخیره‌سازی فقط برای نقش‌های owner، admin و analyst فعال است."
+        if fa
+        else "Saving requires the owner, admin or analyst workspace role.",
     }
     st.subheader(labels["title"])
     st.caption(labels["description"])
@@ -413,26 +428,75 @@ def render_strategy_lab(
         "2026-01-01T00:00:00Z,2300.00,2302.00,2298.00,2301.00\n"
     )
     st.download_button(
-        labels["template"], template, file_name="xauusd_ohlc_template.csv",
-        mime="text/csv", key=f"xauusd-template-{key_suffix}",
+        labels["template"],
+        template,
+        file_name="xauusd_ohlc_template.csv",
+        mime="text/csv",
+        key=f"xauusd-template-{key_suffix}",
     )
     uploads = st.columns(3)
     with uploads[0]:
-        bid_m5_file = st.file_uploader(labels["bid_m5"], type=["csv"], key=f"xauusd-bid-m5-{key_suffix}")
+        bid_m5_file = st.file_uploader(
+            labels["bid_m5"], type=["csv"], key=f"xauusd-bid-m5-{key_suffix}"
+        )
     with uploads[1]:
-        ask_m5_file = st.file_uploader(labels["ask_m5"], type=["csv"], key=f"xauusd-ask-m5-{key_suffix}")
+        ask_m5_file = st.file_uploader(
+            labels["ask_m5"], type=["csv"], key=f"xauusd-ask-m5-{key_suffix}"
+        )
     with uploads[2]:
-        bid_h1_file = st.file_uploader(labels["bid_h1"], type=["csv"], key=f"xauusd-bid-h1-{key_suffix}")
+        bid_h1_file = st.file_uploader(
+            labels["bid_h1"], type=["csv"], key=f"xauusd-bid-h1-{key_suffix}"
+        )
 
     controls = st.columns(3)
-    legs = controls[0].select_slider(labels["legs"], options=[1, 2, 3], value=3, key=f"xauusd-legs-{key_suffix}")
-    tolerance = controls[1].number_input(labels["tolerance"], min_value=0.03, max_value=0.75, value=0.12, step=0.01, key=f"xauusd-tolerance-{key_suffix}")
-    slippage = controls[2].number_input(labels["slippage"], min_value=0.0, max_value=0.5, value=0.02, step=0.01, key=f"xauusd-slippage-{key_suffix}")
+    legs = controls[0].select_slider(
+        labels["legs"], options=[1, 2, 3], value=3, key=f"xauusd-legs-{key_suffix}"
+    )
+    tolerance = controls[1].number_input(
+        labels["tolerance"],
+        min_value=0.03,
+        max_value=0.75,
+        value=0.12,
+        step=0.01,
+        key=f"xauusd-tolerance-{key_suffix}",
+    )
+    slippage = controls[2].number_input(
+        labels["slippage"],
+        min_value=0.0,
+        max_value=0.5,
+        value=0.02,
+        step=0.01,
+        key=f"xauusd-slippage-{key_suffix}",
+    )
     controls2 = st.columns(3)
-    entry_buffer = controls2[0].number_input(labels["entry_buffer"], min_value=0.0, max_value=0.5, value=0.02, step=0.01, key=f"xauusd-entry-buffer-{key_suffix}")
-    stop_buffer = controls2[1].number_input(labels["stop_buffer"], min_value=0.0, max_value=0.5, value=0.05, step=0.01, key=f"xauusd-stop-buffer-{key_suffix}")
-    holding = controls2[2].select_slider(labels["holding"], options=[24, 48, 96, 144, 288, 432, 576], value=288, key=f"xauusd-holding-{key_suffix}")
-    max_age = st.select_slider(labels["age"], options=[24, 48, 72, 120, 168, 240, 360, 720], value=240, key=f"xauusd-age-{key_suffix}")
+    entry_buffer = controls2[0].number_input(
+        labels["entry_buffer"],
+        min_value=0.0,
+        max_value=0.5,
+        value=0.02,
+        step=0.01,
+        key=f"xauusd-entry-buffer-{key_suffix}",
+    )
+    stop_buffer = controls2[1].number_input(
+        labels["stop_buffer"],
+        min_value=0.0,
+        max_value=0.5,
+        value=0.05,
+        step=0.01,
+        key=f"xauusd-stop-buffer-{key_suffix}",
+    )
+    holding = controls2[2].select_slider(
+        labels["holding"],
+        options=[24, 48, 96, 144, 288, 432, 576],
+        value=288,
+        key=f"xauusd-holding-{key_suffix}",
+    )
+    max_age = st.select_slider(
+        labels["age"],
+        options=[24, 48, 72, 120, 168, 240, 360, 720],
+        value=240,
+        key=f"xauusd-age-{key_suffix}",
+    )
 
     if st.button(labels["run"], type="primary", key=f"xauusd-run-{key_suffix}"):
         if not (bid_m5_file and ask_m5_file and bid_h1_file):
@@ -457,9 +521,13 @@ def render_strategy_lab(
                     "metrics": metrics,
                     "saved_id": None,
                 }
-                st.success("Backtest completed." if not fa else "بک‌تست با موفقیت اجرا شد.")
+                st.success(
+                    "Backtest completed." if not fa else "بک‌تست با موفقیت اجرا شد."
+                )
             except (ValueError, TypeError, KeyError) as exc:
-                st.error(f"{'خطای داده یا تنظیمات' if fa else 'Data or configuration error'}: {exc}")
+                st.error(
+                    f"{'خطای داده یا تنظیمات' if fa else 'Data or configuration error'}: {exc}"
+                )
 
     result = st.session_state.get(state_key)
     if result:
@@ -468,12 +536,29 @@ def render_strategy_lab(
         values = st.columns(4)
         values[0].metric(labels["legs_metric"], metrics.get("trade_legs", 0))
         values[1].metric(labels["setups"], metrics.get("setups", 0))
-        values[2].metric(labels["win_rate"], "—" if metrics.get("win_rate_pct") is None else f"{metrics['win_rate_pct']:.2f}%")
-        values[3].metric(labels["pf"], "—" if metrics.get("profit_factor") is None else f"{metrics['profit_factor']:.3f}")
+        values[2].metric(
+            labels["win_rate"],
+            "—"
+            if metrics.get("win_rate_pct") is None
+            else f"{metrics['win_rate_pct']:.2f}%",
+        )
+        values[3].metric(
+            labels["pf"],
+            "—"
+            if metrics.get("profit_factor") is None
+            else f"{metrics['profit_factor']:.3f}",
+        )
         values2 = st.columns(3)
-        values2[0].metric(labels["expectancy"], "—" if metrics.get("expectancy_r") is None else f"{metrics['expectancy_r']:.4f}R")
+        values2[0].metric(
+            labels["expectancy"],
+            "—"
+            if metrics.get("expectancy_r") is None
+            else f"{metrics['expectancy_r']:.4f}R",
+        )
         values2[1].metric(labels["net_r"], f"{metrics.get('net_r', 0):.3f}R")
-        values2[2].metric(labels["drawdown"], f"{metrics.get('max_drawdown_r', 0):.3f}R")
+        values2[2].metric(
+            labels["drawdown"], f"{metrics.get('max_drawdown_r', 0):.3f}R"
+        )
         if metrics.get("expectancy_r") is not None and metrics["expectancy_r"] < 0:
             st.warning(labels["negative"])
         st.caption(
@@ -495,7 +580,13 @@ def render_strategy_lab(
             )
         if workspace_id and can_save and result.get("saved_id") is None:
             if st.button(labels["save"], key=f"xauusd-save-{key_suffix}"):
-                time_columns = ["signal_time", "entry_time", "exit_time", "pinbar_time", "confirmation_time"]
+                time_columns = [
+                    "signal_time",
+                    "entry_time",
+                    "exit_time",
+                    "pinbar_time",
+                    "confirmation_time",
+                ]
                 trade_records = []
                 for item in trades.to_dict(orient="records"):
                     row = dict(item)
@@ -523,7 +614,9 @@ def render_strategy_lab(
                     },
                     "trades": trade_records,
                 }
-                saved = api_request("POST", f"/workspaces/{workspace_id}/strategy-backtests", payload)
+                saved = api_request(
+                    "POST", f"/workspaces/{workspace_id}/strategy-backtests", payload
+                )
                 if isinstance(saved, dict) and saved.get("id"):
                     result["saved_id"] = saved["id"]
                     st.success(labels["saved"])
@@ -532,7 +625,11 @@ def render_strategy_lab(
         elif workspace_id and not can_save:
             st.info(labels["no_save"])
         elif not workspace_id:
-            st.caption("Demo mode: results are not persisted." if not fa else "حالت نمایشی: نتایج در دیتابیس ذخیره نمی‌شوند.")
+            st.caption(
+                "Demo mode: results are not persisted."
+                if not fa
+                else "حالت نمایشی: نتایج در دیتابیس ذخیره نمی‌شوند."
+            )
 
     if workspace_id:
         history = api_request("GET", f"/workspaces/{workspace_id}/strategy-backtests")
@@ -542,18 +639,23 @@ def render_strategy_lab(
                 history_rows = []
                 for item in history:
                     saved_metrics = item.get("metrics") or {}
-                    history_rows.append({
-                        "Created": item.get("created_at"),
-                        "Symbol": item.get("symbol"),
-                        "Quote": item.get("quote_basis"),
-                        "Legs": saved_metrics.get("trade_legs"),
-                        "Win rate %": saved_metrics.get("win_rate_pct"),
-                        "Profit factor": saved_metrics.get("profit_factor"),
-                        "Expectancy R": saved_metrics.get("expectancy_r"),
-                    })
-                st.dataframe(pd.DataFrame(history_rows), width="stretch", hide_index=True)
+                    history_rows.append(
+                        {
+                            "Created": item.get("created_at"),
+                            "Symbol": item.get("symbol"),
+                            "Quote": item.get("quote_basis"),
+                            "Legs": saved_metrics.get("trade_legs"),
+                            "Win rate %": saved_metrics.get("win_rate_pct"),
+                            "Profit factor": saved_metrics.get("profit_factor"),
+                            "Expectancy R": saved_metrics.get("expectancy_r"),
+                        }
+                    )
+                st.dataframe(
+                    pd.DataFrame(history_rows), width="stretch", hide_index=True
+                )
             else:
                 st.caption(labels["no_history"])
+
 
 def render_csv_import(t: dict[str, str], workspace_id: str) -> None:
     with st.expander(t["market_import"], expanded=False):
@@ -634,7 +736,9 @@ def render_csv_import(t: dict[str, str], workspace_id: str) -> None:
                 _show_error(t)
 
 
-def render_workspace(t: dict[str, str], workspace: dict[str, Any], language: str) -> None:
+def render_workspace(
+    t: dict[str, str], workspace: dict[str, Any], language: str
+) -> None:
     wid = workspace["id"]
     overview = api_request("GET", f"/workspaces/{wid}/overview")
     if not isinstance(overview, dict):
@@ -781,7 +885,11 @@ def render_workspace(t: dict[str, str], workspace: dict[str, Any], language: str
                 st.dataframe(df, width="stretch", hide_index=True)
 
     with tabs[6]:
-        render_strategy_lab(language, wid, can_save=overview.get('role') in {'owner', 'admin', 'analyst'})
+        render_strategy_lab(
+            language,
+            wid,
+            can_save=overview.get("role") in {"owner", "admin", "analyst"},
+        )
 
 
 def render_demo_workspace(language: str) -> None:
