@@ -5,21 +5,21 @@ NEXUS OS is an active foundation/MVP build. It has passed core isolation, ingest
 ## Verified deployment
 
 - Supabase project `zdztrcblgsfkhroupetd` is active on PostgreSQL 17.12.
-- Six tracked migrations are applied through `atomic_market_ingestion`.
-- Live database: 22 public tables, all 22 with RLS enabled, and 28 public policies.
+- Seven tracked migrations are applied through `strategy_backtest_persistence`; the previous two-table strategy schema drift is now represented in the migration chain.
+- Live database: 22 public tables, all 22 with RLS enabled; strategy backtest tables retain four workspace/role policies each.
 - No table grants are assigned to `anon`; the atomic ingestion RPC is executable only by `service_role`.
 - Supabase Security Advisor and Health Advisor returned zero lints.
-- `nexus-api` is ACTIVE (version 6) with `verify_jwt=true`.
+- `nexus-api` is ACTIVE (version 9) with `verify_jwt=true`.
 - `nexus-ingest` is ACTIVE (version 7) with `verify_jwt=true`; it checks caller membership/role and delegates writes to the atomic database RPC.
 - Atomic ingestion tests passed for success, failure rollback, retained failed-run metadata, idempotency, deduplication and invalid inputs.
 - SQL-level multi-tenant isolation and role policy tests passed with synthetic JWT subject claims; every test fixture was rolled back.
 - GitHub Actions run [46481817885](https://github.com/rezamp7027-stack/NEXUS-OS/actions/runs/46481817885) passed Python 3.11, Python 3.13 and Deno Edge Function checks.
-- Deepnote Command Center AppTest passed with no Streamlit exceptions/errors. Hosted app health currently reports running.
+- Deepnote strategy engine and OHLC CSV regression suite: 15 passed. The hosted app machine was stopped at the start of this work; it must be restarted and its live health checked before claiming the UI is serving.
 - Deepnote NEXUS smoke blocks passed for contracts/quality, finance calculations, model evaluation and CSV ingestion.
 
 ## Known blockers and risks
 
-1. **Schema drift:** the live database has 22 public tables, while migrations 0001–0006 create 20. The extra tables are `strategy_backtest_runs` and `strategy_backtest_trades`. They have RLS and role policies that passed tests, but their DDL is not represented in the GitHub migration chain. Recover and commit their exact reproducible migration before certifying clean rebuilds.
+1. **Schema history:** migration 0007 now records the two strategy backtest tables and adds atomic user-scoped result persistence. A clean rebuild from an empty project is still required to prove the entire migration chain.
 2. **No real Auth E2E:** there are currently zero Auth users, workspaces and memberships. Synthetic JWT SQL tests do not replace testing with Supabase-issued access tokens. SMTP/email confirmation and a real test identity are required.
 3. **Deepnote privilege:** the current PostgreSQL integration authenticates as `postgres`. Replace it with a dedicated read-only role before production analytics.
 4. **No Storage buckets:** private object storage and workspace-scoped storage policies are not configured.
