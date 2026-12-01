@@ -1,3 +1,114 @@
 import { test, expect } from "@playwright/test";
 
-const supabaseMock = 
+const supabaseMock = [
+"let currentSession = null;",
+"export function createClient() {",
+"  return {",
+"    auth: {",
+"      getSession: async () => ({ data: { session: currentSession }, error: null }),",
+"      signInWithPassword: async () => { currentSession = { access_token: 'e2e-access-token', user: { email: 'operator@nexus.test' } }; return { data: { session: currentSession }, error: null }; },",
+"      signUp: async () => ({ data: { session: null }, error: null }),",
+"      resetPasswordForEmail: async () => ({ error: null }),",
+"      updateUser: async () => ({ error: null }),",
+"      refreshSession: async () => ({ data: { session: currentSession }, error: null }),",
+"      signOut: async () => { currentSession = null; return { error: null }; },",
+"      onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } })",
+"    },",
+"    from: () => ({ select: async () => ({ data: [], error: null, count: 0 }) })",
+"  };",
+"}"
+].join("\n");
+
+async function mockBackend(page) {
+  await page.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/+esm", route =>
+    route.fulfill({ status: 200, contentType: "text/javascript", body: supabaseMock })
+  );
+  await page.route("https://fonts.googleapis.com/**", route => route.abort());
+  await page.route("https://fonts.gstatic.com/**", route => route.abort());
+  await page.route("**/functions/v1/**", async route => {
+    const url = new URL(route.request().url());
+    const path = url.pathname;
+    const method = route.request().method();
+    let body = {};
+    if (path.endsWith("/workspaces") && method === "GET") {
+      body = [{ id: "00000000-0000-4000-8000-000000000001", name: "Demo Workspace", slug: "demo", created_at: "2026-12-01T10:00:00Z" }];
+    } else if (path.endsWith("/overview")) {
+      body = { role: "owner", data_sources: { active: 2 }, ingestion_runs: { completed: 3 }, alerts_by_status: { open: 1 } };
+    } else if (path.endsWith("/data-sources")) {
+      body = [{ id: "source-001", name: "Market Feed", source_type: "csv", status: "active", created_at: "2026-12-01T10:00:00Z" }];
+    } else if (path.endsWith("/ingestion-runs")) {
+      body = [{ id: "ingest-001", status: "completed", records_seen: 25, records_written: 24, created_at: "2026-12-01T10:00:00Z" }];
+    } else if (path.endsWith("/market-observations") && method === "GET") {
+      body = [{ id: "obs-001", observed_at: "2026-12-01T10:00:00Z", price: 2350.25, currency: "USD", source_key: "test-feed", market_assets: { symbol: "XAUUSD", asset_class: "commodity" } }];
+    } else if (path.endsWith("/alerts")) {
+      body = [{ id: "alert-001", title: "Feed delay detected", body: "Source latency above threshold", severity: "warning", status: "open", created_at: "2026-12-01T10:00:00Z" }];
+    } else if (path.endsWith("/approvals")) {
+      body = [];
+    } else if (path.endsWith("/strategy-lab-runs")) {
+      body = [{ id: "run-001", strategy_key: "liquidity-test", symbol: "XAUUSD", entry_timeframe: "5m", metrics: { trades: 100, win_rate_pct: 42, profit_factor: 1.2, expectancy_R: 0.1 }, status: "completed" }];
+    } else if (path.endsWith("/market-observations") && method === "POST") {
+      body = { status: "succeeded", records_written: 1, records_seen: 1 };
+      return route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify(body) });
+    } else if (path.endsWith("/health")) {
+      body = { status: "authenticated", service: "nexus-api" };
+    }
+    return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
+  });
+}
+
+async function signIn(page) {
+  await page.goto("/");
+  await expect(page.locator("#auth-view")).toBeVisible();
+  await page.locator("#auth-email").fill("operator@nexus.test");
+  await page.locator("#auth-password").fill("StrongPassword123");
+  await page.locator("#auth-login").click();
+  await expect(page.locator("#app-view")).toBeVisible();
+  await expect(page.getByText("Demo Workspace")).toBeVisible();
+}
+
+test.beforeEach(async ({ page }) => {
+  await mockBackend(page);
+});
+
+test("sign-in loads the enterprise dashboard and live workspace data", async ({ page }) => {
+  const pageErrors = [];
+  page.on("pageerror", error => pageErrors.push(error.message));
+  await signIn(page);
+  await expect(page.getByText("XAUUSD").first()).toBeVisible();
+  await expect(page.getByText("Market Feed")).toBeVisible();
+  await expect(page.locator(".metric-card")).toHaveCount(4);
+  expect(pageErrors).toEqual([]);
+});
+
+test("navigation, search and language switch work", async ({ page }) => {
+  await signIn(page);
+  await page.locator('[data-page="markets"]').click();
+  await expect(page.locator("#table-search")).toBeVisible();
+  await page.locator("#table-search").fill("XAUUSD");
+  await expect(page.getByText("XAUUSD").first()).toBeVisible();
+  await page.locator("#lang-btn").click();
+  await expect(page.locator("#page-content")).toContainText("Latest market observations");
+});
+
+test("CSV import validates, previews and submits a valid file", async ({ page }) => {
+  await signIn(page);
+  await page.locator('[data-page="markets"]').click();
+  await page.locator("#csv-file").setInputFiles({
+    name: "market.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("symbol,asset_class,price,currency,observed_at,retrieved_at\nXAUUSD,commodity,2350.25,USD,2026-12-01T10:00:00Z,2026-12-01T10:01:00Z")
+  });
+  await expect(page.locator("#csv-preview")).toBeVisible();
+  await expect(page.locator("#import-csv")).toBeEnabled();
+  await page.locator("#import-csv").click();
+  await expect(page.locator("#import-status")).toContainText("Data imported successfully");
+});
+
+test("mobile navigation opens without horizontal overflow", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signIn(page);
+  await page.locator("#mobile-menu").click();
+  await expect(page.locator("#sidebar")).toHaveClass(/open/);
+  const dimensions = await page.evaluate(() => ({ width: document.documentElement.scrollWidth, viewport: window.innerWidth }));
+  expect(dimensions.width).toBeLessThanOrEqual(dimensions.viewport + 1);
+});
