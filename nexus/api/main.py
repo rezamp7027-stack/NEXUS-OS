@@ -7,8 +7,8 @@ from __future__ import annotations
 
 import asyncio
 import os
-from datetime import datetime
 from contextlib import asynccontextmanager
+from datetime import datetime
 from typing import Annotated, Any, Literal
 from uuid import UUID
 
@@ -65,7 +65,7 @@ class BacktestRunInput(BaseModel):
         return value
 
     @model_validator(mode="after")
-    def validate_range(self):
+    def validate_range(self) -> BacktestRunInput:
         if self.data_to <= self.data_from:
             raise ValueError("data_to must be later than data_from")
         return self
@@ -90,8 +90,15 @@ class BacktestTradeInput(BaseModel):
     pinbar_time: datetime
     confirmation_time: datetime
 
+    @field_validator("signal_time", "entry_time", "exit_time", "pinbar_time", "confirmation_time")
+    @classmethod
+    def require_trade_timezone(cls, value: datetime) -> datetime:
+        if value.tzinfo is None or value.utcoffset() is None:
+            raise ValueError("trade timestamps must include a timezone")
+        return value
+
     @model_validator(mode="after")
-    def validate_event_order(self):
+    def validate_event_order(self) -> BacktestTradeInput:
         if not (
             self.signal_time <= self.pinbar_time
             <= self.confirmation_time < self.entry_time <= self.exit_time
