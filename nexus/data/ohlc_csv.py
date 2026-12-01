@@ -62,7 +62,7 @@ def parse_ohlc_csv(content: bytes | str) -> pd.DataFrame:
         raise ValueError("OHLC CSV contains invalid timestamps")
 
     result = pd.DataFrame(
-        {key: pd.to_numeric(frame[normalized[column]], errors="coerce")
+        {key: pd.to_numeric(frame[normalized[column]], errors="coerce").to_numpy()
          for key, column in aliases.items()},
         index=pd.DatetimeIndex(index, name="timestamp"),
     )
