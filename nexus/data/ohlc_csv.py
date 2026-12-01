@@ -33,24 +33,24 @@ def parse_ohlc_csv(content: bytes | str) -> pd.DataFrame:
         raise ValueError("OHLC CSV contains no candle rows")
 
     normalized = {
-        str(column).strip().lower().replace(" ", "_").replace("-", "_"): column
+        str(column).strip().lstrip("\ufeff").lower().replace(" ", "_").replace("-", "_"): column
         for column in frame.columns
     }
-    timestamp_column = next(
-        (normalized[name] for name in ("timestamp", "datetime", "date_time", "time", "date")
-         if name in normalized),
-        None,
-    )
-    if timestamp_column is None and "date" in normalized and "time" in normalized:
+    if "date" in normalized and "time" in normalized:
         timestamps = (
             frame[normalized["date"]].astype(str).str.strip()
             + " "
             + frame[normalized["time"]].astype(str).str.strip()
         )
-    elif timestamp_column is not None:
-        timestamps = frame[timestamp_column]
     else:
-        raise ValueError("OHLC CSV requires a timestamp/datetime/time column")
+        timestamp_column = next(
+            (normalized[name] for name in ("timestamp", "datetime", "date_time", "time", "date")
+             if name in normalized),
+            None,
+        )
+        if timestamp_column is None:
+            raise ValueError("OHLC CSV requires a timestamp/datetime/time column")
+        timestamps = frame[timestamp_column]
 
     aliases = {"open": "open", "high": "high", "low": "low", "close": "close"}
     missing = [key for key in aliases if key not in normalized]
