@@ -165,7 +165,7 @@ function showAuth(recovery=false,mode=S.authMode||"login"){
  $("#auth-foot").textContent=t().authRequired;
  authFeedback("");
 }
-function validEmail(email){return /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email);}
+function validEmail(email){return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);}
 async function authLogin(){
  const email=$("#auth-email").value.trim(),password=$("#auth-password").value;
  if(S.recovery){
