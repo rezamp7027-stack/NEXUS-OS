@@ -1,0 +1,24 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const app=await readFile(new URL("../app.js",import.meta.url),"utf8");
+const html=await readFile(new URL("../index.html",import.meta.url),"utf8");
+const css=await readFile(new URL("../styles.css",import.meta.url),"utf8");
+
+test("frontend uses the live API routes implemented by nexus-api",()=>{
+ for(const route of ["/overview","/data-sources","/ingestion-runs","/market-observations","/alerts","/approvals","/strategy-lab-runs"])
+  assert.ok(app.includes(route),"Missing API route "+route);
+});
+test("frontend contains the complete accessible application shell",()=>{
+ for(const id of ["auth-view","app-view","sidebar","workspace-select","global-search","page-content","detail-modal","toast","global-loader"])
+  assert.ok(html.includes('id="'+id+'"'),"Missing DOM root "+id);
+});
+test("frontend includes responsive and reduced-motion styles",()=>{
+ assert.match(css,/@media\(max-width:900px\)/);
+ assert.match(css,/@media\(max-width:620px\)/);
+ assert.match(css,/prefers-reduced-motion/);
+});
+test("frontend never includes privileged Supabase credentials",()=>{
+ assert.doesNotMatch(app,/service_role|SUPABASE_SERVICE_ROLE_KEY|postgres(?:ql)?:\/\//i);
+});
