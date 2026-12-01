@@ -12,7 +12,7 @@ Deno.serve(withSupabase({auth:"user"},async(req,ctx)=>{
   // Normalize both forms so /nexus-api/workspaces and /functions/v1/nexus-api/workspaces
   // resolve to the same application route.
   const functionIndex=segments.lastIndexOf("nexus-api");
-  const route=functionIndex>=0?"/"+segments.slice(functionIndex+1).join("/"):"/"+segments.slice(3).join("/");
+  const route=functionIndex>=0?"/"+segments.slice(functionIndex+1).join("/"):(url.pathname||"/");
   const p=route.split("/").filter(Boolean);
   if(req.method==="GET"&&route==="/health")return json({status:"authenticated",service:"nexus-api"});
   if(req.method==="GET"&&route==="/me")return json({id:user.id,email:user.email??null});
