@@ -37,7 +37,11 @@ FEATURE_NAMES = (
     "atr_pct", "range_atr", "body_ratio", "upper_wick_ratio",
     "lower_wick_ratio", "close_location", "volatility_10",
     "volatility_30", "spread_atr", "spread_pct", "hour_sin",
-    "hour_cos", "weekday_sin", "weekday_cos",
+    "hour_cos", "weekday_sin", "weekday_cos", "ema_100_gap",
+    "ema_200_gap", "ema_200_slope", "adx_14", "bb_zscore",
+    "bb_width", "atr_ratio_14_100", "donchian_high_gap",
+    "donchian_low_gap", "m5_trend_gap", "m15_trend_gap",
+    "h1_trend_gap",
 )
 
 
@@ -93,9 +97,11 @@ def build_features(bars: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series]:
     f = pd.DataFrame(index=x.index)
     for n in (1, 2, 3, 5, 10, 20):
         f[f"ret_{n}"] = mid.pct_change(n) * 100
-    for n in (8, 21, 55):
+    for n in (8, 21, 55, 100, 200):
         ema = mid.ewm(span=n, adjust=False, min_periods=n).mean()
         f[f"ema_{n}_gap"] = (mid - ema) / atr
+    ema_200 = mid.ewm(span=200, adjust=False, min_periods=200).mean()
+    f["ema_200_slope"] = (ema_200 - ema_200.shift(20)) / atr
     f["rsi_7"] = (_rsi(mid, 7) - 50) / 50
     f["rsi_14"] = (_rsi(mid, 14) - 50) / 50
     f["atr_pct"] = atr / mid * 100
@@ -108,6 +114,32 @@ def build_features(bars: pd.DataFrame) -> tuple[pd.DataFrame, pd.Series]:
     logret = np.log(mid).diff()
     f["volatility_10"] = logret.rolling(10, min_periods=10).std() * 100
     f["volatility_30"] = logret.rolling(30, min_periods=30).std() * 100
+    atr_slow = tr.ewm(alpha=1 / 100, adjust=False, min_periods=100).mean()
+    f["atr_ratio_14_100"] = atr / atr_slow
+    bb_mean = mid.rolling(20, min_periods=20).mean()
+    bb_std = mid.rolling(20, min_periods=20).std()
+    f["bb_zscore"] = (mid - bb_mean) / bb_std.replace(0, np.nan)
+    f["bb_width"] = 4 * bb_std / atr
+    donchian_high = high.rolling(20, min_periods=20).max()
+    donchian_low = low.rolling(20, min_periods=20).min()
+    f["donchian_high_gap"] = (donchian_high - mid) / atr
+    f["donchian_low_gap"] = (mid - donchian_low) / atr
+    up_move = high.diff()
+    down_move = -low.diff()
+    plus_dm = up_move.where((up_move > down_move) & (up_move > 0), 0.0)
+    minus_dm = down_move.where((down_move > up_move) & (down_move > 0), 0.0)
+    plus_di = 100 * plus_dm.ewm(alpha=1 / 14, adjust=False).mean() / atr
+    minus_di = 100 * minus_dm.ewm(alpha=1 / 14, adjust=False).mean() / atr
+    dx = 100 * (plus_di - minus_di).abs() / (plus_di + minus_di).replace(0, np.nan)
+    f["adx_14"] = dx.ewm(alpha=1 / 14, adjust=False, min_periods=14).mean() / 100
+    for minutes, name in ((5, "m5"), (15, "m15"), (60, "h1")):
+        closed_tf = mid.resample(
+            f"{minutes}min", label="right", closed="left"
+        ).last()
+        fast_tf = closed_tf.ewm(span=3, adjust=False, min_periods=3).mean()
+        slow_tf = closed_tf.ewm(span=8, adjust=False, min_periods=8).mean()
+        trend_tf = (fast_tf - slow_tf).reindex(x.index, method="ffill")
+        f[f"{name}_trend_gap"] = trend_tf / atr
     spread = x.close_ask - x.close_bid
     f["spread_atr"] = spread / atr
     f["spread_pct"] = spread / mid * 100
