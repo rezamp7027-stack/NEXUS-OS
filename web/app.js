@@ -161,7 +161,7 @@ function showAuth(recovery=false,mode=S.authMode||"login"){
  $("#auth-confirm-label").classList.toggle("hidden",!(mode==="signup"||recovery));
  $("#auth-confirm-label").textContent=recovery?(S.lang==="fa"?"تکرار رمز عبور جدید":"Confirm new password"):(S.lang==="fa"?"تکرار رمز عبور":"Confirm password");
  $("#auth-confirm-password").classList.toggle("hidden",!(mode==="signup"||recovery));
- $("#auth-resend").classList.toggle("hidden",!S.pendingEmail||recovery);
+ $("#auth-resend").classList.toggle("hidden",recovery||mode==="signup");
  $("#auth-foot").textContent=t().authRequired;
  authFeedback("");
 }
