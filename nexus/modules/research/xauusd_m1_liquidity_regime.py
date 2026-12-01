@@ -241,7 +241,7 @@ def prequential_strategy_selector(
     t = candidate_trades.copy().reset_index(drop=True)
     t["entry_time"] = pd.to_datetime(t.entry_time, utc=True)
     t["exit_time"] = pd.to_datetime(t.exit_time, utc=True)
-    t["_candidate_id"] = np.arange(len(t), dtype=np.int64)
+    t["candidate_id"] = np.arange(len(t), dtype=np.int64)
     t = t.sort_values(["entry_time", "strategy"]).reset_index(drop=True)
     n_rows = len(t)
     counts = np.zeros(n_rows, dtype=np.int32)
@@ -289,7 +289,7 @@ def prequential_strategy_selector(
         row = next(group.itertuples(index=False))
         selected.append(row._asdict())
         active_until = row.exit_time
-        t.loc[t._candidate_id == row._candidate_id, "decision"] = "SELECT"
+        t.loc[t.candidate_id == row.candidate_id, "decision"] = "SELECT"
     audit_cols = ["entry_time","strategy","side","regime","prior_matured_samples",
                   "prior_mean_r","prior_std_r","lower_bound_r","decision"]
     return pd.DataFrame(selected), t[audit_cols]
