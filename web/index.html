@@ -25,7 +25,7 @@
 
     const $ = (s, root=document) => root.querySelector(s);
     const $$ = (s, root=document) => [...root.querySelectorAll(s)];
-    const state = { lang: "fa", page: "overview", session: null, workspaces: [], workspace: null, overview: null, cache: {}, busy: false };
+    const state = { lang: "fa", page: "overview", recovery: false, session: null, workspaces: [], workspace: null, overview: null, cache: {}, busy: false };
     const labels = {
       fa: {
         overview:"نمای کلی", markets:"داده‌های بازار", strategy:"آزمایشگاه استراتژی", sources:"منابع داده", ingestion:"دریافت داده", alerts:"هشدارها", approvals:"تأییدها", settings:"تنظیمات",
@@ -34,7 +34,7 @@
         symbol:"نماد", price:"قیمت", time:"زمان مشاهده", source:"منبع", status:"وضعیت", severity:"شدت", title:"عنوان", details:"جزئیات", type:"نوع", created:"زمان ایجاد", role:"نقش",
         uploadTitle:"ورود داده از CSV", uploadHint:"فایل استاندارد NEXUS را انتخاب کنید؛ حداکثر ۱۰۰۰ ردیف در هر درخواست.", upload:"انتخاب فایل CSV", import:"اعتبارسنجی و ثبت", accepted:"پذیرفته‌شده", rejected:"ردشده", duplicates:"تکراری", required:"ستون‌های لازم: symbol, asset_class, price, currency, observed_at, retrieved_at", importDone:"فرایند دریافت تکمیل شد.",
         strategyTitle:"آزمایشگاه استراتژی", strategyHint:"تاریخچه بک‌تست‌های ذخیره‌شده در فضای کاری در این بخش نمایش داده می‌شود.", openResearch:"باز کردن محیط تحقیقاتی Deepnote", run:"شناسه اجرا", trades:"تعداد معاملات", winRate:"نرخ برد", pf:"Profit Factor", expectancy:"امید ریاضی (R)", period:"بازه داده", noRuns:"هنوز بک‌تستی در این فضای کاری ذخیره نشده است.",
-        loginTitle:"ورود به NEXUS OS", loginHint:"به فضای کاری تحلیلی خود وارد شوید.", email:"ایمیل", password:"رمز عبور", login:"ورود", signup:"ساخت حساب", forgot:"بازیابی رمز عبور", authRequired:"برای دسترسی به داده‌های واقعی وارد حساب شوید.", signupSent:"حساب ساخته شد. ایمیل خود را برای تأیید بررسی کنید.", authError:"ورود ناموفق بود. اطلاعات یا وضعیت تأیید ایمیل را بررسی کنید.",
+        loginTitle:"ورود به NEXUS OS", loginHint:"به فضای کاری تحلیلی خود وارد شوید.", email:"ایمیل", password:"رمز عبور", login:"ورود", signup:"ساخت حساب", forgot:"بازیابی رمز عبور", resetTitle:"تعیین رمز عبور جدید", newPassword:"رمز عبور جدید", savePassword:"ذخیره رمز جدید", passwordUpdated:"رمز عبور با موفقیت تغییر کرد.", authRequired:"برای دسترسی به داده‌های واقعی وارد حساب شوید.", signupSent:"حساب ساخته شد. ایمیل خود را برای تأیید بررسی کنید.", authError:"ورود ناموفق بود. اطلاعات یا وضعیت تأیید ایمیل را بررسی کنید.",
         settingsTitle:"وضعیت سامانه", backend:"بک‌اند", database:"پایگاه داده", auth:"احراز هویت", researchEnv:"محیط تحقیقاتی", connected:"متصل", protected:"محافظت‌شده با RLS", publicKey:"کلید عمومی", securityNote:"کلید publishable برای مرورگر طراحی شده است. کلید service_role و رمزهای محرمانه هرگز در فرانت‌اند قرار نمی‌گیرند.",
         loading:"در حال دریافت اطلاعات…", error:"خطا در ارتباط با سرویس.", retry:"تلاش دوباره", pending:"در انتظار", active:"فعال", completed:"تکمیل‌شده", failed:"ناموفق", resolved:"برطرف‌شده", acknowledged:"دیده‌شده", noApprovals:"درخواستی برای تأیید وجود ندارد.", readOnly:"نمایش فقط‌خواندنی", choose:"انتخاب فضای کاری", newWorkspace:"فضای کاری جدید", workspaceCreated:"فضای کاری ساخته شد.", invalidCsv:"ساختار CSV یا مقادیر آن معتبر نیست.", maxRows:"حداکثر ۱۰۰۰ ردیف مجاز است.", importFail:"ثبت داده ناموفق بود."
       },
@@ -45,7 +45,7 @@
         symbol:"Symbol", price:"Price", time:"Observed at", source:"Source", status:"Status", severity:"Severity", title:"Title", details:"Details", type:"Type", created:"Created", role:"Role",
         uploadTitle:"Import market data from CSV", uploadHint:"Choose a NEXUS CSV file; up to 1,000 rows per request.", upload:"Choose CSV file", import:"Validate & ingest", accepted:"Accepted", rejected:"Rejected", duplicates:"Duplicates", required:"Required columns: symbol, asset_class, price, currency, observed_at, retrieved_at", importDone:"Ingestion completed.",
         strategyTitle:"Strategy lab", strategyHint:"Saved backtest runs for this workspace appear here.", openResearch:"Open Deepnote research workspace", run:"Run ID", trades:"Trades", winRate:"Win rate", pf:"Profit Factor", expectancy:"Expectancy (R)", period:"Data period", noRuns:"No backtests have been saved to this workspace yet.",
-        loginTitle:"Sign in to NEXUS OS", loginHint:"Access your research and operations workspace.", email:"Email", password:"Password", login:"Sign in", signup:"Create account", forgot:"Reset password", authRequired:"Sign in to access live workspace data.", signupSent:"Account created. Check your email to confirm your address.", authError:"Authentication failed. Check your details and email confirmation status.",
+        loginTitle:"Sign in to NEXUS OS", loginHint:"Access your research and operations workspace.", email:"Email", password:"Password", login:"Sign in", signup:"Create account", forgot:"Reset password", resetTitle:"Set a new password", newPassword:"New password", savePassword:"Update password", passwordUpdated:"Password updated successfully.", authRequired:"Sign in to access live workspace data.", signupSent:"Account created. Check your email to confirm your address.", authError:"Authentication failed. Check your details and email confirmation status.",
         settingsTitle:"System status", backend:"Backend", database:"Database", auth:"Authentication", researchEnv:"Research environment", connected:"Connected", protected:"Protected by RLS", publicKey:"Publishable key", securityNote:"The publishable key is intended for browser use. Service-role keys and secrets never belong in the frontend.",
         loading:"Loading data…", error:"Service request failed.", retry:"Retry", pending:"Pending", active:"Active", completed:"Completed", failed:"Failed", resolved:"Resolved", acknowledged:"Acknowledged", noApprovals:"No approval requests.", readOnly:"Read only", choose:"Choose workspace", newWorkspace:"New workspace", workspaceCreated:"Workspace created.", invalidCsv:"CSV structure or values are invalid.", maxRows:"A maximum of 1,000 rows is allowed.", importFail:"Data ingestion failed."
       }
@@ -253,12 +253,15 @@
     async function showAuth() {
       $("#auth-view").classList.remove("hidden");
       $("#app-view").classList.add("hidden");
-      $("#auth-title").textContent=t().loginTitle;
+      $("#auth-title").textContent=state.recovery?t().resetTitle:t().loginTitle;
       $("#auth-hint").textContent=t().loginHint;
       $("#auth-email-label").textContent=t().email;
-      $("#auth-password-label").textContent=t().password;
-      $("#auth-login").textContent=t().login;
+      $("#auth-password-label").textContent=state.recovery?t().newPassword:t().password;
+      $("#auth-password").autocomplete=state.recovery?"new-password":"current-password";
+      $("#auth-login").textContent=state.recovery?t().savePassword:t().login;
       $("#auth-signup").textContent=t().signup;
+      $("#auth-signup").classList.toggle("hidden",state.recovery);
+      $("#auth-reset").classList.toggle("hidden",state.recovery);
       $("#auth-required").textContent=t().authRequired;
     }
     async function enterApp(session) {
@@ -271,6 +274,16 @@
       const email=$("#auth-email").value.trim(),password=$("#auth-password").value;
       if(!email||!password) return notify(t().authError,true);
       setBusy(true);
+      if(state.recovery){
+        const {error}=await supabase.auth.updateUser({password});
+        setBusy(false);
+        if(error) return notify(error.message,true);
+        state.recovery=false; notify(t().passwordUpdated);
+        const {data:{session}}=await supabase.auth.getSession();
+        if(!state.session && session) await enterApp(session);
+        else await showAuth();
+        return;
+      }
       const {data,error}=await supabase.auth.signInWithPassword({email,password});
       setBusy(false);
       if(error) return notify(error.message,true);
@@ -291,7 +304,7 @@
       const {error}=await supabase.auth.resetPasswordForEmail(email,{redirectTo:window.location.href});
       notify(error?error.message:"Password reset email requested.",!!error);
     });
-    $("#logout-btn").addEventListener("click",async()=>{await supabase.auth.signOut();state.session=null;state.workspace=null;state.cache={};await showAuth();});
+    $("#logout-btn").addEventListener("click",async()=>{await supabase.auth.signOut();state.recovery=false;state.session=null;state.workspace=null;state.cache={};await showAuth();});
     $("#workspace-select").addEventListener("change",async e=>{
       state.workspace=state.workspaces.find(w=>w.id===e.target.value)||null;
       renderShell(); await loadWorkspace();
@@ -300,7 +313,8 @@
     $("#lang-btn").addEventListener("click",()=>{state.lang=state.lang==="fa"?"en":"fa";renderShell();renderPage();if(!state.session)showAuth();});
     $("#mobile-menu").addEventListener("click",()=>$("#sidebar").classList.toggle("open"));
 
-    supabase.auth.onAuthStateChange((_event,session)=>{
+    supabase.auth.onAuthStateChange((event,session)=>{
+      if(event==="PASSWORD_RECOVERY"){state.recovery=true;showAuth();return;}
       if(session && !state.session) enterApp(session);
       if(!session && state.session){state.session=null;showAuth();}
     });
