@@ -1,4 +1,5 @@
 """CSV ingestion for normalized market-observation exports."""
+
 import csv
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
@@ -28,8 +29,13 @@ def parse_market_csv(content: str) -> tuple[list[MarketObservation], QualityRepo
     """
     reader = csv.DictReader(StringIO(content))
     required = {
-        "symbol", "asset_class", "price", "currency",
-        "observed_at", "source_key", "retrieved_at",
+        "symbol",
+        "asset_class",
+        "price",
+        "currency",
+        "observed_at",
+        "source_key",
+        "retrieved_at",
     }
     missing = required.difference(reader.fieldnames or [])
     if missing:
