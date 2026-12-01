@@ -55,3 +55,17 @@ Some parameter variants happened to show PF slightly above 1 in 2025 while havin
 - `data/xauusd_strategy_lab_parameter_sweep_2021_2025.json`
 
 These results are research estimates under the stated synthetic-spread execution model, not broker-verified fills or a promise of future performance.
+
+## Spread sensitivity and segmentation
+
+The in-sample Bollinger winner (1.0 ATR stop / 3.5R target) was rerun at three assumed full spreads:
+
+| Full spread | 2021–2025 expectancy | PF | 2024 expectancy | 2025 expectancy |
+|---:|---:|---:|---:|---:|
+| $0.15 | +0.0093R | 1.0121 | -0.2463R | -0.1898R |
+| $0.30 | -0.0644R | 0.9181 | -0.3136R | -0.3292R |
+| $0.50 | -0.1319R | 0.8340 | -0.3171R | -0.3327R |
+
+Even at the optimistic $0.15 spread, the 2024 and 2025 holdouts were negative. The full-sample near-flat result is not robust and does not overturn the failed out-of-sample test.
+
+The best side/regime cells were small samples (for example, intraday-channel short/range had only 8 trades). Such slices are exploratory and must not be promoted as edges without larger independent holdouts and multiple-testing correction.
