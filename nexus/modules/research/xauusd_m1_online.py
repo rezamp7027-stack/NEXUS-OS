@@ -155,7 +155,7 @@ class OnlineLogistic:
         }
 
     @classmethod
-    def from_state_dict(cls, state: dict[str, Any]) -> "OnlineLogistic":
+    def from_state_dict(cls, state: dict[str, Any]) -> OnlineLogistic:
         model = cls(len(state["weights"]), float(state["learning_rate"]), float(state["l2"]))
         model.weights = np.asarray(state["weights"], dtype=float)
         model.bias = float(state["bias"])
@@ -178,7 +178,8 @@ def _bracket_outcome(
         return None
     if end_i - entry_i + 1 != cfg.horizon_bars:
         return None
-    if np.diff(timestamps_ns[entry_i : end_i + 1]).max(initial=0) > cfg.max_gap_minutes * 60 * 1_000_000_000:
+    max_gap_ns = cfg.max_gap_minutes * 60 * 1_000_000_000
+    if np.diff(timestamps_ns[entry_i : end_i + 1]).max(initial=0) > max_gap_ns:
         return None
     if side == "long":
         entry = float(arrays["open_ask"][entry_i] + cfg.slippage_per_side)
@@ -313,7 +314,10 @@ def run_online_backtest(
         p_short = short_model.predict_proba(matrix[i])
         side = None
         best_p = max(p_long, p_short)
-        if best_p >= cfg.probability_threshold and abs(p_long - p_short) >= cfg.side_probability_margin:
+        if (
+            best_p >= cfg.probability_threshold
+            and abs(p_long - p_short) >= cfg.side_probability_margin
+        ):
             side = "long" if p_long > p_short else "short"
         if side is None:
             no_trade_count += 1
@@ -329,9 +333,14 @@ def run_online_backtest(
             planned_stop = planned_entry + cfg.stop_atr * atr_now
             planned_target = planned_entry - cfg.reward_risk * (planned_stop - planned_entry)
         entry_allowed = i > active_until
+        action = (
+            ("OPEN_LONG" if side == "long" else "OPEN_SHORT")
+            if entry_allowed
+            else "SKIP_OVERLAP"
+        )
         predictions.append({
             "signal_time": x.index[i], "p_long": p_long, "p_short": p_short,
-            "decision": side, "action": ("OPEN_LONG" if side == "long" else "OPEN_SHORT") if entry_allowed else "SKIP_OVERLAP",
+            "decision": side, "action": action,
             "entry_allowed": entry_allowed, "entry": planned_entry,
             "stop": planned_stop, "target": planned_target,
             "risk_price": abs(planned_entry - planned_stop),
