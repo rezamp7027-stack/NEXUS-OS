@@ -36,3 +36,12 @@ def test_parse_ohlc_csv_accepts_timezone_offsets_and_sorts():
 def test_parse_ohlc_csv_rejects_invalid_input(csv, message):
     with pytest.raises(ValueError, match=message):
         parse_ohlc_csv(csv)
+
+
+def test_parse_ohlc_csv_combines_separate_date_and_time_columns():
+    csv = (
+        "date,time,open,high,low,close\\n"
+        "2026-01-01,00:05:00,10,12,9,11\\n"
+    )
+    frame = parse_ohlc_csv(csv)
+    assert frame.index[0] == pd.Timestamp("2026-01-01T00:05:00Z")
