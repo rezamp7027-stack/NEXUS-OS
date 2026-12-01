@@ -91,6 +91,19 @@ The M5 test aggregates the M1 source candles into five-minute bars, enters on th
 
 M5 reduced the cost burden relative to the stop distance, but all six strategies remained negative.
 
+### M5 gross edge versus fees
+
+| Strategy | Gross expectancy | Fee cost | Funding effect | Net expectancy |
+|---|---:|---:|---:|---:|
+| Regime Ensemble | -0.239R | 0.561R | ~0.000R | -0.800R |
+| Range Reversion | -0.268R | 0.672R | ~0.000R | -0.940R |
+| Liquidity Sweep | -0.289R | 0.733R | ~0.000R | -1.022R |
+| Trend Pullback | -0.272R | 0.755R | ~0.000R | -1.028R |
+| Failed Breakout | -0.294R | 0.742R | ~0.000R | -1.036R |
+| Breakout | -0.322R | 0.733R | ~0.000R | -1.055R |
+
+M5 has a smaller fee burden than M1, but gross expectancy is still negative before fees.
+
 ### M5 holdout — 2025-01-01 to 2026-09-30
 
 | Strategy | Trades | Win rate | Profit factor | Expectancy |
@@ -127,6 +140,19 @@ For that same training-selected M5 configuration, even an optimistic assumption 
 - Holdout: PF 0.6586, expectancy -0.18154R
 
 This is not a realistic guaranteed maker fill; it is an optimistic sensitivity bound. Even under that bound, the strategy did not cross into positive expectancy.
+
+## Model and data limitations
+
+This is a fixed-rule OHLCV research adaptation, not a fully validated order-flow liquidity engine:
+
+- EQH/EQL are approximated by proximity to rolling highs/lows; they are not yet clustered confirmed swing pivots with touch-count, freshness and sweep-state tracking.
+- Internal/external liquidity uses rolling 20/120-bar extremes, not a full confirmed market-structure graph.
+- Sweep and failed-breakout events are candle-based proxies; displacement, acceptance/rejection duration, inducement and tick-level sequencing are not modelled.
+- The regime classifier uses ATR ratio and ADX. It does not yet include a richer 24/7 crypto regime/session model.
+- The current feature set does not consume open interest, liquidation data, order-book depth or a full taker-buy/sell imbalance stream.
+- OHLCV execution cannot reconstruct queue position, market impact, latency, partial fills or liquidation price paths.
+
+These gaps mean the negative result rejects this implementation and parameter family, not every possible liquidity strategy on BTC or every crypto market.
 
 ## Final assessment
 
