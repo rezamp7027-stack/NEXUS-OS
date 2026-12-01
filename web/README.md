@@ -38,7 +38,9 @@ In Supabase Dashboard → Authentication → URL Configuration:
 2. Add https://rezamp7027-stack.github.io/NEXUS-OS/ to Redirect URLs.
 3. Save the settings.
 
-This allows email confirmation and password recovery links to return to the Pages site. Do not add a wildcard redirect unless there is a specific, reviewed requirement.\n\nEmail delivery: hosted Supabase projects use a restricted default mailer that only sends to addresses belonging to the project organization team. For public registration and password recovery to arbitrary users, configure a custom SMTP provider under Authentication → SMTP. The built-in mailer is rate-limited and is not suitable for production delivery. See https://supabase.com/docs/guides/auth/auth-smtp.
+This allows email confirmation and password recovery links to return to the Pages site. Do not add a wildcard redirect unless there is a specific, reviewed requirement.
+
+Email delivery: hosted Supabase projects use a restricted default mailer that only sends to addresses belonging to the project organization team. For public registration and password recovery to arbitrary users, configure a custom SMTP provider under Authentication → SMTP. The built-in mailer is rate-limited and is not suitable for production delivery. See https://supabase.com/docs/guides/auth/auth-smtp.
 
 ## Test locally
 
