@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 import pytest
 from pydantic import ValidationError
 
-from nexus.api.main import BacktestCreateInput
+from nexus.api.main import BacktestCreateInput, StrategyLabCreateInput
 
 
 def _payload() -> dict:
@@ -75,3 +75,57 @@ def test_backtest_api_payload_rejects_non_bid_ask_quote_basis():
     payload["run"]["quote_basis"] = "synthetic_spread"
     with pytest.raises(ValidationError):
         BacktestCreateInput.model_validate(payload)
+
+
+def _strategy_lab_payload() -> dict:
+    t0 = datetime(2021, 1, 1, 0, 0, tzinfo=UTC)
+    t1 = datetime(2021, 1, 1, 0, 5, tzinfo=UTC)
+    t2 = datetime(2021, 1, 1, 0, 10, tzinfo=UTC)
+    return {
+        "run": {
+            "strategy_key": "xauusd_adaptive_selector",
+            "symbol": "XAUUSD",
+            "entry_timeframe": "5m",
+            "structure_timeframe": "1h",
+            "data_source": "verified_public_archive",
+            "quote_basis": "synthetic_spread",
+            "data_from": t0.isoformat(),
+            "data_to": t2.isoformat(),
+            "parameters": {"full_spread": 0.30},
+            "metrics": {"expectancy_r": -0.02},
+        },
+        "trades": [{
+            "strategy_key": "momentum_expansion",
+            "side": "long",
+            "regime": "trend_up",
+            "signal_time": t0.isoformat(),
+            "entry_time": t1.isoformat(),
+            "exit_time": t2.isoformat(),
+            "entry_price": 2300.5,
+            "stop_price": 2299.5,
+            "target_price": 2302.5,
+            "exit_price": 2299.5,
+            "result_r": -1.0,
+            "exit_reason": "stop",
+        }],
+    }
+
+
+def test_strategy_lab_payload_accepts_synthetic_spread_and_generic_trades():
+    result = StrategyLabCreateInput.model_validate(_strategy_lab_payload())
+    assert result.run.quote_basis == "synthetic_spread"
+    assert result.trades[0].strategy_key == "momentum_expansion"
+
+
+def test_strategy_lab_payload_rejects_naive_trade_timestamps():
+    payload = _strategy_lab_payload()
+    payload["trades"][0]["entry_time"] = "2021-01-01T00:05:00"
+    with pytest.raises(ValidationError, match="timezone"):
+        StrategyLabCreateInput.model_validate(payload)
+
+
+def test_strategy_lab_payload_rejects_trade_before_signal():
+    payload = _strategy_lab_payload()
+    payload["trades"][0]["entry_time"] = "2020-12-31T23:59:00+00:00"
+    with pytest.raises(ValidationError, match="out of sequence"):
+        StrategyLabCreateInput.model_validate(payload)
