@@ -29,8 +29,14 @@ def test_parse_ohlc_csv_accepts_timezone_offsets_and_sorts():
     "csv, message",
     [
         ("open,high,low,close\n10,12,9,11\n", "timestamp"),
-        ("timestamp,open,high,low,close\n2026-01-01T00:00:00Z,10,9,11,12\n", "invalid high"),
-        ("timestamp,open,high,low,close\n2026-01-01T00:00:00Z,10,12,9,11\n2026-01-01T00:00:00Z,10,12,9,11\n", "duplicate"),
+        (
+            "timestamp,open,high,low,close\n2026-01-01T00:00:00Z,10,9,11,12\n",
+            "invalid high",
+        ),
+        (
+            "timestamp,open,high,low,close\n2026-01-01T00:00:00Z,10,12,9,11\n2026-01-01T00:00:00Z,10,12,9,11\n",
+            "duplicate",
+        ),
     ],
 )
 def test_parse_ohlc_csv_rejects_invalid_input(csv, message):
