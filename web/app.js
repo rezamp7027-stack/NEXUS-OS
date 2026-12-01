@@ -135,6 +135,7 @@ function authErrorMessage(error){
  const map={
   "invalid_credentials":S.lang==="fa"?"ایمیل یا رمز عبور صحیح نیست.":"Email or password is incorrect.",
   "email_not_confirmed":S.lang==="fa"?"ابتدا ایمیل خود را از طریق لینک تأیید کنید.":"Confirm your email address before signing in.",
+  "email_address_not_authorized":S.lang==="fa"?"ایمیل پیش‌فرض Supabase فقط به اعضای تیم پروژه ارسال می‌کند. برای ارسال به این نشانی، SMTP اختصاصی را در Authentication → SMTP تنظیم کنید.":"Supabase default email only sends to project team members. Configure custom SMTP under Authentication → SMTP to deliver to this address.",
   "user_already_exists":S.lang==="fa"?"این ایمیل قبلاً ثبت شده است.":"This email is already registered.",
   "weak_password":S.lang==="fa"?"رمز عبور ضعیف است؛ حداقل ۸ نویسه انتخاب کنید.":"Password is too weak. Use at least 8 characters.",
   "over_email_send_rate_limit":S.lang==="fa"?"تعداد درخواست ایمیل زیاد است؛ کمی بعد دوباره تلاش کنید.":"Too many email requests. Please try again later.",
