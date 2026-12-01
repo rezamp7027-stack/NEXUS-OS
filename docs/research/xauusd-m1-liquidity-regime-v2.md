@@ -42,3 +42,12 @@ Status: experimental research only; not approved for live execution.
 - Current model compares fixed parameter settings; stop/target calibration and position sizing need a separate validation layer.
 - No online learning is trained from these new strategy results yet. This engine first produces auditable candidate trades and regime breakdowns.
 - This module is isolated on a research branch and does not replace the production/default engine.
+
+
+## First five-year M1 run (2021-12-01 to 2026-11-30)
+
+The first six fixed-rule strategies all lost after BID/ASK execution and $0.02/side slippage. Best aggregate candidate was the regime ensemble: 37,499 trades, 16.358% wins, PF 0.3222, expectancy -0.60885R, net -22,831.114R. It is not a viable strategy. The previous online baseline remains less negative (PF 0.6222, expectancy -0.24817R).
+
+The dominant failure mode was stop frequency: 31,330/37,499 ensemble trades hit the stop; stop exits averaged -1.0747R, while target exits averaged +1.7811R. Every calendar year remained negative. The new rules therefore failed the acceptance gate and must not replace the baseline.
+
+A prequential meta-selector was added as a second experiment. It estimates each strategy/side/regime's mean R and lower confidence bound using only outcomes whose exit time is earlier than the current decision. It chooses at most one position globally and otherwise returns NO_TRADE. Its full five-year selector result must be inspected before any promotion.
