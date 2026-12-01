@@ -181,6 +181,9 @@ def _bracket_outcome(
     max_gap_ns = cfg.max_gap_minutes * 60 * 1_000_000_000
     if np.diff(timestamps_ns[entry_i : end_i + 1]).max(initial=0) > max_gap_ns:
         return None
+    entry_spread = arrays["open_ask"][entry_i] - arrays["open_bid"][entry_i]
+    if not np.isfinite(entry_spread) or entry_spread > cfg.max_spread:
+        return None
     if side == "long":
         entry = float(arrays["open_ask"][entry_i] + cfg.slippage_per_side)
         stop = entry - cfg.stop_atr * atr_value
@@ -280,6 +283,7 @@ def run_online_backtest(
     training_log: list[dict[str, Any]] = []
     no_trade_count = 0
     blocked_by_open_position = 0
+    blocked_by_entry_spread = 0
     active_until = -1
     warmup = max(cfg.warmup_bars, 100)
     last_trainable_sample = None
@@ -332,23 +336,33 @@ def run_online_backtest(
             planned_entry = float(arrays["open_bid"][entry_i] - cfg.slippage_per_side)
             planned_stop = planned_entry + cfg.stop_atr * atr_now
             planned_target = planned_entry - cfg.reward_risk * (planned_stop - planned_entry)
-        entry_allowed = i > active_until
-        action = (
-            ("OPEN_LONG" if side == "long" else "OPEN_SHORT")
-            if entry_allowed
-            else "SKIP_OVERLAP"
+        entry_spread = float(
+            arrays["open_ask"][entry_i] - arrays["open_bid"][entry_i]
         )
+        overlap_blocked = i <= active_until
+        spread_blocked = entry_spread > cfg.max_spread
+        entry_allowed = not overlap_blocked and not spread_blocked
+        if overlap_blocked:
+            action = "SKIP_OVERLAP"
+        elif spread_blocked:
+            action = "SKIP_WIDE_SPREAD"
+        else:
+            action = "OPEN_LONG" if side == "long" else "OPEN_SHORT"
         predictions.append({
             "signal_time": x.index[i], "p_long": p_long, "p_short": p_short,
             "decision": side, "action": action,
             "entry_allowed": entry_allowed, "entry": planned_entry,
+            "entry_spread": entry_spread,
             "stop": planned_stop, "target": planned_target,
             "risk_price": abs(planned_entry - planned_stop),
             "expected_probability": max(p_long, p_short),
             "long_samples": long_model.samples, "short_samples": short_model.samples,
         })
-        if not entry_allowed:
+        if overlap_blocked:
             blocked_by_open_position += 1
+            continue
+        if spread_blocked:
+            blocked_by_entry_spread += 1
             continue
         outcome = _bracket_outcome(arrays, timestamps_ns, atr_now, i, side, cfg)
         if outcome is None:
@@ -378,6 +392,7 @@ def run_online_backtest(
         "signal_candidates": int(len(prediction_frame)),
         "no_trade_candles": int(no_trade_count),
         "blocked_by_open_position": int(blocked_by_open_position),
+        "blocked_by_entry_spread": int(blocked_by_entry_spread),
         "evaluated_candles": int(no_trade_count + len(prediction_frame)),
         "no_trade_rate_pct": (
             round(float(no_trade_count / max(1, no_trade_count + len(prediction_frame)) * 100), 2)
