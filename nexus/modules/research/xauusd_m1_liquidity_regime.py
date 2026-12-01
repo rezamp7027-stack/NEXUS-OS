@@ -228,70 +228,68 @@ def walk_forward_summary(trades: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+
 def prequential_strategy_selector(
     candidate_trades: pd.DataFrame,
     min_history: int = 40,
     min_lower_bound_r: float = 0.02,
     confidence_z: float = 1.0,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Select at most one non-overlapping trade using only matured prior outcomes.
-
-    Counterfactual candidate outcomes update their own strategy/side/regime
-    estimates only after exit_time. The chosen execution stream has a global
-    one-position constraint. The lower confidence bound is a conservative
-    mean-R estimate; unqualified candidates are NO_TRADE.
-    """
-    import heapq
+    """Fast causal selector; each estimate uses only outcomes matured by entry."""
     if candidate_trades.empty:
         return pd.DataFrame(), pd.DataFrame()
-    t = candidate_trades.copy()
+    t = candidate_trades.copy().reset_index(drop=True)
     t["entry_time"] = pd.to_datetime(t.entry_time, utc=True)
     t["exit_time"] = pd.to_datetime(t.exit_time, utc=True)
+    t["_candidate_id"] = np.arange(len(t), dtype=np.int64)
     t = t.sort_values(["entry_time", "strategy"]).reset_index(drop=True)
-    history: dict[tuple[str,str,str], list[float]] = {}
-    pending: list[tuple[pd.Timestamp, int, tuple[str,str,str], float]] = []
-    audit, selected = [], []
+    n_rows = len(t)
+    counts = np.zeros(n_rows, dtype=np.int32)
+    means = np.full(n_rows, np.nan)
+    stds = np.full(n_rows, np.nan)
+    lcbs = np.full(n_rows, -np.inf)
+    # For each strategy/side/regime, binary-search the sorted exit-time
+    # history. Prefix sums make each estimate O(log N), without future labels.
+    keys = ["strategy", "side", "regime"]
+    for _, positions in t.groupby(keys, sort=False).indices.items():
+        pos = np.asarray(positions, dtype=np.int64)
+        g = t.iloc[pos]
+        order = np.argsort(g.exit_time.astype("int64").to_numpy(), kind="stable")
+        exit_ns = g.exit_time.astype("int64").to_numpy()[order]
+        values = g.result_r.to_numpy(dtype=float)[order]
+        prefix = np.r_[0.0, np.cumsum(values)]
+        prefix2 = np.r_[0.0, np.cumsum(values * values)]
+        entry_ns = g.entry_time.astype("int64").to_numpy()
+        k = np.searchsorted(exit_ns, entry_ns, side="right")
+        counts[pos] = k
+        ok = k >= min_history
+        if ok.any():
+            sums = prefix[k[ok]]
+            sums2 = prefix2[k[ok]]
+            nn = k[ok].astype(float)
+            mu = sums / nn
+            var = np.maximum(0.0, (sums2 - sums*sums/nn) / np.maximum(nn-1, 1))
+            sd = np.sqrt(var)
+            means[pos[ok]] = mu
+            stds[pos[ok]] = sd
+            lcbs[pos[ok]] = mu - confidence_z * sd / np.sqrt(nn)
+    t["prior_matured_samples"] = counts
+    t["prior_mean_r"] = means
+    t["prior_std_r"] = stds
+    t["lower_bound_r"] = lcbs
+    t["decision"] = "NO_TRADE"
+    eligible = t.loc[t.lower_bound_r > min_lower_bound_r].sort_values(
+        ["entry_time", "lower_bound_r"], ascending=[True, False]
+    )
+    selected = []
     active_until = pd.Timestamp.min.tz_localize("UTC")
-    seq = 0
-    for entry_time, group in t.groupby("entry_time", sort=True):
-        # Only outcomes fully closed before this decision can update the model.
-        while pending and pending[0][0] <= entry_time:
-            exit_time, _, key, result_r = heapq.heappop(pending)
-            history.setdefault(key, []).append(result_r)
-        scored = []
-        for row in group.itertuples(index=False):
-            key = (str(row.strategy), str(row.side), str(row.regime))
-            vals = history.get(key, [])
-            n = len(vals)
-            if n >= min_history:
-                mean = float(np.mean(vals))
-                std = float(np.std(vals, ddof=1)) if n > 1 else 0.0
-                lcb = mean - confidence_z * std / np.sqrt(n)
-            else:
-                mean, std, lcb = np.nan, np.nan, -np.inf
-            scored.append((lcb, row, key, n, mean, std))
-            audit.append({"entry_time":entry_time,"strategy":row.strategy,"side":row.side,
-                          "regime":row.regime,"prior_matured_samples":n,
-                          "prior_mean_r":mean,"prior_std_r":std,"lower_bound_r":lcb,
-                          "decision":"NO_TRADE"})
-        eligible = [v for v in scored if v[0] > min_lower_bound_r]
-        if entry_time <= active_until or not eligible:
-            # All candidates at this timestamp still mature as counterfactual
-            # observations, but they are not treated as executed positions.
-            for _, row, key, _, _, _ in scored:
-                seq += 1
-                heapq.heappush(pending,(row.exit_time,seq,key,float(row.result_r)))
+    for entry_time, group in eligible.groupby("entry_time", sort=True):
+        if entry_time <= active_until:
             continue
-        best = max(eligible, key=lambda v: v[0])
-        lcb, row, key, n, mean, std = best
-        selected.append({**row._asdict(),"prior_matured_samples":n,
-                         "prior_mean_r":mean,"prior_std_r":std,"lower_bound_r":lcb})
+        row = next(group.itertuples(index=False))
+        selected.append(row._asdict())
         active_until = row.exit_time
-        for item in scored:
-            if item[1].strategy == row.strategy and item[1].side == row.side and item[1].regime == row.regime:
-                # Mark the exact chosen candidate for the audit.
-                audit[-len(scored)+scored.index(item)]["decision"] = "SELECT"
-        for _, candidate, candidate_key, _, _, _ in scored:
-            seq += 1
-            heapq.heappush(pending,(candidate.exit_time,seq,candidate_key,float(candidate.result_r)))
-    return pd.DataFrame(selected), pd.DataFrame(audit)
+        t.loc[t._candidate_id == row._candidate_id, "decision"] = "SELECT"
+    audit_cols = ["entry_time","strategy","side","regime","prior_matured_samples",
+                  "prior_mean_r","prior_std_r","lower_bound_r","decision"]
+    return pd.DataFrame(selected), t[audit_cols]
