@@ -1,4 +1,4 @@
-name: Deploy NEXUS OS to GitHub Pages
+name: Test and deploy NEXUS OS web client
 
 on:
   push:
@@ -14,30 +14,62 @@ permissions:
   id-token: write
 
 concurrency:
-  group: "github-pages"
+  group: github-pages
   cancel-in-progress: true
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  quality:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Check frontend JavaScript syntax
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Check JavaScript syntax
+        working-directory: web
+        run: |
+          node --check app.js
+          node --check core.js
+      - name: Run frontend regression tests
+        working-directory: web
+        run: npm test
+      - name: Validate HTML application shell
         run: |
           python - <<'PY'
+          from html.parser import HTMLParser
           from pathlib import Path
-          import re
-          source = Path("web/index.html").read_text(encoding="utf-8")
-          match = re.search(r'<script type="module">(.*?)</script>', source, re.S)
-          if not match:
-              raise SystemExit("Frontend module script not found")
-          Path("/tmp/nexus-frontend.mjs").write_text(match.group(1), encoding="utf-8")
+          class Checker(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.ids = set()
+                  self.duplicates = []
+              def handle_starttag(self, tag, attrs):
+                  values = dict(attrs)
+                  value = values.get("id")
+                  if value:
+                      if value in self.ids:
+                          self.duplicates.append(value)
+                      self.ids.add(value)
+          parser = Checker()
+          parser.feed(Path("web/index.html").read_text(encoding="utf-8"))
+          required = {"auth-view", "app-view", "sidebar", "workspace-select", "global-search", "page-content", "detail-modal", "toast", "global-loader"}
+          missing = required - parser.ids
+          if missing or parser.duplicates:
+              raise SystemExit(f"HTML shell validation failed: missing={sorted(missing)}, duplicate_ids={parser.duplicates}")
+          print(f"HTML shell valid: {len(parser.ids)} unique IDs")
           PY
-          node --check /tmp/nexus-frontend.mjs
+
+  deploy:
+    needs: quality
+    environment:
+      name: github-pages
+      url: \${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload static site
