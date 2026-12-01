@@ -34,7 +34,7 @@ function shell(){
  $("#nav-ops").innerHTML=nav("sources","database")+nav("ingestion","upload")+nav("alerts","bell");
  $("#nav-admin").innerHTML=nav("approvals","check")+nav("settings","settings");
  $$(".nav-item").forEach(b=>b.onclick=()=>go(b.dataset.page));
- $("#mobile-menu").innerHTML=ico("menu");$("#brand-subtitle").textContent=t().subtitle;$("#workspace-label").textContent=t().workspace;$("#workspace-select").innerHTML='<option value="">'+esc(t().choose)+'</option>'+S.workspaces.map(w=>'<option value="'+esc(w.id)+'">'+esc(w.name)+'</option>').join("");
+ $("#mobile-menu").innerHTML=ico("menu");$("#brand-subtitle").textContent=t().subtitle;$("#workspace-label").textContent=t().workspace;$("#workspace-select").innerHTML='<option value="">'+esc(t().choose)+'</option>'+S.workspaces.map(w=>'<option value="'+esc(w.id)+'">'+esc(w.name)+'</option>').join("")+'<option value="__create__">＋ '+esc(t().create)+'</option>';
  if(S.workspace)$("#workspace-select").value=S.workspace.id;
  $("#user-email").textContent=S.session?.user?.email||"—";$("#user-initial").textContent=(S.session?.user?.email||"N").slice(0,1).toUpperCase();$("#user-role").textContent=t()[S.role]||t().viewer;
  $("#lang-btn").textContent=t().language;$("#refresh-btn").textContent=t().refresh;$("#logout-btn").innerHTML=ico("logout")+'<span>'+t().signout+'</span>';
@@ -42,7 +42,26 @@ function shell(){
  $("#market-label").textContent=t().marketGroup;$("#ops-label").textContent=t().opsGroup;$("#admin-label").textContent=t().adminGroup;$("#account-label").textContent=t().account;
 }
 function go(page){S.page=page;S.search="";$("#global-search").value="";shell();render();$("#sidebar").classList.remove("open");}
-async function loadWorkspaces(){const data=await api("/workspaces");S.workspaces=Array.isArray(data)?data:[];if(!S.workspace||!S.workspaces.some(w=>w.id===S.workspace.id))S.workspace=S.workspaces[0]||null;shell();if(S.workspace)await loadWorkspace();else render();}
+async function loadWorkspaces(){
+ const fetchWorkspaces=async()=>{const data=await api("/workspaces");return Array.isArray(data)?data:[];};
+ S.workspaces=await fetchWorkspaces();
+ if(!S.workspaces.length){
+  const userId=String(S.session?.user?.id||"").replace(/[^a-f0-9]/gi,"").toLowerCase();
+  const suffix=userId.slice(0,8);
+  if(suffix.length===8){
+   const name=S.lang==="fa"?"فضای کاری من":"My NEXUS Workspace";
+   try{await api("/workspaces","POST",{name,slug:"nexus-"+suffix});}
+   catch(provisionError){
+    S.workspaces=await fetchWorkspaces();
+    if(!S.workspaces.length){S.workspace=null;shell();render();throw provisionError;}
+   }
+   if(!S.workspaces.length)S.workspaces=await fetchWorkspaces();
+  }
+ }
+ if(!S.workspace||!S.workspaces.some(w=>w.id===S.workspace.id))S.workspace=S.workspaces[0]||null;
+ S.page=S.workspace&&S.page==="create"?"overview":S.page;
+ shell();if(S.workspace)await loadWorkspace();else{S.page="create";render();}
+}
 async function loadWorkspace(){
  if(!S.workspace){render();return;}busy(true);const id=encodeURIComponent(S.workspace.id);
  const requests={overview:api("/workspaces/"+id+"/overview"),sources:api("/workspaces/"+id+"/data-sources"),ingestions:api("/workspaces/"+id+"/ingestion-runs"),markets:api("/workspaces/"+id+"/market-observations"),alerts:api("/workspaces/"+id+"/alerts"),approvals:api("/workspaces/"+id+"/approvals"),strategy:api("/workspaces/"+id+"/strategy-lab-runs")};
@@ -59,7 +78,7 @@ function filtered(rows,fields){const q=S.search.trim().toLowerCase();return q?ro
 function csvDownload(name,heads,rows){const body=[heads,...rows].map(r=>r.map(csvCell).join(",")).join("\r\n"),blob=new Blob(["\uFEFF",body],{type:"text/csv;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);}
 function bindTools(rows,name,heads){$("#table-search")?.addEventListener("input",e=>{S.search=e.target.value;render();const i=$("#table-search");i?.focus();i?.setSelectionRange(S.search.length,S.search.length);});$("#clear-search")?.addEventListener("click",()=>{S.search="";render();});$("#export-table")?.addEventListener("click",()=>csvDownload(name,heads,rows));}
 function trend(rows){
- const data=rows.filter(x=>Number.isFinite(Number(x.price))).slice(0,36).reverse();if(data.length<2)return '<div class="chart-empty">'+ico("chart")+'<span>'+t().noChart+'</span></div>';
+ const data=rows.filter(x=>Number.isFinite(Number(x.price))).slice(0,36).reverse();if(data.length<2)return '<div class="chart-empty">'+ico("chart")+'<span>'+t().noChart+'</span><button class="link-btn" data-go="markets">'+esc(t().uploadTitle)+' '+ico("arrow")+'</button></div>';
  const vals=data.map(x=>Number(x.price)),min=Math.min(...vals),max=Math.max(...vals),range=max-min||1,points=vals.map((v,i)=>(24+i*612/(vals.length-1))+","+(145-(v-min)/range*110)).join(" "),last=points.split(" ").at(-1).split(",");
  return '<svg class="trend-svg" viewBox="0 0 660 170" role="img" aria-label="'+esc(t().trend)+'"><defs><linearGradient id="fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#6558d8" stop-opacity=".2"/><stop offset="1" stop-color="#6558d8" stop-opacity="0"/></linearGradient></defs><path d="M24 35H636M24 90H636M24 145H636" stroke="#e9edf4" stroke-dasharray="3 5"/><polygon points="24,145 '+points+' 636,145" fill="url(#fill)"/><polyline points="'+points+'" fill="none" stroke="#6558d8" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><circle cx="'+last[0]+'" cy="'+last[1]+'" r="5" fill="#6558d8" stroke="white" stroke-width="2"/></svg><div class="chart-foot"><span>'+esc(data[0].market_assets?.symbol||"")+'</span><b>'+fmt(vals.at(-1),5)+' '+esc(data.at(-1).currency||"")+'</b></div>';
 }
@@ -73,7 +92,7 @@ function renderOverview(){
  const alertRows=alerts.filter(x=>!["resolved","closed"].includes(String(x.status).toLowerCase())).slice(0,3).map(x=>'<div class="alert-row"><i class="alert-dot"></i><div><b>'+esc(x.title||x.alert_key||"Alert")+'</b><small>'+esc(x.body||"")+'</small></div></div>').join("");
  $("#page-content").innerHTML='<section class="welcome"><div><span class="welcome-tag">'+ico("shield")+' NEXUS INTELLIGENCE PLATFORM</span><h2>'+esc(S.workspace.name)+'</h2><p>'+esc(l.intro)+'</p><div class="welcome-foot"><span>'+ico("clock")+l.last+': '+dt(S.last)+'</span><span>'+ico("shield")+esc(l[S.role]||l.viewer)+'</span></div></div><div class="welcome-orbit"><div class="orbit o1"></div><div class="orbit o2"></div><div class="orbit-center">N<span>×</span></div><i class="orbit-dot d1"></i><i class="orbit-dot d2"></i></div></section>'+
  '<div class="metric-grid">'+metric(l.dataSources,fmt(sourceCount,0),fmt(o.data_sources?.active||0,0)+" "+l.active,"database","violet")+metric(l.ingestions,fmt(ingestCount,0),fmt(o.ingestion_runs?.completed||o.ingestion_runs?.succeeded||0,0)+" "+l.completed,"upload","blue")+metric(l.openAlerts,fmt(alertCount,0),l.pending,"bell","amber")+metric(l.observations,fmt(m.length,0),l.latest,"chart","green")+'</div>'+
- '<div class="dashboard-grid"><section class="panel"><div class="panel-title"><div><small>MARKET INTELLIGENCE</small><h3>'+l.trend+'</h3><p>'+l.marketDesc+'</p></div><button class="link-btn" data-go="markets">'+l.all+' '+ico("arrow")+'</button></div>'+trend(m)+'</section><section class="panel"><div class="panel-title"><div><small>ASSET MIX</small><h3>'+l.distribution+'</h3></div></div>'+(dist||'<div class="empty-inline">'+l.noData+'</div>')+'</section></div>'+
+ '<div class="dashboard-grid"><section class="panel"><div class="panel-title"><div><small>MARKET INTELLIGENCE</small><h3>'+l.trend+'</h3><p>'+l.marketDesc+'</p></div><button class="link-btn" data-go="markets">'+l.all+' '+ico("arrow")+'</button></div>'+trend(m)+'</section><section class="panel"><div class="panel-title"><div><small>ASSET MIX</small><h3>'+l.distribution+'</h3></div></div>'+(dist||'<div class="empty-inline">'+l.noData+' <button class="link-btn" data-go="markets">'+esc(l.uploadTitle)+'</button></div>')+'</section></div>'+
  '<div class="dashboard-grid bottom-grid"><section class="panel"><div class="panel-title"><div><small>LATEST RECORDS</small><h3>'+l.latest+'</h3><p>'+fmt(m.length,0)+' '+l.records+'</p></div><button class="link-btn" data-go="markets">'+l.all+' '+ico("arrow")+'</button></div>'+table([l.symbol,l.asset,l.price,l.time,l.source],records,l.noData)+'</section><section class="panel"><div class="panel-title"><div><small>WORKSPACE FEED</small><h3>'+l.activity+'</h3></div></div><div class="activity-list">'+(activity||'<div class="empty-inline">'+l.noData+'</div>')+'</div><div class="panel-separator"></div><div class="panel-title compact"><h3>'+l.openAlerts+'</h3><button class="link-btn" data-go="alerts">'+l.all+'</button></div><div class="alert-list">'+(alertRows||'<div class="empty-inline">'+l.noAlerts+'</div>')+'</div></section></div>';
  $$("[data-go]").forEach(b=>b.onclick=()=>go(b.dataset.go));
 }
@@ -117,13 +136,18 @@ async function renderSettings(){
  const l=t();$("#page-content").innerHTML=heading(l.settings,l.settingsDesc,"NEXUS / SYSTEM")+'<section class="panel"><div class="panel-title"><div><h3>'+l.health+'</h3><p>Live authenticated connectivity checks</p></div><span class="badge warn" id="health-overall">'+l.checking+'</span></div><div id="health-list" class="health-list"><div>'+l.api+' · '+l.checking+'</div><div>'+l.database+' · '+l.checking+'</div></div></section><section class="panel"><div class="panel-title"><div><h3>'+l.security+'</h3><p>'+l.securityHint+'</p></div><i class="metric-icon green">'+ico("shield")+'</i></div><div class="security-grid"><div><small>'+l.role+'</small><b>'+esc(l[S.role]||l.viewer)+'</b></div><div><small>'+l.workspace+'</small><b>'+esc(S.workspace.name)+'</b></div><div><small>'+l.github+'</small><a href="'+C.repo+'" target="_blank" rel="noopener">NEXUS-OS ↗</a></div><div><small>'+l.research+'</small><a href="'+C.research+'" target="_blank" rel="noopener">Deepnote ↗</a></div></div><div class="security-note">'+ico("shield")+l.securityHint+'</div></section><section class="panel"><div class="panel-title"><div><h3>NEXUS OS</h3><p>'+l.subtitle+'</p></div>'+badge("Web release")+'</div><div class="settings-meta"><span>Frontend</span><b>GitHub Pages · Static</b><span>Backend</span><b>Supabase Edge Functions</b><span>Research</span><b>Deepnote · Python</b><span>Database</span><b>PostgreSQL 17 · RLS</b></div></section>';
  const checks=await health(),ok=checks.every(x=>x.ok);$("#health-overall").className="badge "+(ok?"good":"warn");$("#health-overall").textContent=ok?l.connected:l.degraded;$("#health-list").innerHTML=checks.map(x=>'<div class="health-row"><span>'+esc(x.name)+'</span><b class="'+(x.ok?"health-ok":"health-bad")+'">'+(x.ok?l.connected:l.offline)+'</b></div>').join("");
 }
+function renderWorkspaceForm(){
+ const l=t(),suffix=String(S.session?.user?.id||"").replace(/[^a-f0-9]/gi,"").slice(0,8).toLowerCase()||"nexus001",slug="nexus-"+suffix+"-"+(S.workspaces.length+1),name=S.lang==="fa"?"فضای کاری جدید":"New NEXUS workspace";
+ $("#page-content").innerHTML='<section class="empty-workspace"><div class="empty-logo">N</div><h2>'+(S.workspace?esc(l.create):esc(l.noWorkspace))+'</h2><p>'+esc(l.noWorkspaceHint)+'</p><div class="create-form" id="create-form"><label for="workspace-name">'+esc(l.name)+'</label><input id="workspace-name" maxlength="120" value="'+esc(name)+'" placeholder="'+esc(l.name)+'"><label for="workspace-slug">'+esc(l.slug)+'</label><input id="workspace-slug" maxlength="64" value="'+esc(slug)+'" placeholder="my-workspace"><div class="form-actions"><button class="btn btn-primary" id="create-workspace">'+esc(l.create)+'</button>'+(S.workspace?'<button class="btn btn-quiet" id="cancel-workspace-create">'+esc(l.previous)+'</button>':'')+'</div></div></section>';
+ $("#create-workspace").onclick=createWorkspace;$("#cancel-workspace-create")?.addEventListener("click",()=>{S.page="overview";render();});
+}
 function render(){
- shell();if(!S.workspace){$("#page-content").innerHTML='<section class="empty-workspace"><div class="empty-logo">N</div><h2>'+t().noWorkspace+'</h2><p>'+t().noWorkspaceHint+'</p><button class="btn btn-primary" id="show-create">'+t().create+'</button><div class="create-form hidden" id="create-form"><input id="workspace-name" maxlength="120" placeholder="'+t().name+'"><input id="workspace-slug" maxlength="64" placeholder="'+t().slug+'"><button class="btn btn-primary" id="create-workspace">'+t().create+'</button></div></section>';$("#show-create").onclick=()=>$("#create-form").classList.toggle("hidden");$("#create-workspace").onclick=createWorkspace;return;}
+ shell();if(!S.workspace||S.page==="create"){renderWorkspaceForm();return;}
  const pages={overview:renderOverview,markets:renderMarkets,strategy:renderStrategy,sources:renderSources,ingestion:renderIngestion,alerts:renderAlerts,approvals:renderApprovals,settings:renderSettings};(pages[S.page]||renderOverview)();if(S.errors.length){$("#page-content").insertAdjacentHTML("afterbegin",'<div class="notice notice-error" id="connection-warning">'+ico("shield")+esc(t().error)+' <button class="btn btn-quiet" id="retry-data">'+esc(t().retry)+'</button></div>');$("#retry-data").onclick=loadWorkspace;}$("#page-refresh")?.addEventListener("click",loadWorkspace);
 }
 async function createWorkspace(){
  const name=$("#workspace-name").value.trim(),slug=$("#workspace-slug").value.trim().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");if(!name||!/^[a-z0-9][a-z0-9-]{1,62}$/.test(slug)){toast(t().invalidCsv,"error");return;}
- try{await api("/workspaces","POST",{name,slug});toast(t().workspaceCreated,"success");await loadWorkspaces();}catch(e){toast(e.message,"error");}
+ try{await api("/workspaces","POST",{name,slug});toast(t().workspaceCreated,"success");S.page="overview";await loadWorkspaces();}catch(e){toast(e.message,"error");}
 }
 function authRedirectUrl(){return new URL("./",location.href).href;}
 function authFeedback(message,type="info"){
@@ -220,7 +244,7 @@ async function enter(session){if(S.session?.access_token===session?.access_token
 function wire(){
  $("#auth-lang-btn").onclick=()=>{S.lang=S.lang==="fa"?"en":"fa";showAuth(S.recovery,S.authMode==="recovery"?"login":S.authMode);if(S.recovery)showAuth(true);$("#auth-lang-btn").textContent=t().language;};$("#auth-lang-btn").textContent=t().language;$("#auth-login").onclick=()=>S.authMode==="signup"?authSignup():authLogin();$("#auth-signup").onclick=()=>{S.pendingEmail="";$("#auth-resend").classList.add("hidden");showAuth(false,S.authMode==="signup"?"login":"signup");};$("#auth-reset").onclick=authReset;$("#auth-resend").onclick=authResend;$("#auth-password").onkeydown=e=>{if(e.key==="Enter")S.authMode==="signup"?authSignup():authLogin();};$("#auth-confirm-password").onkeydown=e=>{if(e.key==="Enter")authSignup();};$("#auth-email").onkeydown=e=>{if(e.key==="Enter")$("#auth-password").focus();};
  $("#logout-btn").onclick=async()=>{await sb.auth.signOut();S.session=null;S.workspace=null;S.workspaces=[];S.data={};showAuth();};
- $("#workspace-select").onchange=async e=>{S.workspace=S.workspaces.find(w=>w.id===e.target.value)||null;shell();await loadWorkspace();};
+ $("#workspace-select").onchange=async e=>{if(e.target.value==="__create__"){S.page="create";render();return;}S.workspace=S.workspaces.find(w=>w.id===e.target.value)||null;S.page="overview";shell();await loadWorkspace();};
  $("#refresh-btn").onclick=()=>loadWorkspace();$("#lang-btn").onclick=()=>{S.lang=S.lang==="fa"?"en":"fa";shell();if(S.session)render();else showAuth(S.recovery);};
  $("#mobile-menu").onclick=()=>$("#sidebar").classList.toggle("open");
  $("#global-search").onkeydown=e=>{if(e.key==="Enter"){S.search=e.target.value;if(S.page==="overview")S.page="markets";render();}};
