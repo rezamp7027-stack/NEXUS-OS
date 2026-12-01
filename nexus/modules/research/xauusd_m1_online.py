@@ -149,26 +149,29 @@ class OnlineLogistic:
 
 
 def _bracket_outcome(
-    x: pd.DataFrame, atr_value: float, signal_i: int, side: str, cfg: OnlineConfig
+    arrays: dict[str, np.ndarray],
+    timestamps_ns: np.ndarray,
+    atr_value: float,
+    signal_i: int,
+    side: str,
+    cfg: OnlineConfig,
 ) -> dict[str, Any] | None:
     """Resolve a hypothetical bracket using only the next H complete candles."""
     entry_i = signal_i + 1
     end_i = signal_i + cfg.horizon_bars
     if end_i >= len(x) or not np.isfinite(atr_value) or atr_value <= 0:
         return None
-    window = x.iloc[entry_i : end_i + 1]
-    if len(window) != cfg.horizon_bars:
+    if end_i - entry_i + 1 != cfg.horizon_bars:
         return None
-    gaps = x.index[entry_i : end_i + 1].to_series().diff().dt.total_seconds().div(60)
-    if gaps.iloc[1:].gt(cfg.max_gap_minutes).any():
+    if np.diff(timestamps_ns[entry_i : end_i + 1]).max(initial=0) > cfg.max_gap_minutes * 60 * 1_000_000_000:
         return None
     if side == "long":
-        entry = float(x.open_ask.iloc[entry_i] + cfg.slippage_per_side)
+        entry = float(arrays["open_ask"][entry_i] + cfg.slippage_per_side)
         stop = entry - cfg.stop_atr * atr_value
         risk = entry - stop
         target = entry + cfg.reward_risk * risk
     else:
-        entry = float(x.open_bid.iloc[entry_i] - cfg.slippage_per_side)
+        entry = float(arrays["open_bid"][entry_i] - cfg.slippage_per_side)
         stop = entry + cfg.stop_atr * atr_value
         risk = stop - entry
         target = entry - cfg.reward_risk * risk
@@ -176,38 +179,37 @@ def _bracket_outcome(
         return None
     exit_price, reason, exit_i = None, "time_exit", end_i
     for j in range(entry_i, end_i + 1):
-        bar = x.iloc[j]
         if side == "long":
-            stop_hit = float(bar.low_bid) <= stop
-            target_hit = float(bar.high_bid) >= target
+            stop_hit = arrays["low_bid"][j] <= stop
+            target_hit = arrays["high_bid"][j] >= target
             if stop_hit:
                 exit_i = j
-                exit_price = min(stop, float(bar.open_bid)) - cfg.slippage_per_side
+                exit_price = min(stop, arrays["open_bid"][j]) - cfg.slippage_per_side
                 reason = "stop"
                 break
             if target_hit:
                 exit_i = j
-                exit_price = max(target, float(bar.open_bid)) - cfg.slippage_per_side
+                exit_price = max(target, arrays["open_bid"][j]) - cfg.slippage_per_side
                 reason = "target"
                 break
         else:
-            stop_hit = float(bar.high_ask) >= stop
-            target_hit = float(bar.low_ask) <= target
+            stop_hit = arrays["high_ask"][j] >= stop
+            target_hit = arrays["low_ask"][j] <= target
             if stop_hit:
                 exit_i = j
-                exit_price = max(stop, float(bar.open_ask)) + cfg.slippage_per_side
+                exit_price = max(stop, arrays["open_ask"][j]) + cfg.slippage_per_side
                 reason = "stop"
                 break
             if target_hit:
                 exit_i = j
-                exit_price = min(target, float(bar.open_ask)) + cfg.slippage_per_side
+                exit_price = min(target, arrays["open_ask"][j]) + cfg.slippage_per_side
                 reason = "target"
                 break
     if exit_price is None:
         exit_price = (
-            float(x.close_bid.iloc[end_i] - cfg.slippage_per_side)
+            float(arrays["close_bid"][end_i] - cfg.slippage_per_side)
             if side == "long"
-            else float(x.close_ask.iloc[end_i] + cfg.slippage_per_side)
+            else float(arrays["close_ask"][end_i] + cfg.slippage_per_side)
         )
     result_r = (
         (exit_price - entry) / risk
@@ -251,11 +253,15 @@ def run_online_backtest(
     x = validate_bid_ask(bid_ask_bars)
     features, atr = build_features(x)
     matrix = features[list(FEATURE_NAMES)].to_numpy(dtype=float)
+    arrays = {column: x[column].to_numpy(dtype=float) for column in x.columns}
+    timestamps_ns = x.index.asi8
     long_model = OnlineLogistic(len(FEATURE_NAMES), cfg.learning_rate, cfg.l2)
     short_model = OnlineLogistic(len(FEATURE_NAMES), cfg.learning_rate, cfg.l2)
     predictions: list[dict[str, Any]] = []
     trades: list[dict[str, Any]] = []
     training_log: list[dict[str, Any]] = []
+    no_trade_count = 0
+    blocked_by_open_position = 0
     active_until = -1
     warmup = max(cfg.warmup_bars, 100)
     for i in range(warmup, len(x) - cfg.horizon_bars - 1):
@@ -264,7 +270,7 @@ def run_online_backtest(
         if mature_i >= warmup and np.isfinite(matrix[mature_i]).all():
             mature_atr = float(atr.iloc[mature_i])
             for side, model in (("long", long_model), ("short", short_model)):
-                outcome = _bracket_outcome(x, mature_atr, mature_i, side, cfg)
+                outcome = _bracket_outcome(arrays, timestamps_ns, mature_atr, mature_i, side, cfg)
                 if outcome is not None:
                     model.partial_fit(matrix[mature_i], outcome["label"])
                     if model.samples % 1000 == 0:
@@ -286,14 +292,18 @@ def run_online_backtest(
         best_p = max(p_long, p_short)
         if best_p >= cfg.probability_threshold and abs(p_long - p_short) >= cfg.side_probability_margin:
             side = "long" if p_long > p_short else "short"
+        if side is None:
+            no_trade_count += 1
+            continue
         predictions.append({
             "signal_time": x.index[i], "p_long": p_long, "p_short": p_short,
-            "decision": side or "no_trade",
+            "decision": side,
             "long_samples": long_model.samples, "short_samples": short_model.samples,
         })
-        if side is None or i <= active_until:
+        if i <= active_until:
+            blocked_by_open_position += 1
             continue
-        outcome = _bracket_outcome(x, float(atr.iloc[i]), i, side, cfg)
+        outcome = _bracket_outcome(arrays, timestamps_ns, float(atr.iloc[i]), i, side, cfg)
         if outcome is None:
             continue
         active_until = outcome["exit_i"]
@@ -318,10 +328,12 @@ def run_online_backtest(
             "long": long_model.samples, "short": short_model.samples,
             "total": long_model.samples + short_model.samples,
         },
-        "predictions": int(len(prediction_frame)),
+        "signal_candidates": int(len(prediction_frame)),
+        "no_trade_candles": int(no_trade_count),
+        "blocked_by_open_position": int(blocked_by_open_position),
+        "evaluated_candles": int(no_trade_count + len(prediction_frame) + blocked_by_open_position),
         "no_trade_rate_pct": (
-            round(float((prediction_frame.decision == "no_trade").mean() * 100), 2)
-            if not prediction_frame.empty else None
+            round(float(no_trade_count / max(1, no_trade_count + len(prediction_frame) + blocked_by_open_position) * 100), 2)
         ),
         "performance": calculate_metrics(trade_frame),
     }
