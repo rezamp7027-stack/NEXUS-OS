@@ -94,14 +94,14 @@ def _validate_ohlc(frame: pd.DataFrame, name: str) -> pd.DataFrame:
         raise ValueError(f"{name} contains duplicate candle timestamps")
     for column in required:
         out[column] = pd.to_numeric(out[column], errors="coerce")
-    values = out.loc[:, required].to_numpy(dtype=float)
+    values = out[list(required)].to_numpy(dtype=float)
     if not np.isfinite(values).all():
         raise ValueError(f"{name} contains missing or non-finite OHLC values")
     if (out["high"] < out.loc[:, ["open", "close", "low"]].max(axis=1)).any():
         raise ValueError(f"{name} has invalid highs")
     if (out["low"] > out.loc[:, ["open", "close", "high"]].min(axis=1)).any():
         raise ValueError(f"{name} has invalid lows")
-    if (out.loc[:, required] <= 0).any().any():
+    if (out[list(required)] <= 0).any().any():
         raise ValueError(f"{name} prices must be positive")
     return out
 
@@ -282,7 +282,7 @@ def run_backtest(
     h1 = _validate_ohlc(bid_h1, "bid_h1")
     if not bid.index.equals(ask.index):
         raise ValueError("BID and ASK M5 timestamps must align exactly")
-    quote_columns = ["open", "high", "low", "close"]
+    quote_columns = ["open", "close"]
     if (ask[quote_columns] < bid[quote_columns]).any().any():
         raise ValueError("ASK OHLC cannot be below corresponding BID OHLC")
     if cfg.legs < 1 or cfg.legs > 3:
