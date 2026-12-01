@@ -29,3 +29,9 @@ test("authentication UI includes complete sign-up, confirmation and recovery flo
  assert.match(app,/emailRedirectTo:authRedirectUrl\(\)/);
  assert.match(app,/PASSWORD_RECOVERY/);
 });
+
+test("auth feedback and language switch have presentation hooks",()=>{
+ assert.match(css,/\.auth-feedback\[data-type="error"\]/);
+ assert.match(css,/\.auth-feedback\[data-type="success"\]/);
+ assert.ok(html.includes('id="auth-lang-btn"'));
+});
