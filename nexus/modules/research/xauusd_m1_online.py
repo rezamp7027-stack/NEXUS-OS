@@ -253,6 +253,8 @@ def run_online_backtest(
     x = validate_bid_ask(bid_ask_bars)
     features, atr = build_features(x)
     matrix = features[list(FEATURE_NAMES)].to_numpy(dtype=float)
+    atr_array = atr.to_numpy(dtype=float)
+    spread_array = features["spread"].to_numpy(dtype=float)
     arrays = {column: x[column].to_numpy(dtype=float) for column in x.columns}
     timestamps_ns = x.index.asi8
     long_model = OnlineLogistic(len(FEATURE_NAMES), cfg.learning_rate, cfg.l2)
@@ -268,7 +270,7 @@ def run_online_backtest(
         # Train on the sample whose full forward outcome just became observable.
         mature_i = i - cfg.horizon_bars
         if mature_i >= warmup and np.isfinite(matrix[mature_i]).all():
-            mature_atr = float(atr.iloc[mature_i])
+            mature_atr = float(atr_array[mature_i])
             for side, model in (("long", long_model), ("short", short_model)):
                 outcome = _bracket_outcome(arrays, timestamps_ns, mature_atr, mature_i, side, cfg)
                 if outcome is not None:
@@ -279,10 +281,10 @@ def run_online_backtest(
                             "side": side, "label": outcome["label"],
                             "result_r": outcome["result_r"], "samples": model.samples,
                         })
-        if not np.isfinite(matrix[i]).all() or not np.isfinite(atr.iloc[i]):
+        if not np.isfinite(matrix[i]).all() or not np.isfinite(atr_array[i]):
             continue
-        if (float(features.spread.iloc[i]) > cfg.max_spread or
-            float(atr.iloc[i]) <= 0 or
+        if (spread_array[i] > cfg.max_spread or
+            atr_array[i] <= 0 or
             long_model.samples < cfg.min_training_samples or
             short_model.samples < cfg.min_training_samples):
             continue
@@ -296,7 +298,7 @@ def run_online_backtest(
             no_trade_count += 1
             continue
         entry_i = i + 1
-        atr_now = float(atr.iloc[i])
+        atr_now = float(atr_array[i])
         if side == "long":
             planned_entry = float(arrays["open_ask"][entry_i] + cfg.slippage_per_side)
             planned_stop = planned_entry - cfg.stop_atr * atr_now
