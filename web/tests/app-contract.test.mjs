@@ -35,3 +35,8 @@ test("auth feedback and language switch have presentation hooks",()=>{
  assert.match(css,/\.auth-feedback\[data-type="success"\]/);
  assert.ok(html.includes('id="auth-lang-btn"'));
 });
+
+test("auth diagnostics explain Supabase hosted email delivery restrictions",()=>{
+ assert.ok(app.includes("email_address_not_authorized"));
+ assert.ok(app.includes("SMTP اختصاصی"));
+});
