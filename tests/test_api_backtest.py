@@ -94,20 +94,22 @@ def _strategy_lab_payload() -> dict:
             "parameters": {"full_spread": 0.30},
             "metrics": {"expectancy_r": -0.02},
         },
-        "trades": [{
-            "strategy_key": "momentum_expansion",
-            "side": "long",
-            "regime": "trend_up",
-            "signal_time": t0.isoformat(),
-            "entry_time": t1.isoformat(),
-            "exit_time": t2.isoformat(),
-            "entry_price": 2300.5,
-            "stop_price": 2299.5,
-            "target_price": 2302.5,
-            "exit_price": 2299.5,
-            "result_r": -1.0,
-            "exit_reason": "stop",
-        }],
+        "trades": [
+            {
+                "strategy_key": "momentum_expansion",
+                "side": "long",
+                "regime": "trend_up",
+                "signal_time": t0.isoformat(),
+                "entry_time": t1.isoformat(),
+                "exit_time": t2.isoformat(),
+                "entry_price": 2300.5,
+                "stop_price": 2299.5,
+                "target_price": 2302.5,
+                "exit_price": 2299.5,
+                "result_r": -1.0,
+                "exit_reason": "stop",
+            }
+        ],
     }
 
 
