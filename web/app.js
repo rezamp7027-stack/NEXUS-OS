@@ -158,8 +158,9 @@ function showAuth(recovery=false,mode=S.authMode||"login"){
  $("#auth-signup").classList.toggle("hidden",recovery);
  $("#auth-reset").classList.toggle("hidden",recovery||mode==="signup");
  $("#auth-email").disabled=recovery;
- $("#auth-confirm-label").classList.toggle("hidden",mode!=="signup");
- $("#auth-confirm-password").classList.toggle("hidden",mode!=="signup");
+ $("#auth-confirm-label").classList.toggle("hidden",!(mode==="signup"||recovery));
+ $("#auth-confirm-label").textContent=recovery?(S.lang==="fa"?"تکرار رمز عبور جدید":"Confirm new password"):(S.lang==="fa"?"تکرار رمز عبور":"Confirm password");
+ $("#auth-confirm-password").classList.toggle("hidden",!(mode==="signup"||recovery));
  $("#auth-resend").classList.toggle("hidden",!S.pendingEmail||recovery);
  $("#auth-foot").textContent=t().authRequired;
  authFeedback("");
@@ -214,7 +215,7 @@ async function authReset(){
  try{const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:authRedirectUrl()});if(error)throw error;authFeedback(S.lang==="fa"?"اگر حسابی با این ایمیل وجود داشته باشد، لینک بازیابی ارسال می‌شود.":"If an account exists for this address, a password reset link has been sent.","success");}
  catch(e){authFeedback(authErrorMessage(e),"error");}finally{busy(false);$("#auth-reset").disabled=false;}
 }
-async function enter(session){S.session=session;$("#auth-view").classList.add("hidden");$("#app-view").classList.remove("hidden");shell();try{await loadWorkspaces();}catch(e){toast(e.message,"error");render();}}
+async function enter(session){if(S.session?.access_token===session?.access_token&&!$("#app-view").classList.contains("hidden"))return;S.session=session;$("#auth-view").classList.add("hidden");$("#app-view").classList.remove("hidden");shell();try{await loadWorkspaces();}catch(e){toast(e.message,"error");render();}}
 function wire(){
  $("#auth-login").onclick=()=>S.authMode==="signup"?authSignup():authLogin();$("#auth-signup").onclick=()=>{S.pendingEmail="";$("#auth-resend").classList.add("hidden");showAuth(false,S.authMode==="signup"?"login":"signup");};$("#auth-reset").onclick=authReset;$("#auth-resend").onclick=authResend;$("#auth-password").onkeydown=e=>{if(e.key==="Enter")S.authMode==="signup"?authSignup():authLogin();};$("#auth-confirm-password").onkeydown=e=>{if(e.key==="Enter")authSignup();};$("#auth-email").onkeydown=e=>{if(e.key==="Enter")$("#auth-password").focus();};
  $("#logout-btn").onclick=async()=>{await sb.auth.signOut();S.session=null;S.workspace=null;S.workspaces=[];S.data={};showAuth();};
