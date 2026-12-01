@@ -8,13 +8,13 @@ NEXUS OS is an active foundation/MVP build. It has passed core isolation, ingest
 - Eight tracked migrations are applied through `strategy_backtest_persistence`; the previous two-table strategy schema drift is now represented in the migration chain.
 - Live database: 22 public tables, all 22 with RLS enabled; strategy backtest tables retain four workspace/role policies each; migration 0008 adds the creator foreign-key index.
 - No table grants are assigned to `anon`; the atomic ingestion RPC is executable only by `service_role`.
-- Supabase Security Advisor and Health Advisor returned zero lints.
+- Supabase Security and Health checks report no findings. The performance linter reports 30 informational unused-index candidates; do not remove them until real query workload is observed.
 - `nexus-api` is ACTIVE (version 9) with `verify_jwt=true`.
 - `nexus-ingest` is ACTIVE (version 7) with `verify_jwt=true`; it checks caller membership/role and delegates writes to the atomic database RPC.
 - Atomic ingestion tests passed for success, failure rollback, retained failed-run metadata, idempotency, deduplication and invalid inputs.
 - SQL-level multi-tenant isolation and role policy tests passed with synthetic JWT subject claims; every test fixture was rolled back.
-- GitHub Actions run [46481817885](https://github.com/rezamp7027-stack/NEXUS-OS/actions/runs/46481817885) passed Python 3.11, Python 3.13 and Deno Edge Function checks.
-- Deepnote full Python suite: 22 passed; Ruff on changed files passed. Streamlit AppTest passed for the demo landing and Strategy Lab render. The hosted app machine restart and live health check are still pending.
+- GitHub Actions run [46603423716](https://github.com/rezamp7027-stack/NEXUS-OS/actions/runs/46603423716) passed Python 3.11, Python 3.13 and Deno Edge Function checks; PR #9 was merged.
+- Deepnote full Python suite: 22 passed; Ruff on changed files passed. Streamlit AppTest passed for the demo landing and Strategy Lab render. Hosted Deepnote app status is running.
 - Deepnote NEXUS smoke blocks passed for contracts/quality, finance calculations, model evaluation and CSV ingestion.
 
 ## Known blockers and risks
@@ -29,11 +29,11 @@ NEXUS OS is an active foundation/MVP build. It has passed core isolation, ingest
 
 ## QA report
 
-See [QA report — 2026-11-30](qa-report-2026-11-30.md) for individual test outcomes and test hygiene.
+See [QA report — 2026-12-01](qa-report-2026-12-01.md) for the XAUUSD integration test outcomes and release limitations.
 
 ## Release gates
 
-1. Resolve the 2-table schema drift with a reviewed migration and prove a clean rebuild from migrations 0001 onward.
+1. Prove a clean rebuild from migrations 0001–0008 in a fresh Supabase project; migration 0007 now records the two strategy tables and atomic persistence RPC.
 2. Configure SMTP and test sign-up, confirmation, sign-in, refresh and sign-out using real Supabase-issued sessions.
 3. Test two real users in separate workspaces and prove cross-tenant denial through API and PostgREST.
 4. Complete positive CSV ingestion through the hosted UI and verify source/run/asset/observation provenance and idempotency.
