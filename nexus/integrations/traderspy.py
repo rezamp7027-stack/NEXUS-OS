@@ -103,6 +103,10 @@ def _normalize_symbols(symbols: list[str], *, maximum: int) -> list[str]:
     normalized = [str(symbol).strip().upper() for symbol in symbols]
     if any(not symbol or len(symbol) > 30 for symbol in normalized):
         raise ValueError("One or more symbols are invalid.")
+    normalized = [
+        symbol if symbol.endswith("USDT") else f"{symbol}USDT"
+        for symbol in normalized
+    ]
     if len(set(normalized)) != len(normalized):
         raise ValueError("Duplicate symbols are not allowed.")
-    return [symbol if symbol.endswith("USDT") else f"{symbol}USDT" for symbol in normalized]
+    return normalized
