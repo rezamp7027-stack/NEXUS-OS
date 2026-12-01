@@ -242,41 +242,48 @@ def select_past_only(trades: pd.DataFrame, config: LabConfig | None = None) -> t
     cfg = config or LabConfig()
     if trades.empty:
         return trades.copy(), pd.DataFrame()
-    t = trades.sort_values(["entry_time", "strategy"]).copy()
+    t = trades.copy()
     t["entry_time"] = pd.to_datetime(t.entry_time, utc=True)
     t["exit_time"] = pd.to_datetime(t.exit_time, utc=True)
-    completed = t.sort_values("exit_time")
+    t = t.sort_values(["entry_time", "strategy"])
+    completed = t.sort_values(["exit_time", "entry_time"])
     history: dict[tuple[str, str, str], list[tuple[pd.Timestamp, float]]] = {}
+    completed_rows = list(completed.itertuples(index=False))
+    pointer = 0
     chosen, audit = [], []
     active_until = pd.Timestamp.min.tz_localize("UTC")
     for entry_time, group in t.groupby("entry_time", sort=True):
-        # Only shadow trades whose exits precede this decision may update the selector.
-        newly_closed = completed.loc[(completed.exit_time < entry_time) & (completed.exit_time >= entry_time - pd.Timedelta(days=cfg.selector_lookback_days))]
-        # Rebuild bounded history deterministically; no future trade is visible.
-        history = {}
-        for row in newly_closed.itertuples():
+        # Advance once through the completed shadow-trade stream; never inspect future exits.
+        while pointer < len(completed_rows) and completed_rows[pointer].exit_time < entry_time:
+            row = completed_rows[pointer]
             key = (row.strategy, row.side, row.regime)
-            history.setdefault(key, []).append((row.exit_time, float(row.result_r)))
+            bucket = history.setdefault(key, [])
+            bucket.append((row.exit_time, float(row.result_r)))
+            pointer += 1
+        cutoff = entry_time - pd.Timedelta(days=cfg.selector_lookback_days)
+        for key in list(history):
+            history[key] = [(ts, value) for ts, value in history[key] if ts >= cutoff]
+            if not history[key]:
+                del history[key]
         if entry_time < active_until:
             continue
         ranked = []
-        for row in group.itertuples():
+        for row in group.itertuples(index=False):
             key = (row.strategy, row.side, row.regime)
             hist = history.get(key, [])
             if len(hist) < cfg.selector_min_trades:
                 continue
-            vals = np.array([v for _, v in hist], dtype=float)
-            pos, neg = vals[vals > 0], vals[vals < 0]
-            pf = float(pos.sum()/abs(neg.sum())) if len(neg) else np.inf
-            exp = float(vals.mean())
-            if exp < cfg.selector_min_expectancy_r or pf < cfg.selector_min_profit_factor:
+            vals = np.array([value for _, value in hist], dtype=float)
+            positive, negative = vals[vals > 0], vals[vals < 0]
+            pf = float(positive.sum()/abs(negative.sum())) if len(negative) else np.inf
+            expectancy = float(vals.mean())
+            if expectancy < cfg.selector_min_expectancy_r or pf < cfg.selector_min_profit_factor:
                 continue
-            # Shrink noisy short histories and penalize volatility.
-            score = exp * len(vals)/(len(vals)+20) - 0.15*float(vals.std(ddof=1))
+            score = expectancy * len(vals)/(len(vals)+20) - 0.15*float(vals.std(ddof=1))
             ranked.append((score, row))
         if not ranked:
             continue
-        ranked.sort(key=lambda x: (x[0], x[1].strategy), reverse=True)
+        ranked.sort(key=lambda item: (item[0], item[1].strategy), reverse=True)
         score, winner = ranked[0]
         record = winner._asdict()
         record["selector_score"] = float(score)
@@ -288,9 +295,7 @@ def select_past_only(trades: pd.DataFrame, config: LabConfig | None = None) -> t
             "selector_score": float(score),
         })
         active_until = winner.exit_time
-    selected = pd.DataFrame(chosen)
-    audit_frame = pd.DataFrame(audit)
-    return selected, audit_frame
+    return pd.DataFrame(chosen), pd.DataFrame(audit)
 
 
 def report_results(bid_ohlc: pd.DataFrame, config: LabConfig | None = None):
