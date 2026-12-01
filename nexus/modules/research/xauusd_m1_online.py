@@ -267,11 +267,12 @@ def run_online_backtest(
                 outcome = _bracket_outcome(x, mature_atr, mature_i, side, cfg)
                 if outcome is not None:
                     model.partial_fit(matrix[mature_i], outcome["label"])
-                    training_log.append({
-                        "trained_at": x.index[i], "sample_time": x.index[mature_i],
-                        "side": side, "label": outcome["label"],
-                        "result_r": outcome["result_r"], "samples": model.samples,
-                    })
+                    if model.samples % 1000 == 0:
+                        training_log.append({
+                            "trained_at": x.index[i], "sample_time": x.index[mature_i],
+                            "side": side, "label": outcome["label"],
+                            "result_r": outcome["result_r"], "samples": model.samples,
+                        })
         if not np.isfinite(matrix[i]).all() or not np.isfinite(atr.iloc[i]):
             continue
         if (float(features.spread.iloc[i]) > cfg.max_spread or
