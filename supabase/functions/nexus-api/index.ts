@@ -33,6 +33,35 @@ Deno.serve(withSupabase({auth:"user"},async(req,ctx)=>{
    if(s.error||r.error||a.error||ap.error)return json({error:"Workspace overview query failed."},502);
    return json({workspace_id:wid,role:m.role,data_sources:count(s.data,"status"),ingestion_runs:count(r.data,"status"),alerts_by_status:count(a.data,"status"),alerts_by_severity:count(a.data,"severity"),approvals:count(ap.data,"status")});
   }
+
+  if(req.method==="GET"&&p.length===3&&p[0]==="workspaces"&&UUID.test(p[1])&&p[2]==="strategy-backtests"){
+   const wid=p[1],{data:m,error:me}=await ctx.supabase.from("workspace_members").select("role").eq("workspace_id",wid).eq("user_id",user.id).maybeSingle();
+   if(me)return json({error:"Workspace access check failed."},502);if(!m)return json({error:"Workspace not found."},404);
+   const {data,error}=await ctx.supabase.from("strategy_backtest_runs").select("id,strategy_key,symbol,entry_timeframe,structure_timeframe,data_source,quote_basis,data_from,data_to,metrics,status,created_at").eq("workspace_id",wid).order("created_at",{ascending:false}).limit(50);
+   if(error)return json({error:"Backtest history query failed."},502);return json(data??[]);
+  }
+  if(req.method==="GET"&&p.length===5&&p[0]==="workspaces"&&UUID.test(p[1])&&p[2]==="strategy-backtests"&&UUID.test(p[3])&&p[4]==="trades"){
+   const wid=p[1],runId=p[3],{data:m,error:me}=await ctx.supabase.from("workspace_members").select("role").eq("workspace_id",wid).eq("user_id",user.id).maybeSingle();
+   if(me)return json({error:"Workspace access check failed."},502);if(!m)return json({error:"Workspace not found."},404);
+   const {data,error}=await ctx.supabase.from("strategy_backtest_trades").select("setup_id,side,leg,signal_time,entry_time,exit_time,entry_price,stop_price,target_price,exit_price,result_r,result_price,exit_reason,sweep_level,pinbar_time,confirmation_time").eq("workspace_id",wid).eq("backtest_run_id",runId).order("entry_time",{ascending:true}).limit(10000);
+   if(error)return json({error:"Backtest trade query failed."},502);return json(data??[]);
+  }
+  if(req.method==="POST"&&p.length===3&&p[0]==="workspaces"&&UUID.test(p[1])&&p[2]==="strategy-backtests"){
+   const wid=p[1],contentLength=Number(req.headers.get("content-length")??"0");
+   if(contentLength>8*1024*1024)return json({error:"Backtest payload exceeds the 8 MB limit."},413);
+   let body:unknown;try{body=await req.json();}catch{return json({error:"A valid JSON body is required."},400);}
+   if(!body||typeof body!=="object"||Array.isArray(body))return json({error:"Backtest payload is invalid."},422);
+   const value=body as Record<string,unknown>,run=value.run,trades=value.trades;
+   if(!run||typeof run!=="object"||Array.isArray(run)||!Array.isArray(trades)||trades.length>10000)return json({error:"Backtest metadata or trade ledger is invalid."},422);
+   const {data:m,error:me}=await ctx.supabase.from("workspace_members").select("role").eq("workspace_id",wid).eq("user_id",user.id).maybeSingle();
+   if(me)return json({error:"Workspace access check failed."},502);if(!m)return json({error:"Workspace not found."},404);
+   if(!["owner","admin","analyst"].includes(m.role))return json({error:"Analyst permission is required to save backtests."},403);
+   const runData=run as Record<string,unknown>;
+   if(runData.symbol!=="XAUUSD"||runData.entry_timeframe!=="5m"||runData.structure_timeframe!=="1h"||runData.quote_basis!=="bid_ask")return json({error:"Only XAUUSD M5/H1 BID/ASK backtests can be saved."},422);
+   const {data,error}=await ctx.supabase.rpc("create_strategy_backtest",{p_workspace_id:wid,p_run:runData,p_trades:trades});
+   if(error||typeof data!=="string"||!UUID.test(data))return json({error:"Backtest persistence failed validation or database constraints."},422);
+   return json({id:data,status:"completed",trade_legs:trades.length},201);
+  }
   if(req.method==="GET"&&p.length===3&&p[0]==="workspaces"&&UUID.test(p[1])){
    const wid=p[1],resource=p[2];
    const specs:Record<string,{table:string;columns:string;sort:string}>={
