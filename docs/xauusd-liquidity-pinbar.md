@@ -19,7 +19,9 @@
 9. One setup at a time; no overlapping new setup until the confirmation window closes. Time exit after 288 M5 bars (24 hours).
 
 ## Data
-Preferred production research source: Dukascopy bid and ask OHLC/tick data. Dukascopy publishes XAUUSD M5/H1 history from 2003-05-05 UTC; downloader documentation: https://www.dukascopy-node.app/instrument/xauusd. The direct Dukascopy request from the Deepnote runtime returned HTTP 403 (CloudFront), so no Dukascopy data was ingested in the current pilot.\n\nPilot fallback: public GetData XAUUSD M5 and H1 GitHub samples, loaded from `getdata-finance/xauusd-5m-ohlcv-metals-historical-data` and `getdata-finance/xauusd-1h-ohlcv-metals-historical-data`. The sample quote side is unspecified and contains no separate bid/ask. The pilot therefore creates synthetic bid/ask around the reference OHLC using a fixed full spread assumption; this is exploratory only and must not be treated as broker-accurate execution.
+Preferred production research source: Dukascopy bid and ask OHLC/tick data. Dukascopy publishes XAUUSD M5/H1 history from 2003-05-05 UTC; downloader documentation: https://www.dukascopy-node.app/instrument/xauusd. The direct Dukascopy request from the Deepnote runtime returned HTTP 403 (CloudFront), so no Dukascopy data was ingested in the current pilot.
+
+Pilot fallback: public GetData XAUUSD M5 and H1 GitHub samples, loaded from `getdata-finance/xauusd-5m-ohlcv-metals-historical-data` and `getdata-finance/xauusd-1h-ohlcv-metals-historical-data`. The sample quote side is unspecified and contains no separate bid/ask. The pilot therefore creates synthetic bid/ask around the reference OHLC using a fixed full spread assumption; this is exploratory only and must not be treated as broker-accurate execution.
 
 ## Validation plan
 - Run a unit test suite on synthetic candles.
@@ -31,45 +33,39 @@ Preferred production research source: Dukascopy bid and ask OHLC/tick data. Duka
 - Never claim the strategy works from an in-sample win rate alone.
 
 
-## Preliminary pilot result (not a validated edge)
+## Corrected pilot v0.2 — preliminary, not a validated edge
 
-Dataset: public GetData reference OHLC sample, 2026-03-26 through 2026-09-25 UTC; 35,954 M5 bars and 3,006 H1 bars. Quality checks found zero duplicate timestamps, zero missing OHLC rows and zero invalid OHLC bars. Session/weekend gaps remain and are not treated as missing trading bars.
+Dataset: public GetData reference OHLC sample, 2026-03-26 02:30 UTC through 2026-09-25 20:40 UTC; 35,954 M5 bars and 3,006 H1 bars. The source does not identify bid/ask quote side. The pilot therefore creates synthetic BID/ASK around reference OHLC using a fixed full-spread assumption and is not broker-accurate.
 
-Execution assumptions: fixed full spread USD 0.30, slippage USD 0.02 per fill, synthetic BID/ASK derived from unlabelled reference OHLC. Results are not broker-specific.
+The v0.2 run supersedes all v0.1 metrics. It includes the corrected H1 low-pivot availability timestamp, adverse opening-gap stop fills and slippage on time exits. Synthetic spread is USD 0.30 full spread; slippage is USD 0.02 per fill.
 
-Baseline (119 filled setups, 356 trade legs):
+Baseline at USD 0.30 assumed full spread:
+- 119 filled setups / 356 independent trade legs
 - Leg-level win rate: 14.33%
-- Profit factor: 0.7211
-- Expectancy: -0.2374 R per leg
-- Net: -84.5013 R
-- Maximum drawdown: -149.8221 R (realized R, exit-time sorted)
-- Setup-level win rate: 15.13%; average net result: -0.7101 R per setup
-- Long legs: 203; average +0.0651 R, net +13.2111 R
-- Short legs: 153; average -0.6386 R, net -97.7124 R
-
-Interpretation: this initial specification is not profitable on the available pilot sample under the stated assumptions. The short side is the main negative contributor. The six-month, single-source, unlabelled-quote sample is too short and too weak for a final performance claim. Do not enable live trading. Next gates: obtain multi-year broker-appropriate bid/ask data, test spread/slippage sensitivity, add chronological out-of-sample and walk-forward splits, and re-check long/short behavior without selecting parameters on the final holdout.
-
+- Profit factor: 0.7052
+- Expectancy: -0.2565 R per leg
+- Net result: -91.3244 R
+- Maximum realized drawdown: -155.1890 R
+- Setup-level win rate: 15.13%; average net result: -0.7674 R per setup
+- Positive / negative setups: 18 / 101
+- Exit mix: 15.73% target exits, 84.27% stop exits
 
 ### Spread sensitivity
 
-The same rule set was re-run with different synthetic full-spread assumptions (USD per ounce); slippage remained USD 0.02 per fill.
+Slippage remains USD 0.02 per fill.
 
 | Assumed full spread | Filled setups | Legs | Win rate | Profit factor | Expectancy (R/leg) | Net R | Max drawdown (R) |
 |---:|---:|---:|---:|---:|---:|---:|---:|
-| $0.15 | 121 | 362 | 14.36% | 0.7298 | -0.2309 | -83.5913 | -151.7029 |
-| $0.30 | 119 | 356 | 14.33% | 0.7211 | -0.2374 | -84.5013 | -149.8221 |
-| $0.50 | 117 | 351 | 13.11% | 0.5989 | -0.3463 | -121.5356 | -152.2588 |
+| $0.15 | 121 | 362 | 14.36% | 0.7135 | -0.2505 | -90.6825 | -156.9223 |
+| $0.30 | 119 | 356 | 14.33% | 0.7052 | -0.2565 | -91.3244 | -155.1890 |
+| $0.50 | 117 | 351 | 13.11% | 0.5841 | -0.3681 | -129.2121 | -157.8224 |
 
-The negative expectancy persists across all three spread assumptions. Maximum drawdown is calculated from realized R grouped and ordered by exit timestamp; it is not an account-equity percentage and does not model concurrent open exposure. This is a robustness warning, not proof of the strategy's long-run behavior.
-
-
-Chronological drawdown correction: the initial pilot output accumulated leg results in insertion order. The metric was corrected to group realized R by exit timestamp and sort chronologically. The corrected baseline drawdown is -149.8221R (not the earlier -152.8457R). Win rate, profit factor, expectancy and net R are unchanged.
-
+Interpretation: the tested rule set remains negative across all three spread assumptions. These results do not justify live trading. The sample covers only about six months, uses one unlabelled reference OHLC source, and does not model broker-specific bid/ask, commissions, swap, concurrent capital exposure or realistic account sizing. The drawdown is expressed in realized R, not account-equity percentage. Obtain at least 3–5 years of broker-specific BID/ASK data and use chronological out-of-sample and walk-forward validation before considering any demo execution.
 
 ## Implementation corrections in v0.2
 - H1 swing highs and lows now become available at the same timestamp: the close of the final right-side confirmation candle. This fixes a one-hour look-ahead leak that previously affected swing lows.
 - When a single M5 candle sweeps more than one eligible pool, the deepest penetration is selected deterministically.
-- BID/ASK frames are checked for aligned timestamps and non-crossed corresponding OHLC quotes.
+- BID/ASK M5 frames are checked for identical timestamps and synchronized open/close quotes; high/low extrema are not compared directly because their intrabar timestamps can differ.
 - Stop fills account for adverse opening gaps; time exits include configured slippage.
 - CSV ingestion validates timestamps, numeric OHLC, duplicates, finite positive prices and candle geometry before the backtest starts.
 - The strategy remains research-only. The pilot data is unlabelled reference OHLC with synthetic spread and cannot establish a broker-specific edge.
