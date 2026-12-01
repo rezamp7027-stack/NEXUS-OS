@@ -14,7 +14,7 @@ test("first login provisions an owner workspace and exposes additional workspace
  assert.match(app,/async function loadWorkspaces[\s\S]*?api\("\/workspaces","POST"/);
  assert.ok(app.includes('value="__create__"'));
  assert.ok(app.includes("function renderWorkspaceForm"));
- assert.ok(app.includes("create_workspace"));
+ assert.ok(app.includes('slug:"nexus-"+suffix'));
 });
 test("empty market charts direct users to the CSV ingestion workflow",()=>{
  assert.match(app,/function trend[\s\S]*?data-go="markets"/);
