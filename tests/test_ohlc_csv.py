@@ -39,9 +39,8 @@ def test_parse_ohlc_csv_rejects_invalid_input(csv, message):
 
 
 def test_parse_ohlc_csv_combines_separate_date_and_time_columns():
-    csv = (
-        "date,time,open,high,low,close\\n"
-        "2026-01-01,00:05:00,10,12,9,11\\n"
-    )
+    csv = """date,time,open,high,low,close
+2026-01-01,00:05:00,10,12,9,11
+"""
     frame = parse_ohlc_csv(csv)
     assert frame.index[0] == pd.Timestamp("2026-01-01T00:05:00Z")
