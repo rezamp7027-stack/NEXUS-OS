@@ -7,8 +7,12 @@ Deno.serve(withSupabase({auth:"user"},async(req,ctx)=>{
  try{
   const {data:auth,error:authErr}=await ctx.supabase.auth.getUser();const user=auth.user;
   if(authErr||!user)return json({error:"Authentication required."},401);
-  const url=new URL(req.url),prefix="/functions/v1/nexus-api";
-  const route=url.pathname.startsWith(prefix)?url.pathname.slice(prefix.length)||"/":url.pathname;
+  const url=new URL(req.url),segments=url.pathname.split("/").filter(Boolean);
+  // Supabase's gateway may forward either the full public path or the function-relative path.
+  // Normalize both forms so /nexus-api/workspaces and /functions/v1/nexus-api/workspaces
+  // resolve to the same application route.
+  const functionIndex=segments.lastIndexOf("nexus-api");
+  const route=functionIndex>=0?"/"+segments.slice(functionIndex+1).join("/"):"/"+segments.slice(3).join("/");
   const p=route.split("/").filter(Boolean);
   if(req.method==="GET"&&route==="/health")return json({status:"authenticated",service:"nexus-api"});
   if(req.method==="GET"&&route==="/me")return json({id:user.id,email:user.email??null});
