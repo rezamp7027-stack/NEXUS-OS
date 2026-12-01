@@ -21,7 +21,7 @@
 - Deepnote's NEXUS-SUPABASE PostgreSQL Session Pooler integration is attached. A live read-only SQL test succeeded: PostgreSQL 17.12, 22 public tables and all 22 with RLS enabled; migrations 0001–0008 are recorded.
 - Deepnote full Python suite passed (22 tests across strategy, CSV parser, API validation and Streamlit UI); the corrected pilot backtest and spread sensitivity were re-run on 2026-12-01.
 - GitHub Actions run 163 passed on Python 3.11, Python 3.13 and Deno Edge Function type-check after PR #9 was merged.
-- Supabase Edge Function `nexus-api` is ACTIVE (version 9) with Gateway JWT verification enabled and user-scoped workspace and overview routes.
+- Supabase Edge Function `nexus-api` is ACTIVE (version 9) with Gateway JWT verification enabled and user-scoped workspace, overview, strategy-backtest history and persistence routes.
 - Supabase Edge Function `nexus-ingest` is ACTIVE (version 7) with Gateway JWT verification enabled. It checks caller membership and role, then delegates all durable ingestion writes to an atomic database RPC restricted to `service_role`.
 - Edge Function deployments were made from the matching GitHub source files. `supabase/config.toml` now keeps `verify_jwt = true` for both user-authenticated functions, matching deployed configuration.
 - Market CSV ingestion uses migration `0006_atomic_market_ingestion`: asset and observation writes execute in one database transaction; on failure, those writes roll back and the ingestion run is retained as failed.
