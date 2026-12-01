@@ -1,4 +1,5 @@
 """Strict CSV parsing for broker OHLC exports used by research backtests."""
+
 from __future__ import annotations
 
 from io import BytesIO, StringIO
@@ -33,7 +34,12 @@ def parse_ohlc_csv(content: bytes | str) -> pd.DataFrame:
         raise ValueError("OHLC CSV contains no candle rows")
 
     normalized = {
-        str(column).strip().lstrip("\ufeff").lower().replace(" ", "_").replace("-", "_"): column
+        str(column)
+        .strip()
+        .lstrip("\ufeff")
+        .lower()
+        .replace(" ", "_")
+        .replace("-", "_"): column
         for column in frame.columns
     }
     if "date" in normalized and "time" in normalized:
@@ -44,8 +50,11 @@ def parse_ohlc_csv(content: bytes | str) -> pd.DataFrame:
         )
     else:
         timestamp_column = next(
-            (normalized[name] for name in ("timestamp", "datetime", "date_time", "time", "date")
-             if name in normalized),
+            (
+                normalized[name]
+                for name in ("timestamp", "datetime", "date_time", "time", "date")
+                if name in normalized
+            ),
             None,
         )
         if timestamp_column is None:
@@ -62,8 +71,10 @@ def parse_ohlc_csv(content: bytes | str) -> pd.DataFrame:
         raise ValueError("OHLC CSV contains invalid timestamps")
 
     result = pd.DataFrame(
-        {key: pd.to_numeric(frame[normalized[column]], errors="coerce").to_numpy()
-         for key, column in aliases.items()},
+        {
+            key: pd.to_numeric(frame[normalized[column]], errors="coerce").to_numpy()
+            for key, column in aliases.items()
+        },
         index=pd.DatetimeIndex(index, name="timestamp"),
     )
     values = result.to_numpy(dtype=float)
