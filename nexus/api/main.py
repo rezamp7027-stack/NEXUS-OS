@@ -119,6 +119,68 @@ class BacktestCreateInput(BaseModel):
     trades: list[BacktestTradeInput] = Field(max_length=10000)
 
 
+class StrategyLabRunInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    strategy_key: str = Field(min_length=1, max_length=120)
+    symbol: Literal["XAUUSD"] = "XAUUSD"
+    entry_timeframe: Literal["5m"] = "5m"
+    structure_timeframe: Literal["1h"] = "1h"
+    data_source: str = Field(min_length=1, max_length=240)
+    quote_basis: Literal["bid_ask", "reference_ohlc", "synthetic_spread"]
+    data_from: datetime
+    data_to: datetime
+    parameters: dict[str, Any] = Field(default_factory=dict)
+    metrics: dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator("data_from", "data_to")
+    @classmethod
+    def require_lab_timezone(cls, value: datetime) -> datetime:
+        if value.tzinfo is None or value.utcoffset() is None:
+            raise ValueError("strategy-lab timestamps must include a timezone")
+        return value
+
+    @model_validator(mode="after")
+    def validate_lab_range(self) -> StrategyLabRunInput:
+        if self.data_to <= self.data_from:
+            raise ValueError("data_to must be later than data_from")
+        return self
+
+
+class StrategyLabTradeInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    strategy_key: str = Field(min_length=1, max_length=120)
+    side: Literal["long", "short"]
+    regime: str = Field(min_length=1, max_length=40)
+    signal_time: datetime
+    entry_time: datetime
+    exit_time: datetime
+    entry_price: float = Field(gt=0, allow_inf_nan=False)
+    stop_price: float = Field(gt=0, allow_inf_nan=False)
+    target_price: float = Field(gt=0, allow_inf_nan=False)
+    exit_price: float = Field(gt=0, allow_inf_nan=False)
+    result_r: float = Field(allow_inf_nan=False)
+    exit_reason: str = Field(min_length=1, max_length=40)
+
+    @field_validator("signal_time", "entry_time", "exit_time")
+    @classmethod
+    def require_lab_trade_timezone(cls, value: datetime) -> datetime:
+        if value.tzinfo is None or value.utcoffset() is None:
+            raise ValueError("strategy-lab trade timestamps must include a timezone")
+        return value
+
+    @model_validator(mode="after")
+    def validate_lab_trade_order(self) -> StrategyLabTradeInput:
+        if not self.signal_time <= self.entry_time <= self.exit_time:
+            raise ValueError("strategy-lab trade events are out of sequence")
+        return self
+
+
+class StrategyLabCreateInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    run: StrategyLabRunInput
+    trades: list[StrategyLabTradeInput] = Field(max_length=20000)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     app.state.http = httpx.AsyncClient(timeout=httpx.Timeout(12.0, connect=5.0))
@@ -490,3 +552,50 @@ async def create_strategy_backtest(
             detail="Backtest persistence returned an invalid identifier.",
         ) from exc
     return {"id": normalized_id, "status": "completed", "trade_legs": len(body.trades)}
+
+
+@app.post(
+    "/api/v1/workspaces/{workspace_id}/strategy-lab-runs",
+    status_code=201,
+    tags=["research"],
+)
+async def create_strategy_lab_run(
+    workspace_id: UUID,
+    body: StrategyLabCreateInput,
+    request: Request,
+    user: CurrentUser,
+    token: AccessToken,
+) -> dict[str, str | int]:
+    membership = await _rest(
+        request,
+        token,
+        "workspace_members",
+        params={
+            "workspace_id": f"eq.{workspace_id}",
+            "user_id": f"eq.{user.id}",
+            "select": "role",
+        },
+    )
+    if not isinstance(membership, list) or not membership:
+        raise HTTPException(status_code=404, detail="Workspace not found.")
+    if membership[0].get("role") not in {"owner", "admin", "analyst"}:
+        raise HTTPException(status_code=403, detail="Analyst permission is required.")
+    run_id = await _rest(
+        request,
+        token,
+        "rpc/create_strategy_lab_run",
+        method="POST",
+        payload={
+            "p_workspace_id": str(workspace_id),
+            "p_run": body.run.model_dump(mode="json"),
+            "p_trades": [trade.model_dump(mode="json") for trade in body.trades],
+        },
+    )
+    try:
+        normalized_id = str(UUID(str(run_id)))
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=502,
+            detail="Strategy-lab persistence returned an invalid identifier.",
+        ) from exc
+    return {"id": normalized_id, "status": "completed", "trades": len(body.trades)}
