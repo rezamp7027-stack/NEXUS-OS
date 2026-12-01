@@ -6,7 +6,12 @@ from io import StringIO
 
 from pydantic import ValidationError
 
-from nexus.data.contracts import AssetClass, DataProvenance, MarketObservation, QualityReport
+from nexus.data.contracts import (
+    AssetClass,
+    DataProvenance,
+    MarketObservation,
+    QualityReport,
+)
 from nexus.data.validation import validate_observations
 
 
