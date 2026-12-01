@@ -30,10 +30,10 @@
         <label id="auth-email-label" for="auth-email">ایمیل سازمانی</label>
         <input id="auth-email" type="email" autocomplete="email" placeholder="name@company.com">
         <label id="auth-password-label" for="auth-password">رمز عبور</label>
-        <input id="auth-password" type="password" autocomplete="current-password" placeholder="••••••••">
+        <input id="auth-password" type="password" autocomplete="current-password" placeholder="••••••••" minlength="8" required>\n        <label id="auth-confirm-label" class="hidden" for="auth-confirm-password">تکرار رمز عبور</label>\n        <input id="auth-confirm-password" class="hidden" type="password" autocomplete="new-password" placeholder="••••••••" minlength="8">\n        <p id="auth-feedback" class="auth-feedback hidden" role="status" aria-live="polite"></p>
         <button id="auth-login" class="btn btn-primary btn-full">ورود به سامانه</button>
         <button id="auth-signup" class="btn btn-outline btn-full">ایجاد حساب</button>
-        <button id="auth-reset" class="auth-link">بازیابی رمز عبور</button>
+        <button id="auth-reset" class="auth-link">بازیابی رمز عبور</button>\n        <button id="auth-resend" class="auth-link hidden">ارسال دوباره لینک تأیید</button>
         <p id="auth-foot" class="auth-footnote">برای مشاهده اطلاعات واقعی وارد حساب شوید.</p>
       </div>
     </div>
