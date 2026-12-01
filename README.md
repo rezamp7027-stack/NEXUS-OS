@@ -13,11 +13,11 @@
 
 ## Verified foundation
 
-- Seven ordered migrations are applied to the dedicated NEXUS-OS Supabase project.
-- 22 public tables exist; all 22 have RLS enabled. The strategy backtest tables are now represented by migration 0007, closing the prior two-table schema-drift gap.
+- Eight ordered migrations are applied to the dedicated NEXUS-OS Supabase project.
+- 22 public tables exist; all 22 have RLS enabled. The strategy backtest tables and atomic persistence RPC are represented by migration 0007; migration 0008 indexes the creator foreign key.
 - Client roles are read-only by default; privileged database writes are not exposed as broad table grants.
 - Workspace provisioning uses an authenticated SECURITY INVOKER RPC wrapper and a private SECURITY DEFINER worker.
-- Supabase Security Advisor currently reports no warning-level security findings; 28 informational unused-index findings remain and must be triaged after workload exists, not blindly removed.
+- Supabase project checks currently report no security/health findings; informational performance findings are reviewed after workload exists, not blindly removed.
 - Deepnote's NEXUS-SUPABASE PostgreSQL Session Pooler integration is attached. A live read-only SQL test succeeded: PostgreSQL 17.12, 20 public tables, 20 RLS-enabled tables and 20 policies.
 - Deepnote notebook checks passed for the research engine and OHLC CSV parser (15 tests); the corrected pilot backtest and spread sensitivity were re-run on 2026-12-01.
 - GitHub CI previously passed Python 3.11 and 3.13 compile, Ruff and pytest checks; verify the latest commit's status before release.
