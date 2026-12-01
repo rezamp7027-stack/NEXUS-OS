@@ -669,7 +669,10 @@ def render_traderspy(language: str) -> None:
     st.caption(
         "فقط داده‌خوانی؛ بدون ثبت سفارش. این منبع برای بازار کریپتو/فیوچرز است، نه XAUUSD."
         if fa
-        else "Read-only market data; no order execution. This provider covers crypto futures, not XAUUSD."
+        else (
+            "Read-only market data; no order execution. This provider covers crypto futures, "
+            "not XAUUSD."
+        )
     )
     api_key = setting("TRADERSPY_API_KEY")
     if not api_key:
@@ -687,7 +690,10 @@ def render_traderspy(language: str) -> None:
         st.caption(
             "کلید را در Secrets پروژه Deepnote وارد کن؛ آن را در چت، کد یا GitHub قرار نده."
             if fa
-            else "Add the key to Deepnote project Secrets. Do not paste it into chat, source code, or GitHub."
+            else (
+                "Add the key to Deepnote project Secrets. Do not paste it into chat, source code, "
+                "or GitHub."
+            )
         )
         return
 
@@ -786,9 +792,15 @@ def render_traderspy(language: str) -> None:
                 hide_index=True,
             )
     st.caption(
-        "منبع: TraderSpy API · داده‌های فیوچرز ممکن است ناقص یا با تأخیر باشند؛ پیش از تصمیم معاملاتی مستقل بررسی شوند."
+        (
+            "منبع: TraderSpy API · داده‌های فیوچرز ممکن است ناقص یا با تأخیر باشند؛ "
+            "پیش از تصمیم معاملاتی مستقل بررسی شوند."
+        )
         if fa
-        else "Source: TraderSpy API · Futures data may be delayed or incomplete; independently verify before making trading decisions."
+        else (
+            "Source: TraderSpy API · Futures data may be delayed or incomplete; "
+            "independently verify before making trading decisions."
+        )
     )
 
 
