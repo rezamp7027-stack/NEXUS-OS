@@ -1,9 +1,10 @@
-"""Typed, provenance-aware contracts shared by ingestion and analytics."""
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from decimal import Decimal
 from enum import StrEnum
 from typing import Any
+
 from pydantic import BaseModel, ConfigDict, Field, field_validator
+
 
 class AssetClass(StrEnum):
     FX = "fx"
@@ -12,6 +13,7 @@ class AssetClass(StrEnum):
     CRYPTO = "crypto"
     INDEX = "index"
     OTHER = "other"
+
 
 class DataProvenance(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -26,7 +28,8 @@ class DataProvenance(BaseModel):
     def require_timezone(cls, value: datetime) -> datetime:
         if value.tzinfo is None or value.utcoffset() is None:
             raise ValueError("retrieved_at must be timezone-aware")
-        return value.astimezone(timezone.utc)
+        return value.astimezone(UTC)
+
 
 class MarketObservation(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -43,7 +46,8 @@ class MarketObservation(BaseModel):
     def normalize_observed_at(cls, value: datetime) -> datetime:
         if value.tzinfo is None or value.utcoffset() is None:
             raise ValueError("observed_at must be timezone-aware")
-        return value.astimezone(timezone.utc)
+        return value.astimezone(UTC)
+
 
 class QualityReport(BaseModel):
     accepted: int = Field(ge=0)
