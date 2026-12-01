@@ -10,6 +10,16 @@ test("frontend uses the live API routes implemented by nexus-api",()=>{
  for(const route of ["/overview","/data-sources","/ingestion-runs","/market-observations","/alerts","/approvals","/strategy-lab-runs"])
   assert.ok(app.includes(route),"Missing API route "+route);
 });
+test("first login provisions an owner workspace and exposes additional workspace creation",()=>{
+ assert.match(app,/async function loadWorkspaces[\s\S]*?api\("\/workspaces","POST"/);
+ assert.ok(app.includes('value="__create__"'));
+ assert.ok(app.includes("function renderWorkspaceForm"));
+ assert.ok(app.includes("create_workspace"));
+});
+test("empty market charts direct users to the CSV ingestion workflow",()=>{
+ assert.match(app,/function trend[\s\S]*?data-go="markets"/);
+ assert.match(app,/distribution[\s\S]*?data-go="markets"/);
+});
 test("frontend contains the complete accessible application shell",()=>{
  for(const id of ["auth-view","app-view","sidebar","workspace-select","global-search","page-content","detail-modal","toast","global-loader"])
   assert.ok(html.includes('id="'+id+'"'),"Missing DOM root "+id);
