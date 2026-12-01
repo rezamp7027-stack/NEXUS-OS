@@ -48,7 +48,10 @@ def test_bid_ask_validation_and_feature_causality():
 
 def test_rejects_crossed_market():
     bars = sample_bars()
-    bars.loc[bars.index[10], "close_ask"] = bars.loc[bars.index[10], "close_bid"] - 0.1
+    for field in ("open", "high", "low", "close"):
+        bars.loc[bars.index[10], f"{field}_ask"] = (
+            bars.loc[bars.index[10], f"{field}_bid"] - 0.1
+        )
     with pytest.raises(ValueError, match="Ask"):
         validate_bid_ask(bars)
 
