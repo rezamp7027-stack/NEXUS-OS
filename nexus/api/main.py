@@ -7,15 +7,16 @@ from __future__ import annotations
 
 import asyncio
 import os
+from datetime import datetime
 from contextlib import asynccontextmanager
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 import httpx
 from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from nexus.core.config import get_settings
 
@@ -41,6 +42,68 @@ class WorkspaceCreate(BaseModel):
         if not normalized:
             raise ValueError("workspace name cannot be blank")
         return normalized
+
+
+class BacktestRunInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    strategy_key: str = Field(min_length=1, max_length=100)
+    symbol: Literal["XAUUSD"]
+    entry_timeframe: Literal["5m"]
+    structure_timeframe: Literal["1h"]
+    data_source: str = Field(min_length=1, max_length=120)
+    quote_basis: Literal["bid_ask"]
+    data_from: datetime
+    data_to: datetime
+    parameters: dict[str, Any]
+    metrics: dict[str, Any]
+
+    @field_validator("data_from", "data_to")
+    @classmethod
+    def require_timezone(cls, value: datetime) -> datetime:
+        if value.tzinfo is None or value.utcoffset() is None:
+            raise ValueError("backtest timestamps must include a timezone")
+        return value
+
+    @model_validator(mode="after")
+    def validate_range(self):
+        if self.data_to <= self.data_from:
+            raise ValueError("data_to must be later than data_from")
+        return self
+
+
+class BacktestTradeInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    setup_id: int = Field(ge=1)
+    side: Literal["long", "short"]
+    leg: int = Field(ge=1, le=3)
+    signal_time: datetime
+    entry_time: datetime
+    exit_time: datetime
+    entry_price: float = Field(gt=0, allow_inf_nan=False)
+    stop_price: float = Field(gt=0, allow_inf_nan=False)
+    target_price: float = Field(gt=0, allow_inf_nan=False)
+    exit_price: float = Field(gt=0, allow_inf_nan=False)
+    result_r: float = Field(allow_inf_nan=False)
+    result_price: float = Field(allow_inf_nan=False)
+    exit_reason: str = Field(min_length=1, max_length=40)
+    sweep_level: float = Field(gt=0, allow_inf_nan=False)
+    pinbar_time: datetime
+    confirmation_time: datetime
+
+    @model_validator(mode="after")
+    def validate_event_order(self):
+        if not (
+            self.signal_time <= self.pinbar_time
+            <= self.confirmation_time < self.entry_time <= self.exit_time
+        ):
+            raise ValueError("trade event timestamps are out of sequence")
+        return self
+
+
+class BacktestCreateInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    run: BacktestRunInput
+    trades: list[BacktestTradeInput] = Field(max_length=10000)
 
 
 @asynccontextmanager
@@ -285,3 +348,101 @@ async def workspace_overview(
         "alerts_by_severity": counts(alerts, "severity"),
         "approvals": counts(approvals),
     }
+
+
+@app.get("/api/v1/workspaces/{workspace_id}/strategy-backtests", tags=["research"])
+async def list_strategy_backtests(
+    workspace_id: UUID,
+    request: Request,
+    user: CurrentUser,
+    token: AccessToken,
+) -> list[dict[str, Any]]:
+    membership = await _rest(
+        request, token, "workspace_members",
+        params={
+            "workspace_id": f"eq.{workspace_id}",
+            "user_id": f"eq.{user.id}",
+            "select": "role",
+        },
+    )
+    if not isinstance(membership, list) or not membership:
+        raise HTTPException(status_code=404, detail="Workspace not found.")
+    rows = await _rest(
+        request, token, "strategy_backtest_runs",
+        params={
+            "workspace_id": f"eq.{workspace_id}",
+            "select": "id,strategy_key,symbol,entry_timeframe,structure_timeframe,data_source,quote_basis,data_from,data_to,metrics,status,created_at",
+            "order": "created_at.desc",
+            "limit": "50",
+        },
+    )
+    return rows if isinstance(rows, list) else []
+
+
+@app.get("/api/v1/workspaces/{workspace_id}/strategy-backtests/{run_id}/trades", tags=["research"])
+async def list_strategy_backtest_trades(
+    workspace_id: UUID,
+    run_id: UUID,
+    request: Request,
+    user: CurrentUser,
+    token: AccessToken,
+) -> list[dict[str, Any]]:
+    membership = await _rest(
+        request, token, "workspace_members",
+        params={
+            "workspace_id": f"eq.{workspace_id}",
+            "user_id": f"eq.{user.id}",
+            "select": "role",
+        },
+    )
+    if not isinstance(membership, list) or not membership:
+        raise HTTPException(status_code=404, detail="Workspace not found.")
+    rows = await _rest(
+        request, token, "strategy_backtest_trades",
+        params={
+            "workspace_id": f"eq.{workspace_id}",
+            "backtest_run_id": f"eq.{run_id}",
+            "select": "setup_id,side,leg,signal_time,entry_time,exit_time,entry_price,stop_price,target_price,exit_price,result_r,result_price,exit_reason,sweep_level,pinbar_time,confirmation_time",
+            "order": "entry_time.asc",
+            "limit": "10000",
+        },
+    )
+    return rows if isinstance(rows, list) else []
+
+
+@app.post("/api/v1/workspaces/{workspace_id}/strategy-backtests", status_code=201, tags=["research"])
+async def create_strategy_backtest(
+    workspace_id: UUID,
+    body: BacktestCreateInput,
+    request: Request,
+    user: CurrentUser,
+    token: AccessToken,
+) -> dict[str, str | int]:
+    membership = await _rest(
+        request, token, "workspace_members",
+        params={
+            "workspace_id": f"eq.{workspace_id}",
+            "user_id": f"eq.{user.id}",
+            "select": "role",
+        },
+    )
+    if not isinstance(membership, list) or not membership:
+        raise HTTPException(status_code=404, detail="Workspace not found.")
+    if membership[0].get("role") not in {"owner", "admin", "analyst"}:
+        raise HTTPException(status_code=403, detail="Analyst permission is required.")
+    run_id = await _rest(
+        request,
+        token,
+        "rpc/create_strategy_backtest",
+        method="POST",
+        payload={
+            "p_workspace_id": str(workspace_id),
+            "p_run": body.run.model_dump(mode="json"),
+            "p_trades": [trade.model_dump(mode="json") for trade in body.trades],
+        },
+    )
+    try:
+        normalized_id = str(UUID(str(run_id)))
+    except ValueError as exc:
+        raise HTTPException(status_code=502, detail="Backtest persistence returned an invalid identifier.") from exc
+    return {"id": normalized_id, "status": "completed", "trade_legs": len(body.trades)}
