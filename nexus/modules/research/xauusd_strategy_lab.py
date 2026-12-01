@@ -8,6 +8,7 @@ All timestamps must be timezone-aware UTC.
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
+
 import numpy as np
 import pandas as pd
 
@@ -210,7 +211,7 @@ def calculate_metrics(trades: pd.DataFrame) -> dict:
     equity = x.result_r.cumsum()
     dd = equity - equity.cummax().clip(lower=0)
     return {
-        "trades": int(len(x)),
+        "trades": len(x),
         "win_rate_pct": round(float((x.result_r > 0).mean()*100), 2),
         "profit_factor": round(float(wins.sum()/abs(losses.sum())), 4) if len(losses) else None,
         "expectancy_r": round(float(x.result_r.mean()), 4),
