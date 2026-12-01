@@ -4,6 +4,7 @@ import pytest
 
 from nexus.modules.research.xauusd_m1_online import (
     OnlineConfig,
+    _bracket_outcome,
     build_features,
     run_online_backtest,
     validate_bid_ask,
@@ -79,3 +80,18 @@ def test_online_backtest_trains_on_matured_candles():
         ordered = trades.sort_values("signal_time")
         assert (ordered.entry_time.iloc[1:].reset_index(drop=True) >=
                 ordered.exit_time.iloc[:-1].reset_index(drop=True)).all()
+
+
+
+def test_rejects_wide_spread_at_next_open():
+    bars = sample_bars(n=100)
+    entry_i = 11
+    bars.loc[bars.index[entry_i], "open_ask"] = (
+        bars.loc[bars.index[entry_i], "open_bid"] + 1.25
+    )
+    arrays = {column: bars[column].to_numpy(dtype=float) for column in bars.columns}
+    config = OnlineConfig(horizon_bars=5, max_spread=0.8)
+    result = _bracket_outcome(
+        arrays, bars.index.asi8, 0.5, 10, "long", config
+    )
+    assert result is None
