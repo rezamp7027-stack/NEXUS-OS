@@ -317,3 +317,49 @@ def report_results(bid_ohlc: pd.DataFrame, config: LabConfig | None = None):
         "selector_decisions": len(audit),
         "candidate_trades": len(candidates),
     }, candidates, selected, audit
+
+
+def run_parameter_sweep(
+    bid_ohlc: pd.DataFrame,
+    config: LabConfig | None = None,
+    train_end: str = "2024-01-01",
+    validation_end: str = "2025-01-01",
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Small, predeclared grid: fit only on 2021–2023, report 2024/2025 holdouts."""
+    cfg = config or LabConfig()
+    bid = validate_ohlc(bid_ohlc)
+    features = _features(bid, cfg.atr_period)
+    signal_map = _signals(features)
+    train_cut = pd.Timestamp(train_end, tz="UTC")
+    validation_cut = pd.Timestamp(validation_end, tz="UTC")
+    grid = {
+        "donchian_breakout": [(1.0, 2.5), (1.0, 3.5), (1.8, 2.5), (1.8, 3.5)],
+        "bb_mean_reversion": [(1.0, 2.5), (1.0, 3.5), (1.8, 2.5), (1.8, 3.5)],
+        "momentum_expansion": [(1.0, 2.5), (1.0, 3.5), (1.8, 2.5), (1.8, 3.5)],
+    }
+    train_frame = features.loc[features.index < train_cut]
+    validation_frame = features.loc[(features.index >= train_cut) & (features.index < validation_cut)]
+    test_frame = features.loc[features.index >= validation_cut]
+    rows = []
+    for strategy_name, variants in grid.items():
+        signal = signal_map[strategy_name]
+        train_signal = signal.reindex(train_frame.index)
+        for stop_atr, rr in variants:
+            candidate_name = f"{strategy_name}_s{stop_atr:g}_r{rr:g}"
+            STRATEGIES[candidate_name] = {"stop_atr": stop_atr, "rr": rr}
+            train_trades = _backtest_one(train_frame, train_signal, candidate_name, cfg)
+            validation_trades = _backtest_one(validation_frame, signal.reindex(validation_frame.index), candidate_name, cfg)
+            test_trades = _backtest_one(test_frame, signal.reindex(test_frame.index), candidate_name, cfg)
+            rows.append({
+                "strategy": strategy_name, "candidate": candidate_name,
+                "stop_atr": stop_atr, "reward_risk": rr,
+                "train_2021_2023": calculate_metrics(train_trades),
+                "validation_2024": calculate_metrics(validation_trades),
+                "final_test_2025": calculate_metrics(test_trades),
+            })
+    summary = pd.DataFrame(rows)
+    summary["train_expectancy"] = summary["train_2021_2023"].map(lambda x: x["expectancy_r"] if x["expectancy_r"] is not None else -999)
+    summary["train_profit_factor"] = summary["train_2021_2023"].map(lambda x: x["profit_factor"] if x["profit_factor"] is not None else 0)
+    summary["train_trades"] = summary["train_2021_2023"].map(lambda x: x["trades"])
+    summary = summary.sort_values(["train_expectancy", "train_profit_factor"], ascending=False)
+    return summary.drop(columns=["train_expectancy", "train_profit_factor"]), features
