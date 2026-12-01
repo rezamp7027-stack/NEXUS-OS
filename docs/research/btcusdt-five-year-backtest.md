@@ -93,7 +93,16 @@ M5 reduced the cost burden relative to the stop distance, but all six strategies
 
 ### M5 holdout — 2025-01-01 to 2026-09-30
 
-Regime Ensemble remained the best relative candidate, but still returned **PF 0.2045** and **-0.89128R expectancy**. All other strategies were also negative, between approximately -1.03R and -1.15R expectancy.
+| Strategy | Trades | Win rate | Profit factor | Expectancy |
+|---|---:|---:|---:|---:|
+| Regime Ensemble | 2,801 | 26.455% | 0.2045 | -0.89128R |
+| Range Reversion | 4,951 | 25.389% | 0.1598 | -1.03105R |
+| Breakout | 3,806 | 25.407% | 0.1759 | -1.13308R |
+| Trend Pullback | 5,198 | 25.048% | 0.1541 | -1.11162R |
+| Liquidity Sweep | 1,786 | 23.684% | 0.1409 | -1.12769R |
+| Failed Breakout | 7,490 | 23.965% | 0.1437 | -1.14996R |
+
+Regime Ensemble remained the best relative candidate, but still returned **PF 0.2045** and **-0.89128R expectancy**. Every strategy remained negative on holdout.
 
 ## M5 parameter search — train only, then untouched holdout
 
@@ -103,7 +112,7 @@ A limited grid was tested on Regime Ensemble only:
 - Reward/risk: 1.5, 2.0, 2.5
 - Maximum hold: 30 or 60 minutes
 
-The best training configuration was 2.0 ATR stop, 2.5R target, 60-minute maximum hold:
+All 18 tested parameter combinations had negative training expectancy. The best training configuration was 2.0 ATR stop, 2.5R target, 60-minute maximum hold:
 
 - Training: 4,556 trades, 31.958% win rate, PF 0.4244, expectancy -0.36219R
 - Untouched holdout: 2,406 trades, 29.717% win rate, PF 0.3516, expectancy -0.47146R
