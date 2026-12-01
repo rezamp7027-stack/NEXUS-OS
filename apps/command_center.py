@@ -14,6 +14,7 @@ import streamlit as st
 
 from nexus.data.csv_ingest import parse_market_csv
 from nexus.data.ohlc_csv import parse_ohlc_csv
+from nexus.integrations.traderspy import TraderSpyClient, TraderSpyError
 from nexus.modules.research.xauusd_liquidity_pinbar import StrategyConfig, run_backtest
 
 
@@ -104,6 +105,7 @@ TEXT = {
         "invalid_csv": "ساختار فایل CSV معتبر نیست یا ستون‌های لازم را ندارد.",
         "slug_hint": "فقط حروف کوچک انگلیسی، عدد و خط تیره؛ حداقل ۲ کاراکتر.",
         "refresh": "به‌روزرسانی",
+        "traderspy": "بازار زنده کریپتو",
     },
     "en": {
         "title": "NEXUS OS",
@@ -164,6 +166,7 @@ TEXT = {
         "invalid_csv": "CSV format is invalid or required columns are missing.",
         "slug_hint": "Lowercase English letters, numbers and hyphens; at least 2 characters.",
         "refresh": "Refresh",
+        "traderspy": "Live crypto markets",
     },
 }
 
@@ -660,6 +663,135 @@ def render_strategy_lab(
                 st.caption(labels["no_history"])
 
 
+def render_traderspy(language: str) -> None:
+    fa = language == "fa"
+    st.subheader("TraderSpy · " + ("داده زنده بازار" if fa else "Live market data"))
+    st.caption(
+        "فقط داده‌خوانی؛ بدون ثبت سفارش. این منبع برای بازار کریپتو/فیوچرز است، نه XAUUSD."
+        if fa
+        else "Read-only market data; no order execution. This provider covers crypto futures, not XAUUSD."
+    )
+    api_key = setting("TRADERSPY_API_KEY")
+    if not api_key:
+        st.warning(
+            "کلید API هنوز در Secrets سرور تنظیم نشده است."
+            if fa
+            else "The API key is not configured in server-side Secrets."
+        )
+        st.markdown(
+            "[ساخت کلید API در TraderSpy](https://traderspy.app/api)"
+            if fa
+            else "[Create a TraderSpy API key](https://traderspy.app/api)"
+        )
+        st.code('TRADERSPY_API_KEY = "your_server_side_key"', language="toml")
+        st.caption(
+            "کلید را در Secrets پروژه Deepnote وارد کن؛ آن را در چت، کد یا GitHub قرار نده."
+            if fa
+            else "Add the key to Deepnote project Secrets. Do not paste it into chat, source code, or GitHub."
+        )
+        return
+
+    controls = st.columns([2, 1, 1])
+    symbols_text = controls[0].text_input(
+        "نمادها / Symbols",
+        value="BTCUSDT,ETHUSDT,SOLUSDT",
+        key="traderspy-symbols",
+    )
+    interval = controls[1].selectbox(
+        "بازه / Timeframe",
+        ["5m", "15m", "1h", "4h", "1d"],
+        index=2,
+        key="traderspy-interval",
+    )
+    limit = controls[2].selectbox(
+        "تعداد کندل / Candles", [100, 200, 300, 500], index=1, key="traderspy-limit"
+    )
+    include_derivatives = st.checkbox(
+        "Funding / Open Interest",
+        value=False,
+        help="Uses one additional TraderSpy API request.",
+        key="traderspy-derivatives",
+    )
+    selected_symbol = st.selectbox(
+        "نمودار / Chart symbol",
+        [x.strip().upper() for x in symbols_text.split(",") if x.strip()] or ["BTCUSDT"],
+        key="traderspy-chart-symbol",
+    )
+    if st.button(
+        "دریافت داده زنده / Fetch live data",
+        type="primary",
+        key="traderspy-fetch",
+    ):
+        symbols = [x.strip().upper() for x in symbols_text.split(",") if x.strip()]
+        try:
+            client = TraderSpyClient(api_key)
+            price_payload = client.prices(symbols)
+            candle_payload = client.candles(
+                selected_symbol, interval=interval, limit=int(limit)
+            )
+            derivative_payload = (
+                client.derivatives(symbols[:5]) if include_derivatives else None
+            )
+            st.session_state["traderspy_live_result"] = {
+                "prices": price_payload,
+                "candles": candle_payload,
+                "derivatives": derivative_payload,
+                "symbol": selected_symbol,
+                "interval": interval,
+            }
+            st.session_state.pop("traderspy_error", None)
+        except (TraderSpyError, ValueError) as exc:
+            st.session_state["traderspy_error"] = str(exc)
+
+    if st.session_state.get("traderspy_error"):
+        st.error(st.session_state["traderspy_error"])
+    result = st.session_state.get("traderspy_live_result")
+    if not result:
+        st.info(
+            "برای دریافت قیمت و کندل، دکمه بالا را بزن."
+            if fa
+            else "Fetch prices and candles using the button above."
+        )
+        return
+
+    price_data = result["prices"].get("data", [])
+    if isinstance(price_data, dict):
+        price_data = list(price_data.values())
+    if isinstance(price_data, list) and price_data:
+        price_frame = pd.DataFrame(price_data)
+        st.subheader("قیمت‌های لحظه‌ای / Live prices")
+        st.dataframe(price_frame, width="stretch", hide_index=True)
+    candle_data = result["candles"].get("data") or result["candles"].get("candles") or []
+    if isinstance(candle_data, list) and candle_data:
+        candle_frame = pd.DataFrame(candle_data)
+        if "close" in candle_frame.columns:
+            if "openTime" in candle_frame.columns:
+                candle_frame["time"] = pd.to_datetime(
+                    candle_frame["openTime"], unit="ms", utc=True, errors="coerce"
+                )
+                candle_frame = candle_frame.dropna(subset=["time"]).set_index("time")
+            st.subheader(
+                f"{result['symbol']} · {result['interval']} · "
+                + ("نمودار قیمت بسته‌شدن" if fa else "Close-price chart")
+            )
+            st.line_chart(candle_frame["close"], height=300)
+        st.dataframe(candle_frame.tail(50), width="stretch", hide_index=True)
+    if result.get("derivatives"):
+        derivative_data = result["derivatives"].get("data", [])
+        if isinstance(derivative_data, list) and derivative_data:
+            st.subheader("مشتقات / Derivatives")
+            st.dataframe(
+                pd.json_normalize(derivative_data, sep="."),
+                width="stretch",
+                hide_index=True,
+            )
+    st.caption(
+        "منبع: TraderSpy API · داده‌های فیوچرز ممکن است ناقص یا با تأخیر باشند؛ پیش از تصمیم معاملاتی مستقل بررسی شوند."
+        if fa
+        else "Source: TraderSpy API · Futures data may be delayed or incomplete; independently verify before making trading decisions."
+    )
+
+
 def render_csv_import(t: dict[str, str], workspace_id: str) -> None:
     with st.expander(t["market_import"], expanded=False):
         st.download_button(
@@ -765,6 +897,7 @@ def render_workspace(
             t["alerts"],
             t["approvals"],
             t["strategy"],
+            t["traderspy"],
         ]
     )
 
@@ -894,6 +1027,9 @@ def render_workspace(
             can_save=overview.get("role") in {"owner", "admin", "analyst"},
         )
 
+    with tabs[7]:
+        render_traderspy(language)
+
 
 def render_demo_workspace(language: str) -> None:
     fa = language == "fa"
@@ -902,6 +1038,7 @@ def render_demo_workspace(language: str) -> None:
         "overview": "نمای کلی" if fa else "Overview",
         "markets": "بازارها" if fa else "Markets",
         "strategy": "آزمایشگاه استراتژی" if fa else "Strategy lab",
+        "traderspy": "بازار زنده TraderSpy" if fa else "TraderSpy live markets",
         "data": "مدیریت داده" if fa else "Data management",
         "sources": "منابع داده" if fa else "Data sources",
         "ingestions": "تاریخچه دریافت" if fa else "Ingestion history",
@@ -919,6 +1056,7 @@ def render_demo_workspace(language: str) -> None:
             "overview",
             "markets",
             "strategy",
+            "traderspy",
             "data",
             "sources",
             "ingestions",
@@ -1080,6 +1218,9 @@ def render_demo_workspace(language: str) -> None:
 
     elif page == labels["strategy"]:
         render_strategy_lab(language)
+
+    elif page == labels["traderspy"]:
+        render_traderspy(language)
 
     elif page == labels["data"]:
         template = (
