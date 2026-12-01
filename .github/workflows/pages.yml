@@ -26,6 +26,18 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Check frontend JavaScript syntax
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          source = Path("web/index.html").read_text(encoding="utf-8")
+          match = re.search(r'<script type="module">(.*?)</script>', source, re.S)
+          if not match:
+              raise SystemExit("Frontend module script not found")
+          Path("/tmp/nexus-frontend.mjs").write_text(match.group(1), encoding="utf-8")
+          PY
+          node --check /tmp/nexus-frontend.mjs
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload static site
