@@ -177,7 +177,7 @@ returns uuid
 language plpgsql
 security invoker
 set search_path = ''
-as $
+as $function$
 declare
   v_user_id uuid := auth.uid();
   v_role text;
@@ -254,7 +254,7 @@ begin
 
   return v_run_id;
 end;
-$;
+$function$;
 
 revoke all on function public.create_strategy_backtest(uuid, jsonb, jsonb)
   from public, anon;
