@@ -3,6 +3,7 @@
 The API deliberately never uses the service-role key. All tenant reads and
 workspace provisioning execute with the caller's JWT and database RLS.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -90,7 +91,9 @@ class BacktestTradeInput(BaseModel):
     pinbar_time: datetime
     confirmation_time: datetime
 
-    @field_validator("signal_time", "entry_time", "exit_time", "pinbar_time", "confirmation_time")
+    @field_validator(
+        "signal_time", "entry_time", "exit_time", "pinbar_time", "confirmation_time"
+    )
     @classmethod
     def require_trade_timezone(cls, value: datetime) -> datetime:
         if value.tzinfo is None or value.utcoffset() is None:
@@ -100,8 +103,11 @@ class BacktestTradeInput(BaseModel):
     @model_validator(mode="after")
     def validate_event_order(self) -> BacktestTradeInput:
         if not (
-            self.signal_time <= self.pinbar_time
-            <= self.confirmation_time < self.entry_time <= self.exit_time
+            self.signal_time
+            <= self.pinbar_time
+            <= self.confirmation_time
+            < self.entry_time
+            <= self.exit_time
         ):
             raise ValueError("trade event timestamps are out of sequence")
         return self
@@ -191,7 +197,9 @@ async def get_current_user(request: Request, token: AccessToken) -> UserContext:
         payload = response.json()
         return UserContext(id=payload["id"], email=payload.get("email"))
     except (ValueError, KeyError, TypeError) as exc:
-        raise HTTPException(status_code=401, detail="Invalid authentication response.") from exc
+        raise HTTPException(
+            status_code=401, detail="Invalid authentication response."
+        ) from exc
 
 
 CurrentUser = Annotated[UserContext, Depends(get_current_user)]
@@ -223,10 +231,14 @@ async def _rest(
             json=payload,
         )
     except httpx.HTTPError as exc:
-        raise HTTPException(status_code=503, detail="Database API unavailable.") from exc
+        raise HTTPException(
+            status_code=503, detail="Database API unavailable."
+        ) from exc
     if response.status_code >= 400:
         if response.status_code in (401, 403):
-            raise HTTPException(status_code=403, detail="Access denied by workspace permissions.")
+            raise HTTPException(
+                status_code=403, detail="Access denied by workspace permissions."
+            )
         if response.status_code == 409:
             raise HTTPException(
                 status_code=409,
@@ -335,9 +347,7 @@ async def workspace_overview(
         ),
     )
     approvals = (
-        await _rest(request, token, "approvals", params=scoped)
-        if is_admin
-        else []
+        await _rest(request, token, "approvals", params=scoped) if is_admin else []
     )
 
     def counts(rows: Any, key: str = "status") -> dict[str, int]:
@@ -365,7 +375,9 @@ async def list_strategy_backtests(
     token: AccessToken,
 ) -> list[dict[str, Any]]:
     membership = await _rest(
-        request, token, "workspace_members",
+        request,
+        token,
+        "workspace_members",
         params={
             "workspace_id": f"eq.{workspace_id}",
             "user_id": f"eq.{user.id}",
@@ -375,7 +387,9 @@ async def list_strategy_backtests(
     if not isinstance(membership, list) or not membership:
         raise HTTPException(status_code=404, detail="Workspace not found.")
     rows = await _rest(
-        request, token, "strategy_backtest_runs",
+        request,
+        token,
+        "strategy_backtest_runs",
         params={
             "workspace_id": f"eq.{workspace_id}",
             "select": "id,strategy_key,symbol,entry_timeframe,structure_timeframe,data_source,quote_basis,data_from,data_to,metrics,status,created_at",
@@ -386,7 +400,10 @@ async def list_strategy_backtests(
     return rows if isinstance(rows, list) else []
 
 
-@app.get("/api/v1/workspaces/{workspace_id}/strategy-backtests/{run_id}/trades", tags=["research"])
+@app.get(
+    "/api/v1/workspaces/{workspace_id}/strategy-backtests/{run_id}/trades",
+    tags=["research"],
+)
 async def list_strategy_backtest_trades(
     workspace_id: UUID,
     run_id: UUID,
@@ -395,7 +412,9 @@ async def list_strategy_backtest_trades(
     token: AccessToken,
 ) -> list[dict[str, Any]]:
     membership = await _rest(
-        request, token, "workspace_members",
+        request,
+        token,
+        "workspace_members",
         params={
             "workspace_id": f"eq.{workspace_id}",
             "user_id": f"eq.{user.id}",
@@ -405,7 +424,9 @@ async def list_strategy_backtest_trades(
     if not isinstance(membership, list) or not membership:
         raise HTTPException(status_code=404, detail="Workspace not found.")
     rows = await _rest(
-        request, token, "strategy_backtest_trades",
+        request,
+        token,
+        "strategy_backtest_trades",
         params={
             "workspace_id": f"eq.{workspace_id}",
             "backtest_run_id": f"eq.{run_id}",
@@ -417,7 +438,11 @@ async def list_strategy_backtest_trades(
     return rows if isinstance(rows, list) else []
 
 
-@app.post("/api/v1/workspaces/{workspace_id}/strategy-backtests", status_code=201, tags=["research"])
+@app.post(
+    "/api/v1/workspaces/{workspace_id}/strategy-backtests",
+    status_code=201,
+    tags=["research"],
+)
 async def create_strategy_backtest(
     workspace_id: UUID,
     body: BacktestCreateInput,
@@ -426,7 +451,9 @@ async def create_strategy_backtest(
     token: AccessToken,
 ) -> dict[str, str | int]:
     membership = await _rest(
-        request, token, "workspace_members",
+        request,
+        token,
+        "workspace_members",
         params={
             "workspace_id": f"eq.{workspace_id}",
             "user_id": f"eq.{user.id}",
@@ -451,5 +478,8 @@ async def create_strategy_backtest(
     try:
         normalized_id = str(UUID(str(run_id)))
     except ValueError as exc:
-        raise HTTPException(status_code=502, detail="Backtest persistence returned an invalid identifier.") from exc
+        raise HTTPException(
+            status_code=502,
+            detail="Backtest persistence returned an invalid identifier.",
+        ) from exc
     return {"id": normalized_id, "status": "completed", "trade_legs": len(body.trades)}
