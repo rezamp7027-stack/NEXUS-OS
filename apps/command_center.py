@@ -371,7 +371,10 @@ def render_strategy_lab(
             "فقط ابزار تحقیق و بک‌تست است؛ هیچ سفارش واقعی ارسال نمی‌کند. "
             "نتیجه مثبت یا منفی این نمونه به‌تنهایی اثبات‌کننده مزیت معاملاتی نیست."
             if fa
-            else "Research only. No live orders are placed. A single backtest sample does not prove a tradable edge."
+            else (
+                "Research only. No live orders are placed. "
+                "A single backtest sample does not prove a tradable edge."
+            )
         ),
         "bid_m5": "فایل BID پنج‌دقیقه‌ای" if fa else "BID M5 CSV",
         "ask_m5": "فایل ASK پنج‌دقیقه‌ای" if fa else "ASK M5 CSV",
