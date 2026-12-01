@@ -13,15 +13,15 @@
 
 ## Verified foundation
 
-- Eight ordered migrations are applied to the dedicated NEXUS-OS Supabase project.
-- 22 public tables exist; all 22 have RLS enabled. The strategy backtest tables and atomic persistence RPC are represented by migration 0007; migration 0008 indexes the creator foreign key.
+- Ten ordered migrations are applied to the dedicated NEXUS-OS Supabase project.
+- 24 public tables exist; all 24 have RLS enabled. The strategy backtest tables and atomic persistence RPC are represented by migration 0007; migration 0008 indexes the creator foreign key.
 - Client roles are read-only by default; privileged database writes are not exposed as broad table grants.
 - Workspace provisioning uses an authenticated SECURITY INVOKER RPC wrapper and a private SECURITY DEFINER worker.
-- Supabase project checks currently report no security/health findings; informational performance findings are reviewed after workload exists, not blindly removed.
-- Deepnote's NEXUS-SUPABASE PostgreSQL Session Pooler integration is attached. A live read-only SQL test succeeded: PostgreSQL 17.12, 22 public tables and all 22 with RLS enabled; migrations 0001–0008 are recorded.
+- Supabase security review reports one warning for the SECURITY DEFINER strategy-lab persistence RPC. Its body checks auth.uid(), verifies owner/admin/analyst membership in the target workspace, validates the payload and writes atomically; the authenticated grant is required by the user-scoped API route. Performance review also reports two RLS-initplan warnings and unused-index notices; these are tracked for workload-informed tuning.
+- Deepnote's NEXUS-SUPABASE PostgreSQL Session Pooler integration is attached. A live read-only SQL test succeeded: PostgreSQL 17.12, 24 public tables and all 24 with RLS enabled; ten migrations are recorded.
 - Deepnote full Python suite passed (22 tests across strategy, CSV parser, API validation and Streamlit UI); the corrected pilot backtest and spread sensitivity were re-run on 2026-12-01.
 - GitHub Actions run 163 passed on Python 3.11, Python 3.13 and Deno Edge Function type-check after PR #9 was merged.
-- Supabase Edge Function `nexus-api` is ACTIVE (version 9) with Gateway JWT verification enabled and user-scoped workspace, overview, strategy-backtest history and persistence routes.
+- Supabase Edge Function `nexus-api` is ACTIVE (version 10) with Gateway JWT verification enabled and user-scoped workspace, overview, strategy-backtest history and persistence routes.
 - Supabase Edge Function `nexus-ingest` is ACTIVE (version 7) with Gateway JWT verification enabled. It checks caller membership and role, then delegates all durable ingestion writes to an atomic database RPC restricted to `service_role`.
 - Edge Function deployments were made from the matching GitHub source files. `supabase/config.toml` now keeps `verify_jwt = true` for both user-authenticated functions, matching deployed configuration.
 - Market CSV ingestion uses migration `0006_atomic_market_ingestion`: asset and observation writes execute in one database transaction; on failure, those writes roll back and the ingestion run is retained as failed.
