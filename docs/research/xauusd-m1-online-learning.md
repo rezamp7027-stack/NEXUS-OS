@@ -25,7 +25,7 @@ This is prequential learning: a sample's outcome is never used to predict that s
 
 ## Features
 
-Returns over 1, 2, 3, 5, 10 and 20 minutes; EMA gaps normalized by ATR; RSI(7/14); ATR percentage; candle range/body/wicks/close location; rolling volatility; observed spread relative to ATR and price; UTC time-of-day and weekday cycles.
+Returns over 1, 2, 3, 5, 10 and 20 minutes; EMA gaps and long EMA slope normalized by ATR; RSI(7/14); ADX; Bollinger z-score and width; Donchian channel distances; ATR regime ratio; candle range/body/wicks/close location; rolling volatility; observed spread relative to ATR and price; UTC time-of-day and weekday cycles; and completed M5/M15/H1 trend context. Higher-timeframe features are aligned only after the corresponding higher-timeframe candle has fully closed.
 
 ## Fixed initial execution assumptions
 
