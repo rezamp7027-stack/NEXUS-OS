@@ -21,7 +21,7 @@ const supabaseMock = [
 
 async function mockBackend(page) {
   await page.route("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/+esm", route =>
-    route.fulfill({ status: 200, contentType: "text/javascript", body: supabaseMock })
+    route.fulfill({ status: 200, contentType: "text/javascript", headers: { "access-control-allow-origin": "*" }, body: supabaseMock })
   );
   await page.route("https://fonts.googleapis.com/**", route => route.abort());
   await page.route("https://fonts.gstatic.com/**", route => route.abort());
@@ -101,7 +101,7 @@ test("CSV import validates, previews and submits a valid file", async ({ page })
   await expect(page.locator("#csv-preview")).toBeVisible();
   await expect(page.locator("#import-csv")).toBeEnabled();
   await page.locator("#import-csv").click();
-  await expect(page.locator("#import-status")).toContainText("Data imported successfully");
+  await expect(page.locator("#toast")).toContainText("با موفقیت ثبت شدند");
 });
 
 test("mobile navigation opens without horizontal overflow", async ({ page }) => {
