@@ -51,3 +51,18 @@ The first six fixed-rule strategies all lost after BID/ASK execution and $0.02/s
 The dominant failure mode was stop frequency: 31,330/37,499 ensemble trades hit the stop; stop exits averaged -1.0747R, while target exits averaged +1.7811R. Every calendar year remained negative. The new rules therefore failed the acceptance gate and must not replace the baseline.
 
 A prequential meta-selector was added as a second experiment. It estimates each strategy/side/regime's mean R and lower confidence bound using only outcomes whose exit time is earlier than the current decision. It chooses at most one position globally and otherwise returns NO_TRADE. Its full five-year selector result must be inspected before any promotion.
+
+
+## Prequential decision-selector result
+
+The second experiment scored 357,848 candidate trades by strategy/side/regime using only outcomes with exit_time <= the candidate entry_time. It required at least 40 matured observations and a lower confidence bound above +0.02R. The selector passed its synthetic positive-edge sanity test, but on the five-year market candidates it selected **zero trades**: no strategy/side/regime bucket demonstrated a sufficiently positive historical lower-bound estimate. This is a valid NO_TRADE result, not a profitable strategy.
+
+## Comparison and decision
+
+| Engine | Trades | PF | Expectancy |
+|---|---:|---:|---:|
+| Existing online baseline | 7,579 | 0.6222 | -0.24817R |
+| Best fixed-rule candidate (regime ensemble) | 37,499 | 0.3222 | -0.60885R |
+| Prequential meta-selector | 0 | N/A | N/A (NO_TRADE) |
+
+Conclusion: the liquidity/regime feature expansion did not improve returns. The meta-selector correctly abstained because none of the tested strategy/side/regime buckets cleared the edge threshold. Keep the existing baseline unchanged; do not merge this research branch as a production strategy. Further work should focus on correcting signal definitions and modeling execution costs before exploring more parameters.
