@@ -6,9 +6,9 @@
 
 - **GitHub** — source of truth for application code, SQL migrations, tests, CI and operational documentation.
 - **Supabase** — PostgreSQL 17, Auth, row-level security, durable records and audit trail.
-- **Deepnote** — Python research, analytics, model experiments and reproducible data-quality checks.
-- **FastAPI** — authenticated application API for local/self-hosted runtime.
-- **Supabase Edge Functions** — hosted authenticated API and controlled ingestion endpoints.
+- **Deepnote** — Python research, analytics, model experiments and reproducible data-quality checks, including the five-year XAUUSD strategy lab.
+- **FastAPI** — authenticated application API for local/self-hosted runtime, including strategy-lab persistence.
+- **Supabase Edge Functions** — hosted authenticated API and controlled ingestion endpoints, including strategy-lab history and persistence.
 - **Streamlit** — bilingual Command Center with demo and authenticated workspace modes, CSV market-data ingestion and an XAUUSD research/backtest page. [Open the hosted Command Center](https://deepnote.com/streamlit-apps/17410473-9366-47be-aecc-d4eb08f12de9). Public production launch remains a release gate.
 
 ## Verified foundation
@@ -84,6 +84,6 @@ The `nexus-api` function uses user-scoped Supabase access and RLS. The separate 
 
 Never commit `.env`, Supabase secret/service-role keys, access tokens, private keys, database passwords or personal data. Rotate any credential that is accidentally exposed. Review [security guidance](docs/security.md) and the [operational runbook](docs/runbook.md).
 
-## Production status
+## XAUUSD strategy research status\n\n- Five M5 strategy families and a past-only adaptive selector have been evaluated on the 2021–2025 sample. No candidate has demonstrated a robust positive edge; the adaptive selector remains negative over the full sample.\n- A small parameter grid was trained on 2021–2023, validated on 2024 and held out on 2025. The in-sample winner failed both later periods.\n- Strategy-lab run/trade tables and an authenticated atomic persistence RPC are available in Supabase; FastAPI and the deployed `nexus-api` Edge Function expose strategy-lab save/history routes.\n- Do not enable live trading. Methodology, results and assumptions: [XAUUSD Strategy Lab](docs/research/xauusd-strategy-lab.md).\n\n## Production status
 
 The connected foundation, authenticated API/ingestion services and XAUUSD research interface are deployed, but NEXUS OS is **not production-certified or publicly launched**. The tested XAUUSD rule set currently has negative expectancy on the limited pilot sample and must not be used for live trading. No real Auth users or workspaces currently exist. Remaining gates include real-user end-to-end tests, production hosting/TLS, provider-approved market-data ingestion, production UI, background jobs, least-privilege analytics access, monitoring, backups and restore drills. Track these in [production readiness](docs/production-readiness.md) and [roadmap](docs/roadmap.md).
