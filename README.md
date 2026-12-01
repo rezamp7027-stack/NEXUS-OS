@@ -18,9 +18,9 @@
 - Client roles are read-only by default; privileged database writes are not exposed as broad table grants.
 - Workspace provisioning uses an authenticated SECURITY INVOKER RPC wrapper and a private SECURITY DEFINER worker.
 - Supabase project checks currently report no security/health findings; informational performance findings are reviewed after workload exists, not blindly removed.
-- Deepnote's NEXUS-SUPABASE PostgreSQL Session Pooler integration is attached. A live read-only SQL test succeeded: PostgreSQL 17.12, 20 public tables, 20 RLS-enabled tables and 20 policies.
-- Deepnote notebook checks passed for the research engine and OHLC CSV parser (15 tests); the corrected pilot backtest and spread sensitivity were re-run on 2026-12-01.
-- GitHub CI previously passed Python 3.11 and 3.13 compile, Ruff and pytest checks; verify the latest commit's status before release.
+- Deepnote's NEXUS-SUPABASE PostgreSQL Session Pooler integration is attached. A live read-only SQL test succeeded: PostgreSQL 17.12, 22 public tables and all 22 with RLS enabled; migrations 0001–0008 are recorded.
+- Deepnote full Python suite passed (22 tests across strategy, CSV parser, API validation and Streamlit UI); the corrected pilot backtest and spread sensitivity were re-run on 2026-12-01.
+- GitHub Actions run 163 passed on Python 3.11, Python 3.13 and Deno Edge Function type-check after PR #9 was merged.
 - Supabase Edge Function `nexus-api` is ACTIVE (version 9) with Gateway JWT verification enabled and user-scoped workspace and overview routes.
 - Supabase Edge Function `nexus-ingest` is ACTIVE (version 7) with Gateway JWT verification enabled. It checks caller membership and role, then delegates all durable ingestion writes to an atomic database RPC restricted to `service_role`.
 - Edge Function deployments were made from the matching GitHub source files. `supabase/config.toml` now keeps `verify_jwt = true` for both user-authenticated functions, matching deployed configuration.
@@ -57,7 +57,7 @@
 1. Use Python 3.11 or later.
 2. Copy `.env.example` to `.env` and configure local development values.
 3. Install API and development dependencies: `pip install -e ".[api,dev,ui]"`.
-4. Run checks: `ruff check . && pytest -q`. Latest CI run 157 passed on Python 3.11, Python 3.13 and Deno.
+4. Run checks: `ruff check . && pytest -q`. Latest CI run 163 passed on Python 3.11, Python 3.13 and Deno.
 5. Start API: `uvicorn nexus.api.main:app --reload`.
 6. Install UI dependencies separately: `pip install -e ".[ui]"`.
 7. Launch the Command Center prototype: `streamlit run apps/command_center.py`.
