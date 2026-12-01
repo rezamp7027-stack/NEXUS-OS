@@ -9,19 +9,19 @@
 - **Deepnote** — Python research, analytics, model experiments and reproducible data-quality checks.
 - **FastAPI** — authenticated application API for local/self-hosted runtime.
 - **Supabase Edge Functions** — hosted authenticated API and controlled ingestion endpoints.
-- **Streamlit** — bilingual Command Center prototype; public hosting remains a release gate.
+- **Streamlit** — bilingual Command Center with demo and authenticated workspace modes, CSV market-data ingestion and an XAUUSD research/backtest page. [Open the hosted Command Center](https://deepnote.com/streamlit-apps/17410473-9366-47be-aecc-d4eb08f12de9). Public production launch remains a release gate.
 
 ## Verified foundation
 
-- Five ordered migrations are applied to the dedicated NEXUS-OS Supabase project.
-- 20 public tables exist; all 20 have RLS enabled and 20 public policies are installed.
+- Eight ordered migrations are applied to the dedicated NEXUS-OS Supabase project.
+- 22 public tables exist; all 22 have RLS enabled. The strategy backtest tables and atomic persistence RPC are represented by migration 0007; migration 0008 indexes the creator foreign key.
 - Client roles are read-only by default; privileged database writes are not exposed as broad table grants.
 - Workspace provisioning uses an authenticated SECURITY INVOKER RPC wrapper and a private SECURITY DEFINER worker.
-- Supabase Security Advisor currently reports no warning-level security findings; 28 informational unused-index findings remain and must be triaged after workload exists, not blindly removed.
+- Supabase project checks currently report no security/health findings; informational performance findings are reviewed after workload exists, not blindly removed.
 - Deepnote's NEXUS-SUPABASE PostgreSQL Session Pooler integration is attached. A live read-only SQL test succeeded: PostgreSQL 17.12, 20 public tables, 20 RLS-enabled tables and 20 policies.
-- Deepnote notebook smoke tests passed for environment, provenance/data validation, CSV ingestion, finance metrics and model evaluation. Latest recorded full notebook run: 2026-11-30, success.
+- Deepnote notebook checks passed for the research engine and OHLC CSV parser (15 tests); the corrected pilot backtest and spread sensitivity were re-run on 2026-12-01.
 - GitHub CI previously passed Python 3.11 and 3.13 compile, Ruff and pytest checks; verify the latest commit's status before release.
-- Supabase Edge Function `nexus-api` is ACTIVE (version 6) with Gateway JWT verification enabled and user-scoped workspace and overview routes.
+- Supabase Edge Function `nexus-api` is ACTIVE (version 9) with Gateway JWT verification enabled and user-scoped workspace and overview routes.
 - Supabase Edge Function `nexus-ingest` is ACTIVE (version 7) with Gateway JWT verification enabled. It checks caller membership and role, then delegates all durable ingestion writes to an atomic database RPC restricted to `service_role`.
 - Edge Function deployments were made from the matching GitHub source files. `supabase/config.toml` now keeps `verify_jwt = true` for both user-authenticated functions, matching deployed configuration.
 - Market CSV ingestion uses migration `0006_atomic_market_ingestion`: asset and observation writes execute in one database transaction; on failure, those writes roll back and the ingestion run is retained as failed.
@@ -56,8 +56,8 @@
 
 1. Use Python 3.11 or later.
 2. Copy `.env.example` to `.env` and configure local development values.
-3. Install API and development dependencies: `pip install -e ".[api,dev]"`.
-4. Run checks: `ruff check . && pytest -q`.
+3. Install API and development dependencies: `pip install -e ".[api,dev,ui]"`.
+4. Run checks: `ruff check . && pytest -q`. Latest CI run 157 passed on Python 3.11, Python 3.13 and Deno.
 5. Start API: `uvicorn nexus.api.main:app --reload`.
 6. Install UI dependencies separately: `pip install -e ".[ui]"`.
 7. Launch the Command Center prototype: `streamlit run apps/command_center.py`.
@@ -86,4 +86,4 @@ Never commit `.env`, Supabase secret/service-role keys, access tokens, private k
 
 ## Production status
 
-The connected foundation and initial API/ingestion services are deployed, but NEXUS OS is **not production-certified or publicly launched**. No real Auth users or workspaces currently exist. Remaining gates include real-user end-to-end tests, production hosting/TLS, provider-approved market-data ingestion, production UI, background jobs, least-privilege analytics access, monitoring, backups and restore drills. Track these in [production readiness](docs/production-readiness.md) and [roadmap](docs/roadmap.md).
+The connected foundation, authenticated API/ingestion services and XAUUSD research interface are deployed, but NEXUS OS is **not production-certified or publicly launched**. The tested XAUUSD rule set currently has negative expectancy on the limited pilot sample and must not be used for live trading. No real Auth users or workspaces currently exist. Remaining gates include real-user end-to-end tests, production hosting/TLS, provider-approved market-data ingestion, production UI, background jobs, least-privilege analytics access, monitoring, backups and restore drills. Track these in [production readiness](docs/production-readiness.md) and [roadmap](docs/roadmap.md).
