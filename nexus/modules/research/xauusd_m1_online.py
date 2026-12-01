@@ -147,6 +147,21 @@ class OnlineLogistic:
         self.bias -= rate * float(np.clip(error, -1, 1))
         self.samples += 1
 
+    def state_dict(self) -> dict[str, Any]:
+        return {
+            "weights": self.weights.tolist(), "bias": self.bias,
+            "learning_rate": self.learning_rate, "l2": self.l2,
+            "samples": self.samples,
+        }
+
+    @classmethod
+    def from_state_dict(cls, state: dict[str, Any]) -> "OnlineLogistic":
+        model = cls(len(state["weights"]), float(state["learning_rate"]), float(state["l2"]))
+        model.weights = np.asarray(state["weights"], dtype=float)
+        model.bias = float(state["bias"])
+        model.samples = int(state["samples"])
+        return model
+
 
 def _bracket_outcome(
     arrays: dict[str, np.ndarray],
@@ -266,7 +281,8 @@ def run_online_backtest(
     blocked_by_open_position = 0
     active_until = -1
     warmup = max(cfg.warmup_bars, 100)
-    for i in range(warmup, len(x) - cfg.horizon_bars - 1):
+    last_trainable_sample = None
+    for i in range(warmup, len(x)):
         # Train on the sample whose full forward outcome just became observable.
         mature_i = i - cfg.horizon_bars
         if mature_i >= warmup and np.isfinite(matrix[mature_i]).all():
@@ -275,12 +291,17 @@ def run_online_backtest(
                 outcome = _bracket_outcome(arrays, timestamps_ns, mature_atr, mature_i, side, cfg)
                 if outcome is not None:
                     model.partial_fit(matrix[mature_i], outcome["label"])
+                    last_trainable_sample = mature_i
                     if model.samples % 1000 == 0:
                         training_log.append({
                             "trained_at": x.index[i], "sample_time": x.index[mature_i],
                             "side": side, "label": outcome["label"],
                             "result_r": outcome["result_r"], "samples": model.samples,
                         })
+        # The final H bars can update the learner, but cannot create a trade whose
+        # complete forward execution window is absent from the historical dataset.
+        if i >= len(x) - cfg.horizon_bars - 1:
+            continue
         if not np.isfinite(matrix[i]).all() or not np.isfinite(atr_array[i]):
             continue
         if (spread_array[i] > cfg.max_spread or
@@ -354,4 +375,18 @@ def run_online_backtest(
         ),
         "performance": calculate_metrics(trade_frame),
     }
-    return trade_frame, prediction_frame, {"metrics": metrics, "training_log": pd.DataFrame(training_log)}
+    model_state = {
+        "model_version": "xauusd_m1_online_v1",
+        "feature_names": list(FEATURE_NAMES),
+        "config": asdict(cfg),
+        "last_trained_sample_time": (
+            str(x.index[last_trainable_sample]) if last_trainable_sample is not None else None
+        ),
+        "last_seen_candle_time": str(x.index[-1]),
+        "long_model": long_model.state_dict(),
+        "short_model": short_model.state_dict(),
+    }
+    return trade_frame, prediction_frame, {
+        "metrics": metrics, "training_log": pd.DataFrame(training_log),
+        "model_state": model_state,
+    }
