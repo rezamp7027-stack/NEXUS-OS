@@ -7,7 +7,8 @@ const supabaseMock = [
 "    auth: {",
 "      getSession: async () => ({ data: { session: currentSession }, error: null }),",
 "      signInWithPassword: async () => { currentSession = { access_token: 'e2e-access-token', user: { email: 'operator@nexus.test' } }; return { data: { session: currentSession }, error: null }; },",
-"      signUp: async () => ({ data: { session: null }, error: null }),",
+"      signUp: async () => ({ data: { session: null, user: { identities: [{ id: "new-user" }] } }, error: null }),
+      resend: async () => ({ error: null }),",
 "      resetPasswordForEmail: async () => ({ error: null }),",
 "      updateUser: async () => ({ error: null }),",
 "      refreshSession: async () => ({ data: { session: currentSession }, error: null }),",
@@ -117,4 +118,19 @@ test("mobile navigation opens without horizontal overflow", async ({ page }) => 
   await expect(page.locator("#sidebar")).toHaveClass(/open/);
   const dimensions = await page.evaluate(() => ({ width: document.documentElement.scrollWidth, viewport: window.innerWidth }));
   expect(dimensions.width).toBeLessThanOrEqual(dimensions.viewport + 1);
+});
+
+test("registration validates password confirmation and exposes confirmation guidance", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#auth-signup").click();
+  await expect(page.locator("#auth-confirm-password")).toBeVisible();
+  await page.locator("#auth-email").fill("new-user@nexus.test");
+  await page.locator("#auth-password").fill("StrongPassword123");
+  await page.locator("#auth-confirm-password").fill("DifferentPassword123");
+  await page.locator("#auth-login").click();
+  await expect(page.locator("#auth-feedback")).toContainText("تکرار رمز عبور یکسان نیست");
+  await page.locator("#auth-confirm-password").fill("StrongPassword123");
+  await page.locator("#auth-login").click();
+  await expect(page.locator("#auth-feedback")).toContainText("لینک ارسال‌شده به ایمیل");
+  await expect(page.locator("#auth-resend")).toBeVisible();
 });
