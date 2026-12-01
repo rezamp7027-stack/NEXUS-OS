@@ -295,15 +295,30 @@ def run_online_backtest(
         if side is None:
             no_trade_count += 1
             continue
+        entry_i = i + 1
+        atr_now = float(atr.iloc[i])
+        if side == "long":
+            planned_entry = float(arrays["open_ask"][entry_i] + cfg.slippage_per_side)
+            planned_stop = planned_entry - cfg.stop_atr * atr_now
+            planned_target = planned_entry + cfg.reward_risk * (planned_entry - planned_stop)
+        else:
+            planned_entry = float(arrays["open_bid"][entry_i] - cfg.slippage_per_side)
+            planned_stop = planned_entry + cfg.stop_atr * atr_now
+            planned_target = planned_entry - cfg.reward_risk * (planned_stop - planned_entry)
+        entry_allowed = i > active_until
         predictions.append({
             "signal_time": x.index[i], "p_long": p_long, "p_short": p_short,
-            "decision": side,
+            "decision": side, "action": ("OPEN_LONG" if side == "long" else "OPEN_SHORT") if entry_allowed else "SKIP_OVERLAP",
+            "entry_allowed": entry_allowed, "entry": planned_entry,
+            "stop": planned_stop, "target": planned_target,
+            "risk_price": abs(planned_entry - planned_stop),
+            "expected_probability": max(p_long, p_short),
             "long_samples": long_model.samples, "short_samples": short_model.samples,
         })
-        if i <= active_until:
+        if not entry_allowed:
             blocked_by_open_position += 1
             continue
-        outcome = _bracket_outcome(arrays, timestamps_ns, float(atr.iloc[i]), i, side, cfg)
+        outcome = _bracket_outcome(arrays, timestamps_ns, atr_now, i, side, cfg)
         if outcome is None:
             continue
         active_until = outcome["exit_i"]
