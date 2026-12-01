@@ -1,6 +1,7 @@
 -- XAUUSD strategy-lab persistence. Workspace-scoped and RLS-protected.
 create table if not exists public.strategy_lab_runs (
   id uuid primary key default gen_random_uuid(),
+  unique (workspace_id, id),
   workspace_id uuid not null references public.workspaces(id) on delete cascade,
   strategy_key text not null check (length(strategy_key) between 1 and 120),
   symbol text not null default 'XAUUSD' check (symbol = upper(symbol)),
