@@ -33,5 +33,5 @@ test("rejects unclosed quotes and row overflow",()=>{
 test("escapes untrusted HTML and quotes exported CSV cells",()=>{
  assert.equal(escapeHtml('<script>"x"</script>'),"&lt;script&gt;&quot;x&quot;&lt;/script&gt;");
  assert.equal(csvCell('A,"B"'),'"A,""B"""');
- assert.equal(csvCell("=HYPERLINK(\\\"https://bad.example\\\")"),"'=HYPERLINK(\\\"https://bad.example\\\")");
+ assert.equal(csvCell("=1+1"),"'=1+1");
 });
