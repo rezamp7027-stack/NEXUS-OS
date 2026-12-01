@@ -4,7 +4,7 @@ import { parseCsvText, escapeHtml as esc, csvCell } from "./core.js";
 const C={url:"https://zdztrcblgsfkhroupetd.supabase.co",key:"sb_publishable_Wd0xMLkPkwgrCw_MYcrfmw_g_0hmt2j",api:"https://zdztrcblgsfkhroupetd.supabase.co/functions/v1/nexus-api",ingest:"https://zdztrcblgsfkhroupetd.supabase.co/functions/v1/nexus-ingest",research:"https://deepnote.com/project/20741ccb-845a-4f42-b2a9-89f9c1a99a71",repo:"https://github.com/rezamp7027-stack/NEXUS-OS"};
 const sb=createClient(C.url,C.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
-const S={lang:"fa",page:"overview",session:null,workspaces:[],workspace:null,role:"viewer",data:{},errors:[],search:"",last:null,recovery:false,busy:false,timer:null};
+const S={lang:"fa",page:"overview",session:null,workspaces:[],workspace:null,role:"viewer",data:{},errors:[],search:"",last:null,recovery:false,authMode:"login",pendingEmail:"",busy:false,timer:null};
 const L={
 fa:{overview:"نمای کلی",markets:"بازارها",strategy:"آزمایشگاه استراتژی",sources:"منابع داده",ingestion:"دریافت داده",alerts:"هشدارها",approvals:"تأییدها",settings:"تنظیمات",subtitle:"مرکز هوشمندی و عملیات سازمانی",workspace:"فضای کاری",choose:"انتخاب فضای کاری",refresh:"به‌روزرسانی",signout:"خروج",search:"جست‌وجو در نماد، منبع و هشدار…",language:"EN",greeting:"مرکز فرماندهی شما",intro:"نمایی یکپارچه از داده‌های بازار، کیفیت دریافت و عملکرد پژوهش‌ها.",create:"ایجاد فضای کاری",name:"نام فضای کاری",slug:"شناسه انگلیسی",dataSources:"منابع داده",ingestions:"فرایندهای دریافت",openAlerts:"هشدارهای باز",observations:"مشاهدات بازار",latest:"آخرین مشاهدات بازار",activity:"فعالیت‌های اخیر",health:"سلامت سامانه",symbol:"نماد",asset:"کلاس دارایی",price:"قیمت",time:"زمان مشاهده",source:"منبع",status:"وضعیت",severity:"شدت",title:"عنوان",created:"زمان ایجاد",records:"رکورد",written:"ثبت‌شده",run:"شناسه اجرا",all:"همه",noData:"داده‌ای برای نمایش وجود ندارد.",noWorkspace:"هنوز فضای کاری در دسترس نیست.",noWorkspaceHint:"برای شروع، یک فضای کاری ایجاد کنید یا از مدیر بخواهید شما را اضافه کند.",marketDesc:"مشاهدات بازار ذخیره‌شده در پایگاه داده NEXUS",strategyDesc:"نتایج بک‌تست ذخیره‌شده و قابل بازبینی",sourcesDesc:"اتصالات و منابع ثبت‌شده در این فضای کاری",ingestionDesc:"تاریخچه دریافت و پردازش داده‌ها",alertsDesc:"رخدادهای عملیاتی و هشدارهای ثبت‌شده",approvalsDesc:"درخواست‌های نیازمند بازبینی مدیران",settingsDesc:"وضعیت اتصال سرویس‌ها و اطلاعات استقرار",uploadTitle:"ورود داده بازار",uploadHint:"فایل CSV را اینجا رها کنید یا برای انتخاب کلیک کنید. حداکثر ۱۰۰۰ ردیف و ۵ مگابایت.",chooseFile:"انتخاب فایل",import:"اعتبارسنجی و ثبت",required:"ستون‌های الزامی",uploadSuccess:"داده‌ها با موفقیت ثبت شدند.",uploadError:"ورود داده ناموفق بود.",accepted:"پذیرفته‌شده",duplicates:"تکراری",rejected:"ردشده",noRuns:"هنوز نتیجه بک‌تستی ذخیره نشده است.",deepnote:"باز کردن محیط Deepnote",trades:"معاملات",winRate:"نرخ برد",pf:"Profit Factor",expectancy:"امید ریاضی (R)",details:"جزئیات",side:"جهت",entry:"ورود",exit:"خروج",stop:"حد ضرر",target:"هدف",resultR:"نتیجه R",reason:"علت خروج",noAlerts:"هشداری ثبت نشده است.",noApprovals:"درخواست تأییدی وجود ندارد.",readOnly:"فقط‌خواندنی",role:"سطح دسترسی",owner:"مالک",admin:"مدیر",analyst:"تحلیل‌گر",viewer:"مشاهده‌گر",connected:"متصل",degraded:"نیازمند بررسی",offline:"قطع ارتباط",checking:"در حال بررسی",database:"پایگاه داده",api:"رابط برنامه‌نویسی",research:"محیط پژوهش",github:"مخزن کد",last:"آخرین به‌روزرسانی",loginTitle:"ورود به NEXUS OS",loginHint:"به فضای کاری امن تحلیل و عملیات خود وارد شوید.",email:"ایمیل سازمانی",password:"رمز عبور",login:"ورود به سامانه",signup:"ایجاد حساب",forgot:"بازیابی رمز عبور",resetTitle:"تنظیم رمز عبور جدید",newPassword:"رمز عبور جدید",savePassword:"ذخیره رمز جدید",passwordUpdated:"رمز عبور تغییر کرد.",signupSent:"حساب ایجاد شد؛ ایمیل خود را برای تأیید بررسی کنید.",loading:"در حال دریافت اطلاعات…",retry:"تلاش دوباره",error:"ارتباط با سرویس برقرار نشد.",authRequired:"برای مشاهده اطلاعات واقعی وارد حساب شوید.",authError:"ورود ناموفق بود؛ اطلاعات و وضعیت تأیید ایمیل را بررسی کنید.",emptySearch:"موردی با این جست‌وجو پیدا نشد.",export:"خروجی CSV",clear:"پاک‌کردن",page:"صفحه",of:"از",previous:"قبلی",next:"بعدی",noPermission:"سطح دسترسی شما اجازه این عملیات را نمی‌دهد.",analystOnly:"ورود داده برای نقش مالک، مدیر یا تحلیل‌گر فعال است.",workspaceCreated:"فضای کاری ایجاد شد.",invalidCsv:"ساختار یا مقادیر CSV معتبر نیست.",maxRows:"حداکثر ۱۰۰۰ ردیف مجاز است.",fileTooLarge:"حجم فایل باید کمتر از ۵ مگابایت باشد.",security:"امنیت و حریم داده",securityHint:"کلید عمومی فقط برای مرورگر است؛ کلیدهای محرمانه سمت سرور باقی می‌مانند.",noLiveOrders:"اجرای سفارش زنده در این نسخه غیرفعال است.",researchNote:"نتایج بک‌تست پژوهشی هستند و توصیه یا سیگنال معاملاتی محسوب نمی‌شوند.",trend:"روند آخرین مشاهدات",distribution:"ترکیب دارایی‌ها",noChart:"برای ترسیم نمودار، داده کافی وجود ندارد.",completed:"تکمیل‌شده",pending:"در انتظار",active:"فعال",failed:"ناموفق",resolved:"برطرف‌شده",acknowledged:"دیده‌شده",marketGroup:"داده بازار",opsGroup:"عملیات",adminGroup:"مدیریت",account:"حساب کاربری",live:"آنلاین",fileReady:"فایل آماده ثبت است.",preview:"پیش‌نمایش فایل",rows:"ردیف",importing:"در حال ثبت…",requestFailed:"درخواست ناموفق بود.",updated:"به‌روزرسانی شد."},
 en:{overview:"Overview",markets:"Markets",strategy:"Strategy lab",sources:"Data sources",ingestion:"Ingestion",alerts:"Alerts",approvals:"Approvals",settings:"Settings",subtitle:"Enterprise intelligence & operations",workspace:"Workspace",choose:"Select workspace",refresh:"Refresh",signout:"Sign out",search:"Search symbols, sources and alerts…",language:"فا",greeting:"Your command center",intro:"A unified view of market data, ingestion quality and research performance.",create:"Create workspace",name:"Workspace name",slug:"Workspace slug",dataSources:"Data sources",ingestions:"Ingestion runs",openAlerts:"Open alerts",observations:"Market observations",latest:"Latest market observations",activity:"Recent activity",health:"System health",symbol:"Symbol",asset:"Asset class",price:"Price",time:"Observed at",source:"Source",severity:"Severity",title:"Title",status:"Status",created:"Created",records:"Records",written:"Written",run:"Run ID",all:"All",noData:"No data available.",noWorkspace:"No workspace available yet.",noWorkspaceHint:"Create a workspace to get started, or ask an administrator to invite you.",marketDesc:"Market observations stored in the NEXUS database",strategyDesc:"Saved backtest results ready for review",sourcesDesc:"Connected and registered data sources",ingestionDesc:"History of data ingestion and processing",alertsDesc:"Operational events and recorded alerts",approvalsDesc:"Requests requiring administrator review",settingsDesc:"Service connectivity and deployment information",uploadTitle:"Import market data",uploadHint:"Drop a CSV file here or browse to select one. Up to 1,000 rows and 5 MB.",chooseFile:"Choose file",import:"Validate & import",required:"Required columns",uploadSuccess:"Data imported successfully.",uploadError:"Data import failed.",accepted:"Accepted",duplicates:"Duplicates",rejected:"Rejected",noRuns:"No saved backtest runs yet.",deepnote:"Open Deepnote workspace",trades:"Trades",winRate:"Win rate",pf:"Profit Factor",expectancy:"Expectancy (R)",details:"Details",side:"Side",entry:"Entry",exit:"Exit",stop:"Stop",target:"Target",resultR:"Result R",reason:"Exit reason",noAlerts:"No alerts recorded.",noApprovals:"No approval requests.",readOnly:"Read only",role:"Access level",owner:"Owner",admin:"Admin",analyst:"Analyst",viewer:"Viewer",connected:"Connected",degraded:"Needs attention",offline:"Offline",checking:"Checking",database:"Database",api:"API",research:"Research",github:"Repository",last:"Last updated",loginTitle:"Sign in to NEXUS OS",loginHint:"Access your secure intelligence and operations workspace.",email:"Work email",password:"Password",login:"Sign in",signup:"Create account",forgot:"Reset password",resetTitle:"Set a new password",newPassword:"New password",savePassword:"Update password",passwordUpdated:"Password updated.",signupSent:"Account created. Check your email to confirm your address.",loading:"Loading data…",retry:"Retry",error:"Unable to connect to the service.",authRequired:"Sign in to access live workspace data.",authError:"Sign-in failed. Check your credentials and email confirmation.",emptySearch:"No matching records found.",export:"Export CSV",clear:"Clear",page:"Page",of:"of",previous:"Previous",next:"Next",noPermission:"Your access level does not permit this action.",analystOnly:"Data import is available to owners, admins and analysts.",workspaceCreated:"Workspace created.",invalidCsv:"CSV structure or values are invalid.",maxRows:"A maximum of 1,000 rows is allowed.",fileTooLarge:"File must be smaller than 5 MB.",security:"Security & data privacy",securityHint:"The publishable key is browser-safe; privileged secrets remain server-side.",noLiveOrders:"Live order execution is disabled in this release.",researchNote:"Backtests are research outputs, not trading advice or live signals.",trend:"Recent observation trend",distribution:"Asset distribution",noChart:"More observations are needed to draw a chart.",completed:"Completed",pending:"Pending",active:"Active",failed:"Failed",resolved:"Resolved",acknowledged:"Acknowledged",marketGroup:"Market data",opsGroup:"Operations",adminGroup:"Administration",account:"Account",live:"Live",fileReady:"File ready to import.",preview:"File preview",rows:"rows",importing:"Importing…",requestFailed:"Request failed.",updated:"Updated."}
@@ -125,25 +125,98 @@ async function createWorkspace(){
  const name=$("#workspace-name").value.trim(),slug=$("#workspace-slug").value.trim().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");if(!name||!/^[a-z0-9][a-z0-9-]{1,62}$/.test(slug)){toast(t().invalidCsv,"error");return;}
  try{await api("/workspaces","POST",{name,slug});toast(t().workspaceCreated,"success");await loadWorkspaces();}catch(e){toast(e.message,"error");}
 }
-function showAuth(recovery=false){
- S.recovery=recovery;$("#auth-view").classList.remove("hidden");$("#app-view").classList.add("hidden");$("#auth-title").textContent=recovery?t().resetTitle:t().loginTitle;$("#auth-hint").textContent=t().loginHint;$("#auth-email-label").textContent=t().email;$("#auth-password-label").textContent=recovery?t().newPassword:t().password;$("#auth-password").autocomplete=recovery?"new-password":"current-password";$("#auth-login").textContent=recovery?t().savePassword:t().login;$("#auth-signup").classList.toggle("hidden",recovery);$("#auth-reset").classList.toggle("hidden",recovery);$("#auth-email").disabled=recovery;$("#auth-foot").textContent=t().authRequired;
+function authRedirectUrl(){return new URL("./",location.href).href;}
+function authFeedback(message,type="info"){
+ const el=$("#auth-feedback");if(!el)return;el.textContent=message||"";el.dataset.type=type;el.classList.toggle("hidden",!message);
 }
+function authErrorMessage(error){
+ const code=String(error?.code||error?.name||"");
+ const message=String(error?.message||"");
+ const map={
+  "invalid_credentials":S.lang==="fa"?"ایمیل یا رمز عبور صحیح نیست.":"Email or password is incorrect.",
+  "email_not_confirmed":S.lang==="fa"?"ابتدا ایمیل خود را از طریق لینک تأیید کنید.":"Confirm your email address before signing in.",
+  "user_already_exists":S.lang==="fa"?"این ایمیل قبلاً ثبت شده است.":"This email is already registered.",
+  "weak_password":S.lang==="fa"?"رمز عبور ضعیف است؛ حداقل ۸ نویسه انتخاب کنید.":"Password is too weak. Use at least 8 characters.",
+  "over_email_send_rate_limit":S.lang==="fa"?"تعداد درخواست ایمیل زیاد است؛ کمی بعد دوباره تلاش کنید.":"Too many email requests. Please try again later.",
+  "over_request_rate_limit":S.lang==="fa"?"درخواست‌های زیادی ارسال شده؛ کمی بعد دوباره تلاش کنید.":"Too many requests. Please try again later.",
+  "otp_expired":S.lang==="fa"?"لینک تأیید یا بازیابی منقضی شده است؛ درخواست لینک تازه بدهید.":"This confirmation or recovery link has expired. Request a new one.",
+  "same_password":S.lang==="fa"?"رمز جدید باید با رمز قبلی متفاوت باشد.":"Choose a password different from your current password."
+ };
+ if(map[code])return map[code];
+ if(/fetch|network|failed to fetch/i.test(message))return S.lang==="fa"?"ارتباط با سرویس احراز هویت برقرار نشد؛ اتصال اینترنت را بررسی کنید.":"Could not reach the authentication service. Check your connection.";
+ return message||t().authError;
+}
+function showAuth(recovery=false,mode=S.authMode||"login"){
+ S.recovery=recovery;S.authMode=recovery?"recovery":mode;
+ $("#auth-view").classList.remove("hidden");$("#app-view").classList.add("hidden");
+ $("#auth-title").textContent=recovery?t().resetTitle:(mode==="signup"?(S.lang==="fa"?"ایجاد حساب NEXUS OS":"Create your NEXUS OS account"):t().loginTitle);
+ $("#auth-hint").textContent=recovery?(S.lang==="fa"?"رمز عبور جدید را وارد کنید.":"Enter your new password."):(mode==="signup"?(S.lang==="fa"?"برای ساخت حساب، ایمیل معتبر و رمز عبور انتخاب کنید.":"Create an account with a valid email and password."):t().loginHint);
+ $("#auth-email-label").textContent=t().email;$("#auth-password-label").textContent=recovery?t().newPassword:t().password;
+ $("#auth-password").autocomplete=recovery||mode==="signup"?"new-password":"current-password";
+ $("#auth-login").textContent=recovery?t().savePassword:(mode==="signup"?t().signup:t().login);
+ $("#auth-signup").textContent=mode==="signup"?(S.lang==="fa"?"بازگشت به ورود":"Back to sign in"):t().signup;
+ $("#auth-signup").classList.toggle("hidden",recovery);
+ $("#auth-reset").classList.toggle("hidden",recovery||mode==="signup");
+ $("#auth-email").disabled=recovery;
+ $("#auth-confirm-label").classList.toggle("hidden",mode!=="signup");
+ $("#auth-confirm-password").classList.toggle("hidden",mode!=="signup");
+ $("#auth-resend").classList.toggle("hidden",!S.pendingEmail||recovery);
+ $("#auth-foot").textContent=t().authRequired;
+ authFeedback("");
+}
+function validEmail(email){return /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email);}
 async function authLogin(){
- const email=$("#auth-email").value.trim(),password=$("#auth-password").value;if(!password||(!email&&!S.recovery)){toast(t().authError,"error");return;}busy(true);
- try{if(S.recovery){const {error}=await sb.auth.updateUser({password});if(error)throw error;S.recovery=false;toast(t().passwordUpdated,"success");const {data:{session}}=await sb.auth.getSession();if(session)await enter(session);else showAuth();return;}
- const {data,error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;await enter(data.session);}catch(e){toast(e.message,"error");}finally{busy(false);}
+ const email=$("#auth-email").value.trim(),password=$("#auth-password").value;
+ if(S.recovery){
+  if(password.length<8){authFeedback(S.lang==="fa"?"رمز عبور باید حداقل ۸ نویسه باشد.":"Password must contain at least 8 characters.","error");return;}
+  if(password!==$("#auth-confirm-password").value){authFeedback(S.lang==="fa"?"تکرار رمز عبور یکسان نیست.":"Passwords do not match.","error");return;}
+ }else if(!validEmail(email)||!password){authFeedback(S.lang==="fa"?"ایمیل و رمز عبور معتبر وارد کنید.":"Enter a valid email and password.","error");return;}
+ busy(true);$("#auth-login").disabled=true;
+ try{
+  if(S.recovery){
+   const {error}=await sb.auth.updateUser({password});if(error)throw error;
+   await sb.auth.signOut();S.session=null;S.recovery=false;S.pendingEmail="";
+   $("#auth-password").value="";$("#auth-confirm-password").value="";
+   showAuth(false,"login");authFeedback(S.lang==="fa"?"رمز عبور با موفقیت تغییر کرد. اکنون وارد شوید.":"Password updated. You can now sign in.","success");return;
+  }
+  const {data,error}=await sb.auth.signInWithPassword({email,password});if(error)throw error;
+  if(!data.session)throw new Error("No active session returned.");
+  S.pendingEmail="";authFeedback("");await enter(data.session);
+ }catch(e){authFeedback(authErrorMessage(e),"error");}finally{busy(false);$("#auth-login").disabled=false;}
 }
 async function authSignup(){
- const email=$("#auth-email").value.trim(),password=$("#auth-password").value;if(!email||password.length<8){toast(t().authError,"error");return;}busy(true);
- try{const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});if(error)throw error;if(data.session)await enter(data.session);else toast(t().signupSent,"success");}catch(e){toast(e.message,"error");}finally{busy(false);}
+ const email=$("#auth-email").value.trim(),password=$("#auth-password").value,confirm=$("#auth-confirm-password").value;
+ if(!validEmail(email)){authFeedback(S.lang==="fa"?"یک نشانی ایمیل معتبر وارد کنید.":"Enter a valid email address.","error");return;}
+ if(password.length<8){authFeedback(S.lang==="fa"?"رمز عبور باید حداقل ۸ نویسه باشد.":"Password must contain at least 8 characters.","error");return;}
+ if(password!==confirm){authFeedback(S.lang==="fa"?"تکرار رمز عبور یکسان نیست.":"Passwords do not match.","error");return;}
+ busy(true);$("#auth-login").disabled=true;
+ try{
+  const {data,error}=await sb.auth.signUp({email,password,options:{emailRedirectTo:authRedirectUrl()}});
+  if(error)throw error;
+  if(data.session){S.pendingEmail="";authFeedback(S.lang==="fa"?"حساب ایجاد شد.":"Account created.","success");await enter(data.session);}
+  else{
+   S.pendingEmail=email;S.authMode="login";$("#auth-password").value="";$("#auth-confirm-password").value="";
+   showAuth(false,"login");$("#auth-email").value=email;
+   $("#auth-resend").classList.remove("hidden");
+   authFeedback(S.lang==="fa"?"درخواست ثبت‌نام دریافت شد. برای فعال‌سازی حساب، لینک ارسال‌شده به ایمیل را باز کنید؛ سپس با رمز عبور وارد شوید.":"Sign-up request received. Open the confirmation link sent to your email, then sign in.", "success");
+  }
+ }catch(e){authFeedback(authErrorMessage(e),"error");}finally{busy(false);$("#auth-login").disabled=false;}
+}
+async function authResend(){
+ const email=S.pendingEmail||$("#auth-email").value.trim();if(!validEmail(email)){authFeedback(t().email,"error");return;}
+ busy(true);$("#auth-resend").disabled=true;
+ try{const {error}=await sb.auth.resend({type:"signup",email,options:{emailRedirectTo:authRedirectUrl()}});if(error)throw error;authFeedback(S.lang==="fa"?"اگر حساب قابل تأییدی وجود داشته باشد، لینک تازه ارسال می‌شود.":"If a confirmation can be sent, a new link is on its way.","success");}
+ catch(e){authFeedback(authErrorMessage(e),"error");}finally{busy(false);$("#auth-resend").disabled=false;}
 }
 async function authReset(){
- const email=$("#auth-email").value.trim();if(!email){toast(t().email,"error");return;}busy(true);
- try{const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:location.origin+location.pathname});if(error)throw error;toast(t().signupSent,"success");}catch(e){toast(e.message,"error");}finally{busy(false);}
+ const email=$("#auth-email").value.trim();if(!validEmail(email)){authFeedback(S.lang==="fa"?"ابتدا ایمیل معتبر خود را وارد کنید.":"Enter a valid email address first.","error");return;}
+ busy(true);$("#auth-reset").disabled=true;
+ try{const {error}=await sb.auth.resetPasswordForEmail(email,{redirectTo:authRedirectUrl()});if(error)throw error;authFeedback(S.lang==="fa"?"اگر حسابی با این ایمیل وجود داشته باشد، لینک بازیابی ارسال می‌شود.":"If an account exists for this address, a password reset link has been sent.","success");}
+ catch(e){authFeedback(authErrorMessage(e),"error");}finally{busy(false);$("#auth-reset").disabled=false;}
 }
 async function enter(session){S.session=session;$("#auth-view").classList.add("hidden");$("#app-view").classList.remove("hidden");shell();try{await loadWorkspaces();}catch(e){toast(e.message,"error");render();}}
 function wire(){
- $("#auth-login").onclick=authLogin;$("#auth-signup").onclick=authSignup;$("#auth-reset").onclick=authReset;$("#auth-password").onkeydown=e=>{if(e.key==="Enter")authLogin();};$("#auth-email").onkeydown=e=>{if(e.key==="Enter")$("#auth-password").focus();};
+ $("#auth-login").onclick=()=>S.authMode==="signup"?authSignup():authLogin();$("#auth-signup").onclick=()=>{S.pendingEmail="";$("#auth-resend").classList.add("hidden");showAuth(false,S.authMode==="signup"?"login":"signup");};$("#auth-reset").onclick=authReset;$("#auth-resend").onclick=authResend;$("#auth-password").onkeydown=e=>{if(e.key==="Enter")S.authMode==="signup"?authSignup():authLogin();};$("#auth-confirm-password").onkeydown=e=>{if(e.key==="Enter")authSignup();};$("#auth-email").onkeydown=e=>{if(e.key==="Enter")$("#auth-password").focus();};
  $("#logout-btn").onclick=async()=>{await sb.auth.signOut();S.session=null;S.workspace=null;S.workspaces=[];S.data={};showAuth();};
  $("#workspace-select").onchange=async e=>{S.workspace=S.workspaces.find(w=>w.id===e.target.value)||null;shell();await loadWorkspace();};
  $("#refresh-btn").onclick=()=>loadWorkspace();$("#lang-btn").onclick=()=>{S.lang=S.lang==="fa"?"en":"fa";shell();if(S.session)render();else showAuth(S.recovery);};
@@ -153,5 +226,5 @@ function wire(){
  document.addEventListener("keydown",e=>{if(e.key==="Escape"){$("#sidebar").classList.remove("open");$("#detail-modal").classList.add("hidden");}});
 }
 wire();
-sb.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){showAuth(true);return;}if(session&&!S.session)enter(session);if(!session&&S.session){S.session=null;showAuth();}});
+sb.auth.onAuthStateChange((event,session)=>{if(event==="PASSWORD_RECOVERY"){queueMicrotask(()=>showAuth(true));return;}if(session&&!S.session){queueMicrotask(()=>enter(session));}if(!session&&S.session){S.session=null;S.workspace=null;S.workspaces=[];S.data={};queueMicrotask(()=>showAuth(false,"login"));}});
 const {data:{session}}=await sb.auth.getSession();if(session)await enter(session);else showAuth();
