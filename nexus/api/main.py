@@ -392,7 +392,10 @@ async def list_strategy_backtests(
         "strategy_backtest_runs",
         params={
             "workspace_id": f"eq.{workspace_id}",
-            "select": "id,strategy_key,symbol,entry_timeframe,structure_timeframe,data_source,quote_basis,data_from,data_to,metrics,status,created_at",
+            "select": (
+                "id,strategy_key,symbol,entry_timeframe,structure_timeframe,"
+                "data_source,quote_basis,data_from,data_to,metrics,status,created_at"
+            ),
             "order": "created_at.desc",
             "limit": "50",
         },
@@ -430,7 +433,11 @@ async def list_strategy_backtest_trades(
         params={
             "workspace_id": f"eq.{workspace_id}",
             "backtest_run_id": f"eq.{run_id}",
-            "select": "setup_id,side,leg,signal_time,entry_time,exit_time,entry_price,stop_price,target_price,exit_price,result_r,result_price,exit_reason,sweep_level,pinbar_time,confirmation_time",
+            "select": (
+                "setup_id,side,leg,signal_time,entry_time,exit_time,entry_price,stop_price,"
+                "target_price,exit_price,result_r,result_price,exit_reason,sweep_level,"
+                "pinbar_time,confirmation_time"
+            ),
             "order": "entry_time.asc",
             "limit": "10000",
         },
