@@ -204,7 +204,7 @@ async function authSignup(){
  }catch(e){authFeedback(authErrorMessage(e),"error");}finally{busy(false);$("#auth-login").disabled=false;}
 }
 async function authResend(){
- const email=S.pendingEmail||$("#auth-email").value.trim();if(!validEmail(email)){authFeedback(t().email,"error");return;}
+ const email=$("#auth-email").value.trim()||S.pendingEmail;if(!validEmail(email)){authFeedback(t().email,"error");return;}
  busy(true);$("#auth-resend").disabled=true;
  try{const {error}=await sb.auth.resend({type:"signup",email,options:{emailRedirectTo:authRedirectUrl()}});if(error)throw error;authFeedback(S.lang==="fa"?"اگر حساب قابل تأییدی وجود داشته باشد، لینک تازه ارسال می‌شود.":"If a confirmation can be sent, a new link is on its way.","success");}
  catch(e){authFeedback(authErrorMessage(e),"error");}finally{busy(false);$("#auth-resend").disabled=false;}
@@ -217,7 +217,7 @@ async function authReset(){
 }
 async function enter(session){if(S.session?.access_token===session?.access_token&&!$("#app-view").classList.contains("hidden"))return;S.session=session;$("#auth-view").classList.add("hidden");$("#app-view").classList.remove("hidden");shell();try{await loadWorkspaces();}catch(e){toast(e.message,"error");render();}}
 function wire(){
- $("#auth-login").onclick=()=>S.authMode==="signup"?authSignup():authLogin();$("#auth-signup").onclick=()=>{S.pendingEmail="";$("#auth-resend").classList.add("hidden");showAuth(false,S.authMode==="signup"?"login":"signup");};$("#auth-reset").onclick=authReset;$("#auth-resend").onclick=authResend;$("#auth-password").onkeydown=e=>{if(e.key==="Enter")S.authMode==="signup"?authSignup():authLogin();};$("#auth-confirm-password").onkeydown=e=>{if(e.key==="Enter")authSignup();};$("#auth-email").onkeydown=e=>{if(e.key==="Enter")$("#auth-password").focus();};
+ $("#auth-lang-btn").onclick=()=>{S.lang=S.lang==="fa"?"en":"fa";showAuth(S.recovery,S.authMode==="recovery"?"login":S.authMode);if(S.recovery)showAuth(true);$("#auth-lang-btn").textContent=t().language;};$("#auth-lang-btn").textContent=t().language;$("#auth-login").onclick=()=>S.authMode==="signup"?authSignup():authLogin();$("#auth-signup").onclick=()=>{S.pendingEmail="";$("#auth-resend").classList.add("hidden");showAuth(false,S.authMode==="signup"?"login":"signup");};$("#auth-reset").onclick=authReset;$("#auth-resend").onclick=authResend;$("#auth-password").onkeydown=e=>{if(e.key==="Enter")S.authMode==="signup"?authSignup():authLogin();};$("#auth-confirm-password").onkeydown=e=>{if(e.key==="Enter")authSignup();};$("#auth-email").onkeydown=e=>{if(e.key==="Enter")$("#auth-password").focus();};
  $("#logout-btn").onclick=async()=>{await sb.auth.signOut();S.session=null;S.workspace=null;S.workspaces=[];S.data={};showAuth();};
  $("#workspace-select").onchange=async e=>{S.workspace=S.workspaces.find(w=>w.id===e.target.value)||null;shell();await loadWorkspace();};
  $("#refresh-btn").onclick=()=>loadWorkspace();$("#lang-btn").onclick=()=>{S.lang=S.lang==="fa"?"en":"fa";shell();if(S.session)render();else showAuth(S.recovery);};
