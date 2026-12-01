@@ -63,7 +63,7 @@ async function signIn(page) {
   await page.locator("#auth-password").fill("StrongPassword123");
   await page.locator("#auth-login").click();
   await expect(page.locator("#app-view")).toBeVisible();
-  await expect(page.getByText("Demo Workspace")).toBeVisible();
+  await expect(page.locator("#workspace-pill")).toHaveText("Demo Workspace");
 }
 
 test.beforeEach(async ({ page }) => {
@@ -75,8 +75,9 @@ test("sign-in loads the enterprise dashboard and live workspace data", async ({ 
   page.on("pageerror", error => pageErrors.push(error.message));
   await signIn(page);
   await expect(page.getByText("XAUUSD").first()).toBeVisible();
-  await expect(page.getByText("Market Feed")).toBeVisible();
   await expect(page.locator(".metric-card")).toHaveCount(4);
+  await page.locator('[data-page="sources"]').click();
+  await expect(page.getByText("Market Feed")).toBeVisible();
   expect(pageErrors).toEqual([]);
 });
 
