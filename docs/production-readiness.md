@@ -5,8 +5,8 @@ NEXUS OS is an active foundation/MVP build. It has passed core isolation, ingest
 ## Verified deployment
 
 - Supabase project `zdztrcblgsfkhroupetd` is active on PostgreSQL 17.12.
-- Seven tracked migrations are applied through `strategy_backtest_persistence`; the previous two-table strategy schema drift is now represented in the migration chain.
-- Live database: 22 public tables, all 22 with RLS enabled; strategy backtest tables retain four workspace/role policies each.
+- Eight tracked migrations are applied through `strategy_backtest_persistence`; the previous two-table strategy schema drift is now represented in the migration chain.
+- Live database: 22 public tables, all 22 with RLS enabled; strategy backtest tables retain four workspace/role policies each; migration 0008 adds the creator foreign-key index.
 - No table grants are assigned to `anon`; the atomic ingestion RPC is executable only by `service_role`.
 - Supabase Security Advisor and Health Advisor returned zero lints.
 - `nexus-api` is ACTIVE (version 9) with `verify_jwt=true`.
@@ -14,7 +14,7 @@ NEXUS OS is an active foundation/MVP build. It has passed core isolation, ingest
 - Atomic ingestion tests passed for success, failure rollback, retained failed-run metadata, idempotency, deduplication and invalid inputs.
 - SQL-level multi-tenant isolation and role policy tests passed with synthetic JWT subject claims; every test fixture was rolled back.
 - GitHub Actions run [46481817885](https://github.com/rezamp7027-stack/NEXUS-OS/actions/runs/46481817885) passed Python 3.11, Python 3.13 and Deno Edge Function checks.
-- Deepnote strategy engine and OHLC CSV regression suite: 15 passed. The hosted app machine was stopped at the start of this work; it must be restarted and its live health checked before claiming the UI is serving.
+- Deepnote strategy engine and OHLC CSV regression suite: 15 passed. The hosted app machine restart and live health check are still pending.
 - Deepnote NEXUS smoke blocks passed for contracts/quality, finance calculations, model evaluation and CSV ingestion.
 
 ## Known blockers and risks
