@@ -29,6 +29,7 @@ async function mockBackend(page) {
     const url = new URL(route.request().url());
     const path = url.pathname;
     const method = route.request().method();
+    console.log("[mock api]", method, path);
     const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, apikey, content-type, x-client-info", "access-control-allow-methods": "GET, POST, OPTIONS" };
     if (method === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
     let body = {};
@@ -65,6 +66,8 @@ async function signIn(page) {
   await page.locator("#auth-password").fill("StrongPassword123");
   await page.locator("#auth-login").click();
   await expect(page.locator("#app-view")).toBeVisible();
+  await page.waitForTimeout(300);
+  console.log("[after sign in] toast=", await page.locator("#toast").textContent(), "content=", (await page.locator("#page-content").innerText()).slice(0,250));
   await expect(page.locator("#workspace-pill")).toHaveText("Demo Workspace");
 }
 
