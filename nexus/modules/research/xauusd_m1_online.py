@@ -159,7 +159,7 @@ def _bracket_outcome(
     """Resolve a hypothetical bracket using only the next H complete candles."""
     entry_i = signal_i + 1
     end_i = signal_i + cfg.horizon_bars
-    if end_i >= len(x) or not np.isfinite(atr_value) or atr_value <= 0:
+    if end_i >= len(arrays["open_bid"]) or not np.isfinite(atr_value) or atr_value <= 0:
         return None
     if end_i - entry_i + 1 != cfg.horizon_bars:
         return None
@@ -331,9 +331,9 @@ def run_online_backtest(
         "signal_candidates": int(len(prediction_frame)),
         "no_trade_candles": int(no_trade_count),
         "blocked_by_open_position": int(blocked_by_open_position),
-        "evaluated_candles": int(no_trade_count + len(prediction_frame) + blocked_by_open_position),
+        "evaluated_candles": int(no_trade_count + len(prediction_frame)),
         "no_trade_rate_pct": (
-            round(float(no_trade_count / max(1, no_trade_count + len(prediction_frame) + blocked_by_open_position) * 100), 2)
+            round(float(no_trade_count / max(1, no_trade_count + len(prediction_frame)) * 100), 2)
         ),
         "performance": calculate_metrics(trade_frame),
     }
