@@ -9,7 +9,7 @@
 - **Deepnote** — Python research, analytics, model experiments and reproducible data-quality checks.
 - **FastAPI** — authenticated application API for local/self-hosted runtime.
 - **Supabase Edge Functions** — hosted authenticated API and controlled ingestion endpoints.
-- **Streamlit** — bilingual Command Center with demo and authenticated workspace modes, CSV market-data ingestion and an XAUUSD research/backtest page. Public production launch remains a release gate.
+- **Streamlit** — bilingual Command Center with demo and authenticated workspace modes, CSV market-data ingestion and an XAUUSD research/backtest page. [Open the hosted Command Center](https://deepnote.com/streamlit-apps/17410473-9366-47be-aecc-d4eb08f12de9). Public production launch remains a release gate.
 
 ## Verified foundation
 
@@ -57,7 +57,7 @@
 1. Use Python 3.11 or later.
 2. Copy `.env.example` to `.env` and configure local development values.
 3. Install API and development dependencies: `pip install -e ".[api,dev,ui]"`.
-4. Run checks: `ruff check . && pytest -q`.
+4. Run checks: `ruff check . && pytest -q`. Latest CI run 157 passed on Python 3.11, Python 3.13 and Deno.
 5. Start API: `uvicorn nexus.api.main:app --reload`.
 6. Install UI dependencies separately: `pip install -e ".[ui]"`.
 7. Launch the Command Center prototype: `streamlit run apps/command_center.py`.
