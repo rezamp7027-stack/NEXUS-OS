@@ -87,3 +87,12 @@ Never commit `.env`, Supabase secret/service-role keys, access tokens, private k
 ## XAUUSD strategy research status\n\n- Five M5 strategy families and a past-only adaptive selector have been evaluated on the 2021–2025 sample. No candidate has demonstrated a robust positive edge; the adaptive selector remains negative over the full sample.\n- A small parameter grid was trained on 2021–2023, validated on 2024 and held out on 2025. The in-sample winner failed both later periods.\n- Strategy-lab run/trade tables and an authenticated atomic persistence RPC are available in Supabase; FastAPI and the deployed `nexus-api` Edge Function expose strategy-lab save/history routes.\n- Do not enable live trading. Methodology, results and assumptions: [XAUUSD Strategy Lab](docs/research/xauusd-strategy-lab.md).\n\n## Production status
 
 The connected foundation, authenticated API/ingestion services and XAUUSD research interface are deployed, but NEXUS OS is **not production-certified or publicly launched**. The tested XAUUSD rule set currently has negative expectancy on the limited pilot sample and must not be used for live trading. No real Auth users or workspaces currently exist. Remaining gates include real-user end-to-end tests, production hosting/TLS, provider-approved market-data ingestion, production UI, background jobs, least-privilege analytics access, monitoring, backups and restore drills. Track these in [production readiness](docs/production-readiness.md) and [roadmap](docs/roadmap.md).
+
+
+## Web Command Center
+
+- **Static web client:** `web/index.html`, bilingual Persian/English, responsive dashboard, Supabase Auth, workspace management, market observations, CSV ingestion, alerts, approvals and saved strategy-lab history.
+- **Hosting:** GitHub Pages deployment workflow at `.github/workflows/pages.yml`; expected URL: https://rezamp7027-stack.github.io/NEXUS-OS/.
+- **Runtime:** browser client calls the existing authenticated `nexus-api` and `nexus-ingest` Edge Functions. Only the Supabase publishable key is public; no service-role credentials are shipped to the browser.
+- **Auth setup:** configure the GitHub Pages URL in Supabase Authentication → URL Configuration as documented in `web/README.md`.
+- **Research:** Python strategy computation remains in Deepnote; the website displays saved runs and links to the research workspace.
