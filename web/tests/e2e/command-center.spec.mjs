@@ -6,7 +6,7 @@ const supabaseMock = [
 "  return {",
 "    auth: {",
 "      getSession: async () => ({ data: { session: currentSession }, error: null }),",
-"      signInWithPassword: async () => { currentSession = { access_token: 'e2e-access-token', user: { email: 'operator@nexus.test' } }; return { data: { session: currentSession }, error: null }; },",
+"      signInWithPassword: async () => { currentSession = { access_token: 'e2e-access-token', user: { id: '00000000-0000-4000-8000-0000000000aa', email: 'operator@nexus.test' } }; return { data: { session: currentSession }, error: null }; },",
 "      signUp: async ({ email }) => email === \"blocked@nexus.test\" ? ({ data: {}, error: { code: \"email_address_not_authorized\", message: \"Email address not authorized\" } }) : ({ data: { session: null, user: { identities: [{ id: 'new-user' }] } }, error: null }),",
 "      resend: async () => ({ error: null }),",
 "      resetPasswordForEmail: async () => ({ error: null }),",
@@ -82,9 +82,47 @@ test("sign-in loads the enterprise dashboard and live workspace data", async ({ 
   await signIn(page);
   await expect(page.getByText("XAUUSD").first()).toBeVisible();
   await expect(page.locator(".metric-card")).toHaveCount(4);
+  await expect(page.locator(".chart-empty [data-go='markets']")).toBeVisible();
   await page.locator('[data-page="sources"]').click();
   await expect(page.getByText("Market Feed")).toBeVisible();
   expect(pageErrors).toEqual([]);
+});
+
+
+test("first sign-in automatically provisions an owner workspace", async ({ page }) => {
+  let createdWorkspace = null;
+  let workspaceExists = false;
+  await page.route("**/functions/v1/nexus-api/workspaces", async route => {
+    const method = route.request().method();
+    if (method === "GET") {
+      const rows = workspaceExists ? [createdWorkspace] : [];
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(rows) });
+    }
+    if (method === "POST") {
+      const payload = route.request().postDataJSON();
+      createdWorkspace = { id: "00000000-0000-4000-8000-000000000099", ...payload, created_at: "2026-12-02T10:00:00Z" };
+      workspaceExists = true;
+      return route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({ id: createdWorkspace.id, status: "created" }) });
+    }
+    return route.fallback();
+  });
+  await page.goto("/");
+  await page.locator("#auth-email").fill("operator@nexus.test");
+  await page.locator("#auth-password").fill("StrongPassword123");
+  await page.locator("#auth-login").click();
+  await expect(page.locator("#app-view")).toBeVisible();
+  await expect(page.locator("#workspace-pill")).toHaveText("فضای کاری من");
+  expect(createdWorkspace).toMatchObject({ name: "فضای کاری من", slug: "nexus-00000000" });
+  await expect(page.locator(".metric-card")).toHaveCount(4);
+});
+
+test("workspace selector exposes creation of additional workspaces", async ({ page }) => {
+  await signIn(page);
+  await page.locator("#workspace-select").selectOption("__create__");
+  await expect(page.locator("#workspace-name")).toBeVisible();
+  await expect(page.locator("#workspace-slug")).toHaveValue("nexus-00000000-2");
+  await page.locator("#cancel-workspace-create").click();
+  await expect(page.locator("#workspace-pill")).toHaveText("Demo Workspace");
 });
 
 test("navigation, search and language switch work", async ({ page }) => {
