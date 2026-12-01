@@ -149,3 +149,12 @@ test("password recovery requires matching confirmation before updating", async (
   await expect(page.locator("#auth-title")).toContainText("ورود به NEXUS OS");
   await expect(page.locator("#auth-feedback")).toContainText("رمز عبور با موفقیت تغییر کرد");
 });
+
+test("confirmation resend and password reset requests return inline status", async ({ page }) => {
+  await page.goto("/");
+  await page.locator("#auth-email").fill("operator@nexus.test");
+  await page.locator("#auth-resend").click();
+  await expect(page.locator("#auth-feedback")).toContainText("لینک تازه ارسال می‌شود");
+  await page.locator("#auth-reset").click();
+  await expect(page.locator("#auth-feedback")).toContainText("لینک بازیابی ارسال می‌شود");
+});
