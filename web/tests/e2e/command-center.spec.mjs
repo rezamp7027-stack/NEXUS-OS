@@ -13,7 +13,7 @@ const supabaseMock = [
 "      updateUser: async () => ({ error: null }),",
 "      refreshSession: async () => ({ data: { session: currentSession }, error: null }),",
 "      signOut: async () => { currentSession = null; return { error: null }; },",
-"      onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } })",
+"      onAuthStateChange: (callback) => { globalThis.__nexusAuthCallback = callback; return { data: { subscription: { unsubscribe() {} } } }; }",
 "    },",
 "    from: () => ({ select: async () => ({ data: [], error: null, count: 0 }) })",
 "  };",
@@ -133,4 +133,19 @@ test("registration validates password confirmation and exposes confirmation guid
   await page.locator("#auth-login").click();
   await expect(page.locator("#auth-feedback")).toContainText("لینک ارسال‌شده به ایمیل");
   await expect(page.locator("#auth-resend")).toBeVisible();
+});
+
+test("password recovery requires matching confirmation before updating", async ({ page }) => {
+  await page.goto("/");
+  await page.evaluate(() => globalThis.__nexusAuthCallback("PASSWORD_RECOVERY", null));
+  await expect(page.locator("#auth-title")).toContainText("تنظیم رمز عبور جدید");
+  await expect(page.locator("#auth-confirm-password")).toBeVisible();
+  await page.locator("#auth-password").fill("NewStrongPassword123");
+  await page.locator("#auth-confirm-password").fill("NotTheSame123");
+  await page.locator("#auth-login").click();
+  await expect(page.locator("#auth-feedback")).toContainText("تکرار رمز عبور یکسان نیست");
+  await page.locator("#auth-confirm-password").fill("NewStrongPassword123");
+  await page.locator("#auth-login").click();
+  await expect(page.locator("#auth-title")).toContainText("ورود به NEXUS OS");
+  await expect(page.locator("#auth-feedback")).toContainText("رمز عبور با موفقیت تغییر کرد");
 });
