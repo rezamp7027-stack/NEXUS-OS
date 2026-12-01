@@ -5,6 +5,7 @@ Input is BID OHLC; ASK is modeled as BID + configured full spread because the
 public archive does not provide independently verified broker ASK candles.
 All timestamps must be timezone-aware UTC.
 """
+
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
@@ -63,22 +64,30 @@ def _features(bid: pd.DataFrame, atr_period: int) -> pd.DataFrame:
     tr = pd.concat([h - lo, (h - prev).abs(), (lo - prev).abs()], axis=1).max(axis=1)
     f["atr"] = tr.ewm(alpha=1 / atr_period, adjust=False, min_periods=atr_period).mean()
     delta = c.diff()
-    gain = delta.clip(lower=0).ewm(alpha=1/14, adjust=False, min_periods=14).mean()
-    loss = (-delta.clip(upper=0)).ewm(alpha=1/14, adjust=False, min_periods=14).mean()
+    gain = delta.clip(lower=0).ewm(alpha=1 / 14, adjust=False, min_periods=14).mean()
+    loss = (-delta.clip(upper=0)).ewm(alpha=1 / 14, adjust=False, min_periods=14).mean()
     rs = gain / loss.replace(0, np.nan)
     f["rsi"] = 100 - 100 / (1 + rs)
     up = h.diff()
     down = -lo.diff()
     plus_dm = up.where((up > down) & (up > 0), 0.0)
     minus_dm = down.where((down > up) & (down > 0), 0.0)
-    atr_smooth = tr.ewm(alpha=1/14, adjust=False, min_periods=14).mean()
-    plus_di = 100 * plus_dm.ewm(alpha=1/14, adjust=False, min_periods=14).mean() / atr_smooth
-    minus_di = 100 * minus_dm.ewm(alpha=1/14, adjust=False, min_periods=14).mean() / atr_smooth
+    atr_smooth = tr.ewm(alpha=1 / 14, adjust=False, min_periods=14).mean()
+    plus_di = (
+        100
+        * plus_dm.ewm(alpha=1 / 14, adjust=False, min_periods=14).mean()
+        / atr_smooth
+    )
+    minus_di = (
+        100
+        * minus_dm.ewm(alpha=1 / 14, adjust=False, min_periods=14).mean()
+        / atr_smooth
+    )
     dx = 100 * (plus_di - minus_di).abs() / (plus_di + minus_di).replace(0, np.nan)
-    f["adx"] = dx.ewm(alpha=1/14, adjust=False, min_periods=14).mean()
+    f["adx"] = dx.ewm(alpha=1 / 14, adjust=False, min_periods=14).mean()
     mid = c.rolling(20, min_periods=20).mean()
     std = c.rolling(20, min_periods=20).std(ddof=0)
-    f["bb_mid"], f["bb_upper"], f["bb_lower"] = mid, mid + 2*std, mid - 2*std
+    f["bb_mid"], f["bb_upper"], f["bb_lower"] = mid, mid + 2 * std, mid - 2 * std
     f["donchian_high_48"] = h.rolling(48, min_periods=48).max().shift(1)
     f["donchian_low_48"] = lo.rolling(48, min_periods=48).min().shift(1)
     f["channel_high_12"] = h.rolling(12, min_periods=12).max().shift(1)
@@ -86,15 +95,22 @@ def _features(bid: pd.DataFrame, atr_period: int) -> pd.DataFrame:
     f["donchian_high_20"] = h.rolling(20, min_periods=20).max().shift(1)
     f["donchian_low_20"] = lo.rolling(20, min_periods=20).min().shift(1)
     # Regime is based on the last fully closed H1 candle, never the active H1 bar.
-    h1 = bid.resample("1h", label="left", closed="left").agg(
-        {"open":"first", "high":"max", "low":"min", "close":"last"}
-    ).dropna()
+    h1 = (
+        bid.resample("1h", label="left", closed="left")
+        .agg({"open": "first", "high": "max", "low": "min", "close": "last"})
+        .dropna()
+    )
     h1_close = h1.close.shift(1)
     h1_fast = h1_close.ewm(span=50, adjust=False, min_periods=50).mean()
     h1_slow = h1_close.ewm(span=200, adjust=False, min_periods=200).mean()
-    regime = pd.Series(np.where(h1_fast > h1_slow, "trend_up",
-                       np.where(h1_fast < h1_slow, "trend_down", "range")),
-                       index=h1.index)
+    regime = pd.Series(
+        np.where(
+            h1_fast > h1_slow,
+            "trend_up",
+            np.where(h1_fast < h1_slow, "trend_down", "range"),
+        ),
+        index=h1.index,
+    )
     f["regime"] = regime.reindex(f.index, method="ffill").fillna("range")
     return f
 
@@ -106,35 +122,93 @@ def _signals(f: pd.DataFrame) -> dict[str, pd.Series]:
     down = f.regime.eq("trend_down")
     signals = {}
     signals["trend_pullback"] = pd.Series(
-        np.select([
-            up & (f.ema50 > f.ema200) & (lo <= f.ema20 + .20*f.atr) & (c > f.ema20) & bull & f.rsi.between(50, 68),
-            down & (f.ema50 < f.ema200) & (h >= f.ema20 - .20*f.atr) & (c < f.ema20) & bear & f.rsi.between(32, 50)
-        ], [1, -1], default=0), index=f.index)
+        np.select(
+            [
+                up
+                & (f.ema50 > f.ema200)
+                & (lo <= f.ema20 + 0.20 * f.atr)
+                & (c > f.ema20)
+                & bull
+                & f.rsi.between(50, 68),
+                down
+                & (f.ema50 < f.ema200)
+                & (h >= f.ema20 - 0.20 * f.atr)
+                & (c < f.ema20)
+                & bear
+                & f.rsi.between(32, 50),
+            ],
+            [1, -1],
+            default=0,
+        ),
+        index=f.index,
+    )
     signals["donchian_breakout"] = pd.Series(
-        np.select([
-            up & (c > f.donchian_high_48) & (f.rsi > 53) & (f.adx > 18),
-            down & (c < f.donchian_low_48) & (f.rsi < 47) & (f.adx > 18)
-        ], [1, -1], default=0), index=f.index)
+        np.select(
+            [
+                up & (c > f.donchian_high_48) & (f.rsi > 53) & (f.adx > 18),
+                down & (c < f.donchian_low_48) & (f.rsi < 47) & (f.adx > 18),
+            ],
+            [1, -1],
+            default=0,
+        ),
+        index=f.index,
+    )
     signals["bb_mean_reversion"] = pd.Series(
-        np.select([
-            (lo < f.bb_lower) & (c > f.bb_lower) & (f.rsi < 32) & (f.adx < 25) & bull,
-            (h > f.bb_upper) & (c < f.bb_upper) & (f.rsi > 68) & (f.adx < 25) & bear
-        ], [1, -1], default=0), index=f.index)
+        np.select(
+            [
+                (lo < f.bb_lower)
+                & (c > f.bb_lower)
+                & (f.rsi < 32)
+                & (f.adx < 25)
+                & bull,
+                (h > f.bb_upper)
+                & (c < f.bb_upper)
+                & (f.rsi > 68)
+                & (f.adx < 25)
+                & bear,
+            ],
+            [1, -1],
+            default=0,
+        ),
+        index=f.index,
+    )
     hour = f.index.hour
     signals["intraday_channel"] = pd.Series(
-        np.select([
-            (hour >= 7) & (hour <= 11) & (c > f.channel_high_12) & (f.rsi > 52) & (f.atr > f.atr.rolling(100).median()),
-            (hour >= 7) & (hour <= 11) & (c < f.channel_low_12) & (f.rsi < 48) & (f.atr > f.atr.rolling(100).median())
-        ], [1, -1], default=0), index=f.index)
+        np.select(
+            [
+                (hour >= 7)
+                & (hour <= 11)
+                & (c > f.channel_high_12)
+                & (f.rsi > 52)
+                & (f.atr > f.atr.rolling(100).median()),
+                (hour >= 7)
+                & (hour <= 11)
+                & (c < f.channel_low_12)
+                & (f.rsi < 48)
+                & (f.atr > f.atr.rolling(100).median()),
+            ],
+            [1, -1],
+            default=0,
+        ),
+        index=f.index,
+    )
     signals["momentum_expansion"] = pd.Series(
-        np.select([
-            up & (c > f.donchian_high_20) & (f.adx > 25) & (f.rsi > 58),
-            down & (c < f.donchian_low_20) & (f.adx > 25) & (f.rsi < 42)
-        ], [1, -1], default=0), index=f.index)
+        np.select(
+            [
+                up & (c > f.donchian_high_20) & (f.adx > 25) & (f.rsi > 58),
+                down & (c < f.donchian_low_20) & (f.adx > 25) & (f.rsi < 42),
+            ],
+            [1, -1],
+            default=0,
+        ),
+        index=f.index,
+    )
     return signals
 
 
-def _backtest_one(f: pd.DataFrame, signal: pd.Series, name: str, cfg: LabConfig) -> pd.DataFrame:
+def _backtest_one(
+    f: pd.DataFrame, signal: pd.Series, name: str, cfg: LabConfig
+) -> pd.DataFrame:
     spec = STRATEGIES[name]
     rows = []
     i = 250
@@ -172,7 +246,11 @@ def _backtest_one(f: pd.DataFrame, signal: pd.Series, name: str, cfg: LabConfig)
                 stop_hit = float(bar.low) <= stop
                 target_hit = float(bar.high) >= target
                 if stop_hit:
-                    exit_i, exit_px, reason = j, min(stop, float(bar.open)) - slip, "stop"
+                    exit_i, exit_px, reason = (
+                        j,
+                        min(stop, float(bar.open)) - slip,
+                        "stop",
+                    )
                     break
                 if target_hit:
                     exit_i, exit_px, reason = j, target - slip, "target"
@@ -182,29 +260,53 @@ def _backtest_one(f: pd.DataFrame, signal: pd.Series, name: str, cfg: LabConfig)
                 stop_hit = ask_high >= stop
                 target_hit = ask_low <= target
                 if stop_hit:
-                    exit_i, exit_px, reason = j, max(stop, float(bar.open + spread)) + slip, "stop"
+                    exit_i, exit_px, reason = (
+                        j,
+                        max(stop, float(bar.open + spread)) + slip,
+                        "stop",
+                    )
                     break
                 if target_hit:
                     exit_i, exit_px, reason = j, target + slip, "target"
                     break
         if reason == "time_exit":
             last = f.iloc[exit_i]
-            exit_px = float(last.close - slip if direction > 0 else last.close + spread + slip)
-        result = ((exit_px - entry) / risk) if direction > 0 else ((entry - exit_px) / risk)
-        rows.append({
-            "strategy": name, "side": "long" if direction > 0 else "short",
-            "signal_time": sig_time, "entry_time": entry_time, "exit_time": f.index[exit_i],
-            "entry": entry, "stop": stop, "target": target, "exit": exit_px,
-            "result_r": float(result), "exit_reason": reason, "regime": str(f.regime.iloc[i]),
-        })
+            exit_px = float(
+                last.close - slip if direction > 0 else last.close + spread + slip
+            )
+        result = (
+            ((exit_px - entry) / risk) if direction > 0 else ((entry - exit_px) / risk)
+        )
+        rows.append(
+            {
+                "strategy": name,
+                "side": "long" if direction > 0 else "short",
+                "signal_time": sig_time,
+                "entry_time": entry_time,
+                "exit_time": f.index[exit_i],
+                "entry": entry,
+                "stop": stop,
+                "target": target,
+                "exit": exit_px,
+                "result_r": float(result),
+                "exit_reason": reason,
+                "regime": str(f.regime.iloc[i]),
+            }
+        )
         i = exit_i + 1
     return pd.DataFrame(rows)
 
 
 def calculate_metrics(trades: pd.DataFrame) -> dict:
     if trades.empty:
-        return {"trades": 0, "win_rate_pct": None, "profit_factor": None,
-                "expectancy_r": None, "net_r": 0.0, "max_drawdown_r": 0.0}
+        return {
+            "trades": 0,
+            "win_rate_pct": None,
+            "profit_factor": None,
+            "expectancy_r": None,
+            "net_r": 0.0,
+            "max_drawdown_r": 0.0,
+        }
     x = trades.sort_values("exit_time").copy()
     wins = x.loc[x.result_r > 0, "result_r"]
     losses = x.loc[x.result_r < 0, "result_r"]
@@ -212,8 +314,10 @@ def calculate_metrics(trades: pd.DataFrame) -> dict:
     dd = equity - equity.cummax().clip(lower=0)
     return {
         "trades": len(x),
-        "win_rate_pct": round(float((x.result_r > 0).mean()*100), 2),
-        "profit_factor": round(float(wins.sum()/abs(losses.sum())), 4) if len(losses) else None,
+        "win_rate_pct": round(float((x.result_r > 0).mean() * 100), 2),
+        "profit_factor": round(float(wins.sum() / abs(losses.sum())), 4)
+        if len(losses)
+        else None,
         "expectancy_r": round(float(x.result_r.mean()), 4),
         "net_r": round(float(x.result_r.sum()), 4),
         "max_drawdown_r": round(float(dd.min()), 4),
@@ -234,11 +338,15 @@ def run_strategy_benchmark(bid_ohlc: pd.DataFrame, config: LabConfig | None = No
         if not trades.empty:
             all_trades.append(trades)
         summaries.append({"strategy": name, **calculate_metrics(trades)})
-    combined = pd.concat(all_trades, ignore_index=True) if all_trades else pd.DataFrame()
+    combined = (
+        pd.concat(all_trades, ignore_index=True) if all_trades else pd.DataFrame()
+    )
     return f, combined, pd.DataFrame(summaries)
 
 
-def select_past_only(trades: pd.DataFrame, config: LabConfig | None = None) -> tuple[pd.DataFrame, pd.DataFrame]:
+def select_past_only(
+    trades: pd.DataFrame, config: LabConfig | None = None
+) -> tuple[pd.DataFrame, pd.DataFrame]:
     """Select one strategy per decision time using only already-closed shadow trades."""
     cfg = config or LabConfig()
     if trades.empty:
@@ -255,7 +363,10 @@ def select_past_only(trades: pd.DataFrame, config: LabConfig | None = None) -> t
     active_until = pd.Timestamp.min.tz_localize("UTC")
     for entry_time, group in t.groupby("entry_time", sort=True):
         # Advance once through the completed shadow-trade stream; never inspect future exits.
-        while pointer < len(completed_rows) and completed_rows[pointer].exit_time < entry_time:
+        while (
+            pointer < len(completed_rows)
+            and completed_rows[pointer].exit_time < entry_time
+        ):
             row = completed_rows[pointer]
             key = (row.strategy, row.side, row.regime)
             bucket = history.setdefault(key, [])
@@ -276,11 +387,18 @@ def select_past_only(trades: pd.DataFrame, config: LabConfig | None = None) -> t
                 continue
             vals = np.array([value for _, value in hist], dtype=float)
             positive, negative = vals[vals > 0], vals[vals < 0]
-            pf = float(positive.sum()/abs(negative.sum())) if len(negative) else np.inf
+            pf = (
+                float(positive.sum() / abs(negative.sum())) if len(negative) else np.inf
+            )
             expectancy = float(vals.mean())
-            if expectancy < cfg.selector_min_expectancy_r or pf < cfg.selector_min_profit_factor:
+            if (
+                expectancy < cfg.selector_min_expectancy_r
+                or pf < cfg.selector_min_profit_factor
+            ):
                 continue
-            score = expectancy * len(vals)/(len(vals)+20) - 0.15*float(vals.std(ddof=1))
+            score = expectancy * len(vals) / (len(vals) + 20) - 0.15 * float(
+                vals.std(ddof=1)
+            )
             ranked.append((score, row))
         if not ranked:
             continue
@@ -289,12 +407,18 @@ def select_past_only(trades: pd.DataFrame, config: LabConfig | None = None) -> t
         record = winner._asdict()
         record["selector_score"] = float(score)
         chosen.append(record)
-        audit.append({
-            "entry_time": entry_time, "strategy": winner.strategy,
-            "side": winner.side, "regime": winner.regime,
-            "training_trades": len(history[(winner.strategy, winner.side, winner.regime)]),
-            "selector_score": float(score),
-        })
+        audit.append(
+            {
+                "entry_time": entry_time,
+                "strategy": winner.strategy,
+                "side": winner.side,
+                "regime": winner.regime,
+                "training_trades": len(
+                    history[(winner.strategy, winner.side, winner.regime)]
+                ),
+                "selector_score": float(score),
+            }
+        )
         active_until = winner.exit_time
     return pd.DataFrame(chosen), pd.DataFrame(audit)
 
@@ -306,18 +430,31 @@ def report_results(bid_ohlc: pd.DataFrame, config: LabConfig | None = None):
     yearly = []
     for year in range(2021, 2026):
         lo = pd.Timestamp(f"{year}-01-01", tz="UTC")
-        hi = pd.Timestamp(f"{year+1}-01-01", tz="UTC")
-        subset = selected.loc[(selected.entry_time >= lo) & (selected.entry_time < hi)] if not selected.empty else selected
+        hi = pd.Timestamp(f"{year + 1}-01-01", tz="UTC")
+        subset = (
+            selected.loc[(selected.entry_time >= lo) & (selected.entry_time < hi)]
+            if not selected.empty
+            else selected
+        )
         yearly.append({"year": year, **calculate_metrics(subset)})
-    return {
-        "config": asdict(cfg),
-        "data": {"bars": len(features), "from_utc": str(features.index.min()), "to_utc": str(features.index.max())},
-        "benchmark": benchmark.to_dict("records"),
-        "selector": calculate_metrics(selected),
-        "selector_yearly": yearly,
-        "selector_decisions": len(audit),
-        "candidate_trades": len(candidates),
-    }, candidates, selected, audit
+    return (
+        {
+            "config": asdict(cfg),
+            "data": {
+                "bars": len(features),
+                "from_utc": str(features.index.min()),
+                "to_utc": str(features.index.max()),
+            },
+            "benchmark": benchmark.to_dict("records"),
+            "selector": calculate_metrics(selected),
+            "selector_yearly": yearly,
+            "selector_decisions": len(audit),
+            "candidate_trades": len(candidates),
+        },
+        candidates,
+        selected,
+        audit,
+    )
 
 
 def run_parameter_sweep(
@@ -339,7 +476,9 @@ def run_parameter_sweep(
         "momentum_expansion": [(1.0, 2.5), (1.0, 3.5), (1.8, 2.5), (1.8, 3.5)],
     }
     train_frame = features.loc[features.index < train_cut]
-    validation_frame = features.loc[(features.index >= train_cut) & (features.index < validation_cut)]
+    validation_frame = features.loc[
+        (features.index >= train_cut) & (features.index < validation_cut)
+    ]
     test_frame = features.loc[features.index >= validation_cut]
     rows = []
     for strategy_name, variants in grid.items():
@@ -349,18 +488,35 @@ def run_parameter_sweep(
             candidate_name = f"{strategy_name}_s{stop_atr:g}_r{rr:g}"
             STRATEGIES[candidate_name] = {"stop_atr": stop_atr, "rr": rr}
             train_trades = _backtest_one(train_frame, train_signal, candidate_name, cfg)
-            validation_trades = _backtest_one(validation_frame, signal.reindex(validation_frame.index), candidate_name, cfg)
-            test_trades = _backtest_one(test_frame, signal.reindex(test_frame.index), candidate_name, cfg)
-            rows.append({
-                "strategy": strategy_name, "candidate": candidate_name,
-                "stop_atr": stop_atr, "reward_risk": rr,
-                "train_2021_2023": calculate_metrics(train_trades),
-                "validation_2024": calculate_metrics(validation_trades),
-                "final_test_2025": calculate_metrics(test_trades),
-            })
+            validation_trades = _backtest_one(
+                validation_frame,
+                signal.reindex(validation_frame.index),
+                candidate_name,
+                cfg,
+            )
+            test_trades = _backtest_one(
+                test_frame, signal.reindex(test_frame.index), candidate_name, cfg
+            )
+            rows.append(
+                {
+                    "strategy": strategy_name,
+                    "candidate": candidate_name,
+                    "stop_atr": stop_atr,
+                    "reward_risk": rr,
+                    "train_2021_2023": calculate_metrics(train_trades),
+                    "validation_2024": calculate_metrics(validation_trades),
+                    "final_test_2025": calculate_metrics(test_trades),
+                }
+            )
     summary = pd.DataFrame(rows)
-    summary["train_expectancy"] = summary["train_2021_2023"].map(lambda x: x["expectancy_r"] if x["expectancy_r"] is not None else -999)
-    summary["train_profit_factor"] = summary["train_2021_2023"].map(lambda x: x["profit_factor"] if x["profit_factor"] is not None else 0)
+    summary["train_expectancy"] = summary["train_2021_2023"].map(
+        lambda x: x["expectancy_r"] if x["expectancy_r"] is not None else -999
+    )
+    summary["train_profit_factor"] = summary["train_2021_2023"].map(
+        lambda x: x["profit_factor"] if x["profit_factor"] is not None else 0
+    )
     summary["train_trades"] = summary["train_2021_2023"].map(lambda x: x["trades"])
-    summary = summary.sort_values(["train_expectancy", "train_profit_factor"], ascending=False)
+    summary = summary.sort_values(
+        ["train_expectancy", "train_profit_factor"], ascending=False
+    )
     return summary.drop(columns=["train_expectancy", "train_profit_factor"]), features
