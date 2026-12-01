@@ -67,6 +67,7 @@ export function parseCsvText(input, { maxRows = 1000 } = {}) {
 }
 
 export function csvCell(value) {
-  const text=String(value??"");
-  return /[",\r\n]/.test(text) ? '"'+text.replace(/"/g,'""')+'"' : text;
+  const raw=String(value??"");
+  const text=/^[=+@\-\\t\\r]/.test(raw) ? "'"+raw : raw;
+  return /[",\\r\\n]/.test(text) ? '"'+text.replace(/"/g,'""')+'"' : text;
 }
