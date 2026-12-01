@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+
 from nexus.modules.research.xauusd_strategy_lab import (
     LabConfig, calculate_metrics, run_strategy_benchmark, select_past_only
 )
