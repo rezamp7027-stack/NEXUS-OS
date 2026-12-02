@@ -32,6 +32,7 @@ test("authenticated dashboard uses workspace-scoped API data and displays real h
   const calls = [];
   await page.addInitScript(() => {
     const now = Math.floor(Date.now() / 1000);
+    localStorage.setItem("nexus-lang", "en");
     localStorage.setItem("sb-zdztrcblgsfkhroupetd-auth-token", JSON.stringify({
       access_token: "e2e-access-token",
       token_type: "bearer",
