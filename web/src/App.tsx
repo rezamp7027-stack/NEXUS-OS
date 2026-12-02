@@ -11,9 +11,10 @@ import { DEEPNOTE_URL, INGEST_URL, MARKET_URL, nexusFetch, supabase, type Worksp
 import { messages, type Language } from "./lib/i18n";
 import { mountMarketTerminal, unmountMarketTerminal } from "../market.js";
 import { parseCsvText } from "../core.js";
+import "../market.css";
 
 type Row = Record<string, unknown>;
-type AuthMode = "login" | "signup" | "recovery";
+type AuthMode = "login" | "signup" | "recovery" | "new-password";
 type Dictionary = { [K in keyof typeof messages.fa]: string };
 const navGroups = [
   { title: "command", items: [{ key: "overview", label: "overview", icon: LayoutDashboard }] },
@@ -24,20 +25,21 @@ const navGroups = [
   { title: "system", items: [{ key: "settings", label: "settings", icon: Settings2 }] }
 ] as const;
 
-function AuthScreen({ lang, onLanguage, onSession }: { lang: Language; onLanguage: () => void; onSession: (s: Session) => void }) {
+function AuthScreen({ lang, onLanguage, onSession, recovery, onRecoveryComplete }: { lang: Language; onLanguage: () => void; onSession: (s: Session) => void; recovery: boolean; onRecoveryComplete: () => void }) {
   const t = messages[lang];
-  const [mode, setMode] = useState<AuthMode>("login");
+  const [mode, setMode] = useState<AuthMode>(recovery ? "new-password" : "login");
+  useEffect(() => { if (recovery) setMode("new-password"); }, [recovery]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [error, setError] = useState(false);
-  const redirect = () => window.location.href.split("#")[0] + "#/";
+  const redirect = () => window.location.href.split(/[?#]/)[0];
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setBusy(true); setFeedback(""); setError(false);
     try {
-      if (mode === "recovery") {
+      if (mode === "new-password") {\n        if (password.length < 8 || password !== confirm) throw new Error(lang === "fa" ? "رمز باید حداقل ۸ نویسه باشد و با تکرار آن یکسان باشد." : "Use at least 8 characters and make sure passwords match.");\n        const { error: err } = await supabase.auth.updateUser({ password });\n        if (err) throw err;\n        await supabase.auth.signOut({ scope: "local" });\n        setPassword(""); setConfirm(""); setMode("login");\n        setFeedback(lang === "fa" ? "رمز عبور با موفقیت تغییر کرد. اکنون وارد شوید." : "Password updated. You can now sign in.");\n        onRecoveryComplete();\n      } else if (mode === "recovery") {
         const { error: err } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: redirect() });
         if (err) throw err;
         setFeedback(lang === "fa" ? "در صورت وجود حساب، لینک بازیابی ارسال شد." : "If the account exists, a recovery link has been sent.");
@@ -67,7 +69,7 @@ function AuthScreen({ lang, onLanguage, onSession }: { lang: Language; onLanguag
         <form onSubmit={submit}><label>{t.email}<input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} /></label>
           {mode !== "recovery" && <label>{t.password}<input type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} required value={password} onChange={e=>setPassword(e.target.value)} /></label>}
           {mode === "signup" && <label>{t.confirm}<input type="password" autoComplete="new-password" required value={confirm} onChange={e=>setConfirm(e.target.value)} /></label>}
-          <button className="button primary wide" disabled={busy}>{busy ? t.loading : mode === "recovery" ? t.reset : mode === "signup" ? t.signup : t.login}</button>
+          <button className="button primary wide" disabled={busy}>{busy ? t.loading : mode === "recovery" ? t.reset : mode === "new-password" ? t.savePassword : mode === "signup" ? t.signup : t.login}</button>
         </form>
         {feedback && <div className={error ? "feedback error" : "feedback success"}>{feedback}</div>}
         <div className="auth-links">{mode !== "login" && <button onClick={()=>{setMode("login");setFeedback("");}}>{t.login}</button>}{mode === "login" && <><button onClick={()=>setMode("signup")}>{t.signup}</button><button onClick={()=>setMode("recovery")}>{t.forgot}</button></>}</div>
@@ -77,7 +79,7 @@ function AuthScreen({ lang, onLanguage, onSession }: { lang: Language; onLanguag
 }
 
 function App() {
-  const [session, setSession] = useState<Session | null>(null);
+  const [session, setSession] = useState<Session | null>(null);\n  const [recoveryPending, setRecoveryPending] = useState(false);\n  const recoveryRef = useRef(false);
   const [lang, setLang] = useState<Language>(() => (localStorage.getItem("nexus-lang") as Language) || "fa");
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
@@ -127,7 +129,7 @@ function App() {
   const currentKey = location.pathname.split("/").filter(Boolean)[0] || "overview";
   const activeTitle = (messages[lang] as Record<string,string>)[currentKey] || t.overview;
 
-  if (!session) return <AuthScreen lang={lang} onLanguage={switchLanguage} onSession={setSession} />;
+  if (!session) return <AuthScreen lang={lang} onLanguage={switchLanguage} onSession={setSession} recovery={recoveryPending} onRecoveryComplete={()=>{recoveryRef.current=false;setRecoveryPending(false);}} />;
   return <div className="app-shell" dir={direction}>
     <aside className={mobileOpen ? "sidebar open" : "sidebar"}>
       <div className="sidebar-brand"><div className="brand-mark">N</div><div><b>NEXUS <span>OS</span></b><small>INTELLIGENCE TERMINAL</small></div><button className="icon-button mobile-close" onClick={()=>setMobileOpen(false)}><X size={18}/></button></div>
