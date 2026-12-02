@@ -7,7 +7,7 @@ import {
   LogOut, Menu, Plus, RefreshCw, Search, Settings2, ShieldCheck, Wallet, X
 } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
-import { DEEPNOTE_NOTEBOOK_URL, DEEPNOTE_URL, INGEST_URL, MARKET_URL, nexusFetch, supabase, type Workspace, type WorkspaceOverview } from "./lib/backend";
+import { DEEPNOTE_NOTEBOOK_URL, DEEPNOTE_URL, INGEST_URL, nexusFetch, supabase, type Workspace, type WorkspaceOverview } from "./lib/backend";
 import { messages, type Language } from "./lib/i18n";
 import { parseCsvText } from "../core.js";
 const DashboardMarket = lazy(() => import("./features/dashboard/DashboardMarket"));
