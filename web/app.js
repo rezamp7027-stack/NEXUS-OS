@@ -2,7 +2,7 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 import { parseCsvText, escapeHtml as esc, csvCell } from "./core.js";
 import { mountMarketTerminal, unmountMarketTerminal } from "./market.js";
 
-const C={url:"https://zdztrcblgsfkhroupetd.supabase.co",key:"sb_publishable_Wd0xMLkPkwgrCw_MYcrfmw_g_0hmt2j",api:"https://zdztrcblgsfkhroupetd.supabase.co/functions/v1/nexus-api",ingest:"https://zdztrcblgsfkhroupetd.supabase.co/functions/v1/nexus-ingest",research:"https://deepnote.com/project/20741ccb-845a-4f42-b2a9-89f9c1a99a71",repo:"https://github.com/rezamp7027-stack/NEXUS-OS"};
+const C={url:"https://zdztrcblgsfkhroupetd.supabase.co",key:"sb_publishable_Wd0xMLkPkwgrCw_MYcrfmw_g_0hmt2j",api:"https://zdztrcblgsfkhroupetd.supabase.co/functions/v1/nexus-api",ingest:"https://zdztrcblgsfkhroupetd.supabase.co/functions/v1/nexus-ingest",market:"https://zdztrcblgsfkhroupetd.supabase.co/functions/v1/nexus-market",research:"https://deepnote.com/project/20741ccb-845a-4f42-b2a9-89f9c1a99a71",repo:"https://github.com/rezamp7027-stack/NEXUS-OS"};
 const sb=createClient(C.url,C.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
 const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
 const S={lang:"fa",page:"overview",session:null,workspaces:[],workspace:null,role:"viewer",data:{},errors:[],search:"",last:null,recovery:false,authMode:"login",pendingEmail:"",busy:false,timer:null};
@@ -20,7 +20,7 @@ function labelStatus(v){const x=String(v||"").toLowerCase();return t()[x]||v||"â
 function badge(v){const x=String(v||"").toLowerCase(),cls=/completed|succeeded|active|resolved|approved/.test(x)?"good":/failed|error|critical|rejected/.test(x)?"bad":/pending|warning|processing/.test(x)?"warn":"neutral";return '<span class="badge '+cls+'">'+esc(labelStatus(v))+'</span>';}
 async function api(path,method="GET",body=null,base=C.api,retry=true){
  const {data:{session}}=await sb.auth.getSession();if(!session?.access_token)throw new Error("AUTH_REQUIRED");
- const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),base===C.market?120000:20000);
  try{const headers={apikey:C.key,Authorization:"Bearer "+session.access_token,Accept:"application/json"},options={method,headers,signal:controller.signal};if(body!==null){headers["Content-Type"]="application/json";options.body=JSON.stringify(body);}
  const response=await fetch(base+path,options),payload=await response.json().catch(()=>({}));
  if(response.status===401&&retry){const fresh=await sb.auth.refreshSession();if(fresh.data.session)return api(path,method,body,base,false);}
@@ -114,7 +114,7 @@ function renderMarkets(){
  $("#clear-search")?.addEventListener("click",()=>{S.search="";$("#table-search").value="";updateMarketTable();});
  $("#export-table")?.addEventListener("click",()=>{const current=filtered(S.data.markets||[],x=>[x.market_assets?.symbol,x.market_assets?.asset_class,x.price,x.currency,x.source_key,x.observed_at]);csvDownload("nexus-market-observations.csv",[l.symbol,l.asset,l.price,l.time,l.source],current.map(x=>[x.market_assets?.symbol,x.market_assets?.asset_class,x.price,x.observed_at,x.source_key]));});
  if(can)bindUpload();
- mountMarketTerminal($("#market-terminal"),{lang:S.lang});
+ mountMarketTerminal($("#market-terminal"),{lang:S.lang,onSync:()=>api("", "POST",{workspace_id:S.workspace.id},C.market)});
 }
 function bindUpload(){
  const input=$("#csv-file"),zone=$("#drop-zone"),button=$("#import-csv"),preview=$("#csv-preview");let observations=[];
