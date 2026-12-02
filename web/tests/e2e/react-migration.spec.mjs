@@ -24,3 +24,97 @@ test("React authentication supports registration and RTL mobile layout", async (
   expect(dimensions.width).toBeLessThanOrEqual(dimensions.viewport + 1);
   expect(dimensions.direction).toBe("rtl");
 });
+
+
+test("authenticated dashboard uses workspace-scoped API data and displays real health state", async ({ page }) => {
+  const workspaceId = "11111111-1111-4111-8111-111111111111";
+  const apiBase = "https://zdztrcblgsfkhroupetd.supabase.co/functions/v1/nexus-api";
+  const calls = [];
+  await page.addInitScript(() => {
+    const now = Math.floor(Date.now() / 1000);
+    localStorage.setItem("sb-zdztrcblgsfkhroupetd-auth-token", JSON.stringify({
+      access_token: "e2e-access-token",
+      token_type: "bearer",
+      expires_in: 3600,
+      expires_at: now + 3600,
+      refresh_token: "e2e-refresh-token",
+      user: {
+        id: "22222222-2222-4222-8222-222222222222",
+        aud: "authenticated",
+        role: "authenticated",
+        email: "e2e@nexus.test",
+        app_metadata: { provider: "email", providers: ["email"] },
+        user_metadata: {},
+        created_at: new Date().toISOString()
+      }
+    }));
+  });
+  await page.route(apiBase + "/**", async route => {
+    const request = route.request();
+    const url = new URL(request.url());
+    calls.push({ path: url.pathname, authorization: request.headers().authorization });
+    let body;
+    if (url.pathname.endsWith("/workspaces")) {
+      body = [{ id: workspaceId, name: "E2E Workspace", slug: "e2e-workspace", created_at: "2026-01-01T00:00:00Z" }];
+    } else if (url.pathname.endsWith("/health")) {
+      body = { status: "authenticated", service: "nexus-api" };
+    } else if (url.pathname.endsWith("/overview")) {
+      body = {
+        workspace_id: workspaceId, role: "owner",
+        data_sources: { active: 2 }, ingestion_runs: { succeeded: 4 },
+        alerts_by_status: { open: 1 }, alerts_by_severity: { high: 1 },
+        approvals: { pending: 0 }
+      };
+    } else if (url.pathname.endsWith("/market-candles")) {
+      const symbol = url.searchParams.get("symbol") || "BTCUSDT";
+      body = [
+        { symbol, timeframe: "1h", open_time: "2026-12-01T00:00:00Z", close_time: "2026-12-01T00:59:59Z", open: "90000", high: "91000", low: "89500", close: "90500", volume: "10", source_key: "binance-spot", ingested_at: "2026-12-01T01:00:00Z" },
+        { symbol, timeframe: "1h", open_time: "2026-12-01T01:00:00Z", close_time: "2026-12-01T01:59:59Z", open: "90500", high: "92000", low: "90000", close: "91500", volume: "12", source_key: "binance-spot", ingested_at: "2026-12-01T02:00:00Z" }
+      ];
+    } else {
+      body = { error: "Unexpected test route: " + url.pathname };
+      await route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify(body), headers: { "access-control-allow-origin": "*" } });
+      return;
+    }
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body), headers: { "access-control-allow-origin": "*" } });
+  });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await expect(page.getByText("E2E Workspace")).toBeVisible();
+  await expect(page.getByText(/API healthy|API سالم/)).toBeVisible();
+  await expect(page.getByText(/Persisted market snapshot|نمای بازار ذخیره‌شده/)).toBeVisible();
+  await expect(page.getByText("BTC")).toBeVisible();
+  expect(calls.some(x => x.path.endsWith("/health") && x.authorization === "Bearer e2e-access-token")).toBeTruthy();
+  expect(calls.filter(x => x.path.endsWith("/market-candles")).length).toBe(3);
+  const dimensions = await page.evaluate(() => ({ width: document.documentElement.scrollWidth, viewport: window.innerWidth }));
+  expect(dimensions.width).toBeLessThanOrEqual(dimensions.viewport + 1);
+});
+
+test("viewer cannot open approvals by typing the protected route directly", async ({ page }) => {
+  const workspaceId = "33333333-3333-4333-8333-333333333333";
+  const apiBase = "https://zdztrcblgsfkhroupetd.supabase.co/functions/v1/nexus-api";
+  await page.addInitScript(() => {
+    const now = Math.floor(Date.now() / 1000);
+    localStorage.setItem("sb-zdztrcblgsfkhroupetd-auth-token", JSON.stringify({
+      access_token: "viewer-access-token", token_type: "bearer", expires_in: 3600,
+      expires_at: now + 3600, refresh_token: "viewer-refresh-token",
+      user: { id: "44444444-4444-4444-8444-444444444444", aud: "authenticated", role: "authenticated", email: "viewer@nexus.test", app_metadata: { provider: "email", providers: ["email"] }, user_metadata: {}, created_at: new Date().toISOString() }
+    }));
+  });
+  await page.route(apiBase + "/**", async route => {
+    const url = new URL(route.request().url());
+    const body = url.pathname.endsWith("/workspaces")
+      ? [{ id: workspaceId, name: "Viewer Space", slug: "viewer-space", created_at: "2026-01-01T00:00:00Z" }]
+      : url.pathname.endsWith("/health")
+        ? { status: "authenticated", service: "nexus-api" }
+        : url.pathname.endsWith("/overview")
+          ? { workspace_id: workspaceId, role: "viewer", data_sources: {}, ingestion_runs: {}, alerts_by_status: {}, alerts_by_severity: {}, approvals: {} }
+          : [];
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body), headers: { "access-control-allow-origin": "*" } });
+  });
+  await page.goto("/#/approvals");
+  await expect(page.getByText("Viewer Space")).toBeVisible();
+  await expect(page).toHaveURL(/#\/$/);
+  await expect(page.getByRole("heading", { name: /Market intelligence|هوشمندی بازار/ })).toBeVisible();
+});
