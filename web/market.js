@@ -87,11 +87,11 @@ async function loadTickers() {
   const symbols=SYMBOLS.map(x=>x[0]);
   try {
     const rows=await binanceRequest("/api/v3/ticker/24hr?symbols="+encodeURIComponent(JSON.stringify(symbols)));
-    return new Map(rows.map(x=>[x.symbol,{price:Number(x.lastPrice),change:Number(x.priceChangePercent),quoteVolume:Number(x.quoteVolume)}]));
+    return new Map(rows.map(x=>[x.symbol,{price:Number(x.lastPrice),change:Number(x.priceChangePercent),high:Number(x.highPrice),low:Number(x.lowPrice),quoteVolume:Number(x.quoteVolume)}]));
   } catch {
     const payload=await requestJson("https://api.bybit.com/v5/market/tickers?category=spot");
     const wanted=new Set(symbols);
-    return new Map((payload.result?.list||[]).filter(x=>wanted.has(x.symbol)).map(x=>[x.symbol,{price:Number(x.lastPrice),change:Number(x.price24hPcnt)*100,quoteVolume:Number(x.turnover24h)}]));
+    return new Map((payload.result?.list||[]).filter(x=>wanted.has(x.symbol)).map(x=>[x.symbol,{price:Number(x.lastPrice),change:Number(x.price24hPcnt)*100,high:Number(x.highPrice24h),low:Number(x.lowPrice24h),quoteVolume:Number(x.turnover24h)}]));
   }
 }
 function formatPrice(value) {
@@ -253,3 +253,5 @@ export function mountMarketTerminal(root, options = {}) {
   };
   return activeCleanup;
 }
+
+export function unmountMarketTerminal(){if(activeCleanup)activeCleanup();}
