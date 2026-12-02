@@ -1,9 +1,9 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  Activity, AlertTriangle, ArrowDownToLine, ArrowLeftRight, Bell, CandlestickChart, CheckCircle2,
-  ChevronDown, CircleHelp, Database, FileClock, FileUp, FlaskConical, Gauge, Globe2, LayoutDashboard,
+  Activity, AlertTriangle, ArrowDownToLine, ArrowLeftRight, Bell, CandlestickChart,
+  ChevronDown, Database, FileUp, FlaskConical, Globe2, LayoutDashboard,
   LogOut, Menu, Plus, RefreshCw, Search, Settings2, ShieldCheck, Wallet, X
 } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
@@ -14,6 +14,7 @@ import { parseCsvText } from "../core.js";
 
 type Row = Record<string, unknown>;
 type AuthMode = "login" | "signup" | "recovery";
+type Dictionary = { [K in keyof typeof messages.fa]: string };
 const navGroups = [
   { title: "command", items: [{ key: "overview", label: "overview", icon: LayoutDashboard }] },
   { title: "intelligence", items: [{ key: "markets", label: "markets", icon: CandlestickChart }] },
@@ -116,9 +117,10 @@ function App() {
   const switchLanguage = () => { const next = lang === "fa" ? "en" : "fa"; setLang(next); localStorage.setItem("nexus-lang", next); };
   const logout = async () => { const { error: err } = await supabase.auth.signOut({ scope: "local" }); if (err) setError(err.message); else { setSession(null); setWorkspace(null); setOverview(null); navigate("/"); } };
   const createWorkspace = async (name: string, slug: string) => {
-    const result = await nexusFetch<{id:string}>("/workspaces", { method:"POST", body:JSON.stringify({name,slug}) });
-    await loadWorkspaces();
-    const next = workspaces.find(w=>w.id===result.id);
+    await nexusFetch<{id:string}>("/workspaces", { method:"POST", body:JSON.stringify({name,slug}) });
+    const rows = await nexusFetch<Workspace[]>("/workspaces");
+    setWorkspaces(rows);
+    const next = rows.find(w=>w.slug===slug);
     if (next) setWorkspace(next);
     setCreateOpen(false);
   };
@@ -156,10 +158,10 @@ function App() {
   </div>;
 }
 
-function PageHeader({eyebrow,title,description,action}:{eyebrow:string;title:string;description:string;action?:React.ReactNode}) {
+function PageHeader({eyebrow,title,description,action}:{eyebrow:string;title:string;description:string;action?:ReactNode}) {
   return <div className="page-header"><div><span className="eyebrow">{eyebrow}</span><h1>{title}</h1><p>{description}</p></div>{action}</div>;
 }
-function EmptyWorkspace({t,onCreate}:{t:typeof messages.fa;onCreate:()=>void}) {
+function EmptyWorkspace({t,onCreate}:{t:Dictionary;onCreate:()=>void}) {
   return <section className="empty-workspace"><div className="empty-icon"><Wallet size={25}/></div><h2>{t.noWorkspace}</h2><button className="button primary" onClick={onCreate}><Plus size={16}/>{t.createWorkspace}</button></section>;
 }
 function OverviewPage({t,overview,workspace,loading,onRefresh}:{t:typeof messages.fa;overview:WorkspaceOverview|null;workspace:Workspace;loading:boolean;onRefresh:()=>void}) {
