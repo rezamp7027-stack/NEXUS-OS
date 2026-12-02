@@ -196,7 +196,7 @@ function App() {
     });
     if (pageMatch) navigate(pageMatch.key === "overview" ? "/" : `/${pageMatch.key}`);
     else {
-      const normalized = raw.toUpperCase().replace(/[\\s/_-]/g, "");
+      const normalized = raw.toUpperCase().replace(/[\s/_-]/g, "");
       const symbol = normalized.endsWith("USDT") ? normalized : `${normalized}USDT`;
       if (/^[A-Z0-9]{2,20}USDT$/.test(symbol)) navigate(`/markets?symbol=${encodeURIComponent(symbol)}`);
       else setError(lang === "fa" ? "صفحه یا جفت‌ارز پشتیبانی‌شده‌ای پیدا نشد." : "No matching page or supported USDT pair was found.");
