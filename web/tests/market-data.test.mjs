@@ -58,3 +58,8 @@ test("market chart uses the Pixelva dark-violet visual system",()=>{
  assert.match(source,/color:"#a78bfa"/);
  assert.doesNotMatch(source,/background:\{type:lib\.ColorType\.Solid,color:"#ffffff"\}/);
 });
+
+test("Lightweight Charts is bundled as an application dependency, not fetched from a runtime CDN",()=>{
+ assert.match(source,/import\("lightweight-charts"\)/);
+ assert.doesNotMatch(source,/https:\/\/cdn\.jsdelivr\.net\/npm\/lightweight-charts|https:\/\/esm\.sh\/lightweight-charts/);
+});
