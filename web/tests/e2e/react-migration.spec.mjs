@@ -181,7 +181,9 @@ test("market terminal loads persisted workspace candles when exchange REST provi
   await page.route("**/v5/market/**", route => route.abort());
   await page.goto("/");
   await expect(page.locator(".workspace-select")).toHaveValue(workspaceId);
-  await page.getByRole("link", { name: /Markets/ }).click();
+  await page.locator(".global-search input").fill("ETH");
+  await page.locator(".global-search input").press("Enter");
+  await expect(page.locator("#mkt-symbol")).toHaveValue("ETHUSDT");
   await expect(page.locator(".market-terminal")).toBeVisible();
   await expect(page.locator("#mkt-provider")).toContainText("Supabase persisted");
   await expect(page.locator("#mkt-chart-status")).toContainText("60 candles");
