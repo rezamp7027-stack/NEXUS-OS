@@ -11,11 +11,12 @@ function PageHeader({eyebrow,title,description}:{eyebrow:string;title:string;des
 
 export default function MarketsPage({lang,workspace,role}:{lang:Language;workspace:Workspace;role:string}) {
   const root=useRef<HTMLDivElement>(null);
+  const workspaceId=workspace.id;
   useEffect(()=>{
     if(!root.current)return;
     mountMarketTerminal(root.current,{lang,loadPersisted:async(symbol="BTCUSDT",timeframe="5m")=>{
       const params=new URLSearchParams({symbol,timeframe,limit:"500"});
-      return nexusFetch<Row[]>(`/workspaces/${workspace.id}/market-candles?${params.toString()}`);
+      return nexusFetch<Row[]>(`/workspaces/${workspaceId}/market-candles?${params.toString()}`);
     },canSync:["owner","admin","analyst"].includes(role),onSync:async(symbol="BTCUSDT",timeframe="5m")=>{
       const sync=await nexusFetch<Row>("",{method:"POST",body:JSON.stringify({workspace_id:workspace.id})},MARKET_URL);
       const params=new URLSearchParams({symbol,timeframe,limit:"500"});
@@ -23,6 +24,6 @@ export default function MarketsPage({lang,workspace,role}:{lang:Language;workspa
       return {...sync,history};
     }});
     return ()=>{unmountMarketTerminal();};
-  },[lang,workspace.id,role]);
+  },[lang,workspaceId,role]);
   return <><PageHeader eyebrow="MARKET INTELLIGENCE / 02" title={messages[lang].markets} description="Exchange REST + WebSocket · Binance primary · Bybit fallback · Persisted OHLCV history"/><div className="legacy-market-host" ref={root}/></>;
 }
