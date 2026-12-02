@@ -63,3 +63,9 @@ test("Lightweight Charts is bundled as an application dependency, not fetched fr
  assert.match(source,/import\("lightweight-charts"\)/);
  assert.doesNotMatch(source,/https:\/\/cdn\.jsdelivr\.net\/npm\/lightweight-charts|https:\/\/esm\.sh\/lightweight-charts/);
 });
+
+test("market terminal requests workspace-persisted candles and labels history separately from exchange live feed",()=>{
+ assert.match(source,/options\.loadPersisted/);
+ assert.match(source,/Supabase history \+ /);
+ assert.match(source,/Supabase persisted · exchange unavailable/);
+});
