@@ -187,6 +187,22 @@ function App() {
   const activeTitle = (messages[lang] as Record<string,string>)[currentKey] || t.overview;
 
   if (!authReady && !recoveryPending) return <main className="auth-loading" aria-live="polite"><div className="brand-mark">N</div><span>NEXUS OS</span><small>{t.loading}</small></main>;
+  const submitGlobalSearch = () => {
+    const raw = query.trim();
+    if (!raw) return;
+    const pageMatch = navGroups.flatMap(group => group.items).find(item => {
+      const label = String(t[item.label as keyof typeof t] || item.label).toLowerCase();
+      return label.includes(raw.toLowerCase()) || item.key === raw.toLowerCase();
+    });
+    if (pageMatch) navigate(pageMatch.key === "overview" ? "/" : `/${pageMatch.key}`);
+    else {
+      const normalized = raw.toUpperCase().replace(/[\\s/_-]/g, "");
+      const symbol = normalized.endsWith("USDT") ? normalized : `${normalized}USDT`;
+      if (/^[A-Z0-9]{2,20}USDT$/.test(symbol)) navigate(`/markets?symbol=${encodeURIComponent(symbol)}`);
+      else setError(lang === "fa" ? "صفحه یا جفت‌ارز پشتیبانی‌شده‌ای پیدا نشد." : "No matching page or supported USDT pair was found.");
+    }
+    setQuery("");
+  };
   if (!session) return <AuthScreen lang={lang} onLanguage={switchLanguage} onSession={setSession} recovery={recoveryPending} onRecoveryComplete={()=>{recoveryRef.current=false;setRecoveryPending(false);}} />;
   return <div className="app-shell" dir={direction}>
     <aside className={mobileOpen ? "sidebar open" : "sidebar"}>
@@ -197,7 +213,7 @@ function App() {
     </aside>
     {mobileOpen && <button className="mobile-backdrop" aria-label="Close navigation" onClick={()=>setMobileOpen(false)}/>}
     <main className="main-area"><header className="topbar"><div className="topbar-left"><button className="icon-button mobile-menu" onClick={()=>setMobileOpen(true)}><Menu size={19}/></button><div className="breadcrumb"><span>NEXUS OS</span><i>/</i><b>{activeTitle}</b></div></div>
-      <div className="topbar-actions"><div className="global-search"><Search size={15}/><input value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")navigate("/markets");}} placeholder={t.search}/></div><span className={`connection-pill ${apiHealth === "healthy" ? "is-live" : apiHealth === "error" ? "is-error" : "is-checking"}`} title={apiHealth === "healthy" ? "Authenticated /health check passed" : apiHealth === "error" ? "Authenticated API health check failed" : "Checking authenticated API health"}><i/>{apiHealth === "healthy" ? (lang === "fa" ? "API سالم" : "API healthy") : apiHealth === "error" ? (lang === "fa" ? "API در دسترس نیست" : "API unavailable") : (lang === "fa" ? "در حال بررسی API" : "Checking API")}</span><button className="icon-button" title={t.language} onClick={switchLanguage}><Globe2 size={17}/></button><button className="icon-button" title={t.refresh} onClick={()=>{void checkApiHealth();if(workspace)void loadOverview(workspace.id);}}><RefreshCw size={17}/></button></div></header>
+      <div className="topbar-actions"><div className="global-search"><Search size={15}/><input value={query} onChange={e=>setQuery(e.target.value)} onKeyDown={e=>{if(e.key==="Enter")submitGlobalSearch();}} placeholder={t.search}/></div><span className={`connection-pill ${apiHealth === "healthy" ? "is-live" : apiHealth === "error" ? "is-error" : "is-checking"}`} title={apiHealth === "healthy" ? "Authenticated /health check passed" : apiHealth === "error" ? "Authenticated API health check failed" : "Checking authenticated API health"}><i/>{apiHealth === "healthy" ? (lang === "fa" ? "API سالم" : "API healthy") : apiHealth === "error" ? (lang === "fa" ? "API در دسترس نیست" : "API unavailable") : (lang === "fa" ? "در حال بررسی API" : "Checking API")}</span><button className="icon-button" title={t.language} onClick={switchLanguage}><Globe2 size={17}/></button><button className="icon-button" title={t.refresh} onClick={()=>{void checkApiHealth();if(workspace)void loadOverview(workspace.id);}}><RefreshCw size={17}/></button></div></header>
       <div className="page-wrap"><AnimatePresence mode="wait"><motion.div key={location.pathname} initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-4}} transition={{duration:.16}}>
         {error && <div className="error-banner"><AlertTriangle size={16}/>{error}<button onClick={()=>setError("")}><X size={15}/></button></div>}
         {!workspace ? <EmptyWorkspace t={t} onCreate={()=>setCreateOpen(true)}/> : <Routes>
