@@ -30,7 +30,8 @@ async function loadInterval(symbol:string,interval:string):Promise<{candles:Cand
   let lastError:unknown;
   for(const host of BINANCE_HOSTS) {
     try {
-      const rows=await requestJson(host+"/api/v3/klines?symbol="+symbol+"&interval="+interval+"&limit=500");
+      const limit=interval==="5m"?1000:500;
+      const rows=await requestJson(host+"/api/v3/klines?symbol="+symbol+"&interval="+interval+"&limit="+limit);
       if(!Array.isArray(rows)||!rows.length)throw new Error("Empty Binance response");
       const now=Date.now();
       return {provider:"Binance Spot",candles:rows.map((r:any)=>({
@@ -41,7 +42,7 @@ async function loadInterval(symbol:string,interval:string):Promise<{candles:Cand
       }))};
     } catch(error) {lastError=error;}
   }
-  const payload=await requestJson("https://api.bybit.com/v5/market/kline?category=spot&symbol="+symbol+"&interval="+BYBIT_INTERVAL[interval]+"&limit=500");
+  const payload=await requestJson("https://api.bybit.com/v5/market/kline?category=spot&symbol="+symbol+"&interval="+BYBIT_INTERVAL[interval]+"&limit="+(interval==="5m"?1000:500));
   if(payload.retCode!==0||!Array.isArray(payload.result?.list)||!payload.result.list.length)throw lastError??new Error("Bybit response invalid");
   const now=Date.now(),duration=Number(BYBIT_INTERVAL[interval])*60_000;
   return {provider:"Bybit Spot",candles:payload.result.list.slice().reverse().map((r:any)=>({
@@ -102,8 +103,8 @@ Deno.serve(withSupabase({auth:"user"},async(req,ctx)=>{
       const fetched=await Promise.all(INTERVALS.map(tf=>loadInterval(symbol,tf)));
       const candles:Candle[]=fetched.flatMap(x=>x.candles);
       const oneMinute=fetched[0];
-      candles.push(...aggregate10m(oneMinute.candles));
-      if(candles.length>3000)throw new Error("Candle batch limit exceeded");
+      candles.push(...aggregate10m(fetched[1].candles));
+      if(candles.length>4000)throw new Error("Candle batch limit exceeded");
       const {data,error}=await ctx.supabaseAdmin.rpc("nexus_upsert_market_candles",{
         p_workspace_id:workspaceId,p_candles:candles
       });
