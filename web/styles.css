@@ -19,3 +19,117 @@
 .auth-feedback{margin:12px 0;padding:11px 12px;border:1px solid #d9e2f0;border-radius:9px;background:#f5f8fc;color:#34435b;font-size:12px;line-height:1.8}.auth-feedback[data-type="error"]{border-color:#f0c7cc;background:#fff5f5;color:#a52e3b}.auth-feedback[data-type="success"]{border-color:#b9e5d3;background:#f1fbf6;color:#176b4c}.auth-card input:disabled{opacity:.65;cursor:not-allowed}.auth-card button:disabled{opacity:.6;cursor:wait}
 
 .auth-topline{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.auth-topline .eyebrow{margin:0}
+
+/* Pixelva Web visual system — NEXUS OS */
+:root{color-scheme:dark;--nav:#090711;--nav2:#151020;--ink:#f4f0fb;--muted:#a49bb7;--line:#2b2438;--panel:#13101b;--purple:#a855f7;--blue:#8b5cf6;--green:#34d399;--amber:#fbbf24;--red:#fb7185}
+html,body{background:#090711;color:#f4f0fb}
+body{background:radial-gradient(ellipse at 82% -15%,#4c1d9540 0,transparent 36%),#090711;color:#f4f0fb}
+.app{background:transparent}
+.sidebar{background:linear-gradient(180deg,#0b0813 0%,#100b1b 100%);border-inline-end:1px solid #2a1e3d;box-shadow:10px 0 40px #0005}
+.brand{padding-bottom:24px}
+.brand-mark{background:linear-gradient(145deg,#24113d,#130d20);border:1px solid #8b5cf677;box-shadow:0 0 24px #9333ea38,inset 0 0 16px #a855f722;color:#fff}
+.brand-mark svg{width:34px;height:34px}
+.brand-credit{display:block;color:#a855f7!important;font-size:8px!important;letter-spacing:1.6px!important;margin-top:3px}
+.workspace-switch{background:#151020;border-color:#352548}
+.workspace-switch select{background:#0d0a15;border-color:#3a2b50;color:#f4f0fb}
+.nav-label{color:#8f7da8}
+.nav-item{color:#b4a9c5}
+.nav-item:hover{background:#a855f718;color:#fff}
+.nav-item.active{background:linear-gradient(100deg,#a855f72b,#7c3aed12);border-color:#a855f755;color:#f1ddff;box-shadow:inset 0 0 22px #a855f710}
+.nav-item.active:before{background:#c084fc;box-shadow:0 0 12px #a855f7}
+.sidebar-status{border-color:#30243e;color:#a89bb8}
+.account-section-label{color:#927ca7}
+.account-row{padding:12px 7px 0}
+.avatar{background:#28163b;color:#e9d5ff;border:1px solid #a855f755}
+.account-copy b{color:#f5efff}
+.account-copy small{color:#aa9bbd}
+.logout-btn{display:flex;align-items:center;justify-content:center;gap:7px;min-width:94px;padding:9px 11px;border:1px solid #7541a5;border-radius:9px;background:#a855f719;color:#e9d5ff;font-size:10px;font-weight:800;transition:background .18s,border-color .18s,transform .18s}
+.logout-btn:hover{background:#a855f735;border-color:#c084fc;transform:translateY(-1px)}
+.logout-btn:focus-visible,.btn:focus-visible,.nav-item:focus-visible,.language-btn:focus-visible{outline:2px solid #c084fc;outline-offset:3px}
+.logout-btn:disabled{opacity:.55;cursor:wait}
+.logout-btn.is-loading svg{animation:pixelva-spin 1s linear infinite}
+@keyframes pixelva-spin{to{transform:rotate(360deg)}}
+.main{color:#f4f0fb}
+.topbar{border-color:#2b2238}
+.breadcrumb{color:#9e91b0}
+.breadcrumb b{color:#eee5f8}
+.top-divider{background:#30253e}
+.global-search-wrap{background:#14101c;border-color:#382b49}
+.global-search-wrap input{background:transparent;color:#f4f0fb}
+.global-search-wrap input::placeholder{color:#8f829e}
+.global-search-wrap kbd{background:#21172d;border-color:#3b2b4d;color:#bba9d0}
+.top-status{color:#a89bb8}
+.language-btn{background:#171020;border-color:#3a2a4e;color:#e6d7f4}
+.btn-quiet{color:#b7a9c7}
+.btn-outline{background:#17121f;border-color:#3b2c4e;color:#e4d8f0}
+.btn-outline:hover,.btn-quiet:hover{background:#251832}
+.btn-primary{background:linear-gradient(115deg,#9333ea,#6d28d9);box-shadow:0 7px 22px #7e22ce35}
+.page-heading h1{color:#f5efff}
+.page-heading p{color:#a89bb8}
+.eyebrow,.panel-title small,.welcome-tag{color:#c084fc}
+.welcome{background:radial-gradient(circle at 82% 18%,#a855f744,transparent 30%),linear-gradient(112deg,#171020 0%,#25113c 56%,#32134e 100%);border:1px solid #7541a566;box-shadow:0 16px 42px #0005}
+.welcome p,.welcome-foot{color:#c7b8d7}
+.welcome-orbit .orbit{border-color:#c084fc42}
+.orbit-center{background:linear-gradient(145deg,#d8b4fe,#7c3aed);color:#160c24;box-shadow:0 0 38px #a855f766}
+.panel,.metric-card,.market-controls,.market-chart-panel,.market-watch-panel,.market-stats article,.market-indicator-grid article{background:linear-gradient(145deg,#171320,#110e18);border-color:#30263e;box-shadow:0 7px 24px #0003}
+.metric-head,.metric-card small,.panel-title,.market-stats small,.market-indicator-grid small{color:#a99bb9}
+.metric-card strong,.market-stats strong,.market-indicator-grid strong{color:#f4edfb}
+.metric-icon.violet{background:#6b21a533;color:#d8b4fe}
+.metric-icon.blue{background:#4f46e533;color:#c4b5fd}
+.metric-icon.amber{background:#b453092e;color:#fcd34d}
+.metric-icon.green{background:#04785733;color:#6ee7b7}
+.panel-title h3,.panel h3,.panel h2{color:#f1eafb}
+.panel p,.panel small,.panel label{color:#aa9db9}
+table{color:#e8dff1}
+th{color:#aa9bb9!important;border-color:#33273f!important}
+td{color:#e3d9ec;border-color:#2b2237!important}
+tbody tr:hover{background:#a855f70d}
+.table-toolbar{color:#aa9bb9}
+.table-search,.market-controls select,.workspace-switch select{background:#0e0b15!important;color:#f4effa!important;border-color:#3a2b4d!important}
+input,select,textarea{color-scheme:dark}
+input::placeholder{color:#897c98}
+.badge{border-color:#493657}
+.badge.good{background:#064e3b44;color:#6ee7b7}
+.badge.bad{background:#7f1d1d44;color:#fda4af}
+.badge.warn{background:#78350f44;color:#fcd34d}
+.badge.neutral{background:#31233f;color:#c4b5d7}
+.market-terminal{color:#f2eafb}
+.market-terminal-head p,.market-watch-head p,.market-feed-state,.market-timeframes>span,.market-source small{color:#ab9db9}
+.market-feed-state{background:#15111d;border-color:#3b2b4d}
+.market-controls label,.market-chart-head span,.market-chart-foot{color:#aa9bb9}
+.market-timeframes button,.market-indicators button{background:#17121f;border-color:#3a2b4d;color:#c6b7d4}
+.market-timeframes button.active{background:#8b5cf6;border-color:#a855f7;color:#fff}
+.market-chart-head,.market-chart-foot{border-color:#30253d}
+.market-chart-head h3,.market-watch-head h3{color:#f4edfb}
+.market-watch-item{background:#17121f;border-color:#30253d}
+.market-watch-item:hover,.market-watch-item.active{background:#28163b;border-color:#a855f7}
+.market-watch-item b,.market-watch-item strong{color:#f4edfb}
+.market-watch-item small,.market-watch-item em{color:#a99ab9}
+.market-stats span{color:#b5a6c5}
+.app-footer{color:#81738f;border-color:#2b2238}
+.auth-view{background:#090711;color:#f4f0fb}
+.auth-side{background:radial-gradient(circle at 70% 35%,#7e22ce45,transparent 38%),linear-gradient(145deg,#0b0812,#1a0d29);border-inline-end:1px solid #342044}
+.auth-brand b,.auth-logo-mobile b{color:#f5edff}
+.auth-brand small{color:#c084fc}
+.auth-message h1{color:#fff}
+.auth-message p,.auth-footer{color:#b4a3c6}
+.auth-orbit{border-color:#a855f733}
+.auth-orbit b{background:linear-gradient(145deg,#d8b4fe,#7c3aed);color:#160b22}
+.auth-main{background:radial-gradient(circle at 50% 50%,#24123366,transparent 55%)}
+.auth-card{background:#15101d;border:1px solid #3c2a50;box-shadow:0 24px 70px #0008;color:#f5effb}
+.auth-card h2{color:#f6efff}
+.auth-card label,.auth-hint,.auth-footnote{color:#b6a8c6}
+.auth-card input{background:#0d0a14;border-color:#3a2b4d;color:#f7f1ff}
+.auth-card input:focus{border-color:#a855f7;box-shadow:0 0 0 3px #a855f722}
+.auth-link{color:#c084fc}
+.auth-feedback[data-type="error"]{background:#7f1d1d33;color:#fda4af}
+.auth-feedback[data-type="success"]{background:#064e3b33;color:#6ee7b7}
+.modal-card{background:#17121f;border-color:#3a2b4d;color:#f4effb}
+.modal-head{border-color:#30253d}
+.modal-head h3{color:#f4effb}
+.toast{background:#21172d;color:#f4effb;border:1px solid #55346e}
+.global-loader{background:#090711ee;color:#f4effb}
+.loader-spinner{border-color:#493657;border-top-color:#c084fc}
+@media(max-width:900px){.main{padding-inline:22px}.sidebar{box-shadow:12px 0 40px #0008}}
+@media(max-width:620px){.main{padding-inline:14px}.topbar{border-color:#2b2238}.topbar-actions{gap:7px}.global-search-wrap{background:#14101c}.account-row{flex-wrap:wrap}.logout-btn{min-width:42px}.logout-btn span{display:inline}.welcome{padding:23px 20px}.welcome h2{font-size:22px}}
+@media(prefers-reduced-motion:reduce){.logout-btn,.nav-item,.btn{transition:none!important}.logout-btn.is-loading svg{animation:none}}
