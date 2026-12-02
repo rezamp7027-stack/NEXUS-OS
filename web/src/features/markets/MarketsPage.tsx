@@ -13,7 +13,10 @@ export default function MarketsPage({lang,workspace,role}:{lang:Language;workspa
   const root=useRef<HTMLDivElement>(null);
   useEffect(()=>{
     if(!root.current)return;
-    mountMarketTerminal(root.current,{lang,canSync:["owner","admin","analyst"].includes(role),onSync:async(symbol="BTCUSDT",timeframe="5m")=>{
+    mountMarketTerminal(root.current,{lang,loadPersisted:async(symbol="BTCUSDT",timeframe="5m")=>{
+      const params=new URLSearchParams({symbol,timeframe,limit:"500"});
+      return nexusFetch<Row[]>(`/workspaces/${workspace.id}/market-candles?${params.toString()}`);
+    },canSync:["owner","admin","analyst"].includes(role),onSync:async(symbol="BTCUSDT",timeframe="5m")=>{
       const sync=await nexusFetch<Row>("",{method:"POST",body:JSON.stringify({workspace_id:workspace.id})},MARKET_URL);
       const params=new URLSearchParams({symbol,timeframe,limit:"500"});
       const history=await nexusFetch<Row[]>(`/workspaces/${workspace.id}/market-candles?${params.toString()}`);
