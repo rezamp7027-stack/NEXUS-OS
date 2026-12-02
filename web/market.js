@@ -8,7 +8,9 @@ const SYMBOLS = [
   ["APTUSDT","Aptos","آپتوس"],["ATOMUSDT","Cosmos","کازماس"]
 ];
 const INTERVALS = [{key:"1m",label:"1m",native:"1m"},{key:"5m",label:"5m",native:"5m"},{key:"10m",label:"10m",native:"5m"},{key:"30m",label:"30m",native:"30m"},{key:"1h",label:"1h",native:"1h"}];
-const BINANCE_HOSTS = ["https://api.binance.com","https://api1.binance.com","https://api2.binance.com","https://api3.binance.com"];
+const BINANCE_HOSTS = ["https://data-api.binance.vision","https://api.binance.com","https://api1.binance.com","https://api2.binance.com","https://api3.binance.com"];
+const BINANCE_WS_HOSTS = ["wss://data-stream.binance.vision:443/ws/","wss://stream.binance.com:9443/ws/","wss://stream.binance.com:443/ws/"];
+let binanceWsHostIndex = 0;
 let chartLibraryPromise;
 let activeCleanup = null;
 
@@ -220,12 +222,12 @@ export function mountMarketTerminal(root, options = {}) {
         socket=new WebSocket("wss://stream.bybit.com/v5/public/spot");
         socket.onopen=()=>{setFeed(true,text.live);socket.send(JSON.stringify({op:"subscribe",args:["kline."+bybitMap[baseInterval]+"."+symbol]}));socketPingTimer=setInterval(()=>{if(socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify({op:"ping"}));},20000);};
       } else {
-        socket=new WebSocket("wss://stream.binance.com:9443/ws/"+symbol.toLowerCase()+"@kline_"+baseInterval);
-        socket.onopen=()=>setFeed(true,text.live);
+        socket=new WebSocket(BINANCE_WS_HOSTS[binanceWsHostIndex%BINANCE_WS_HOSTS.length]+symbol.toLowerCase()+"@kline_"+baseInterval);
+        socket.onopen=()=>{binanceWsHostIndex=0;setFeed(true,text.live);};
       }
       socket.onmessage=onMessage;
       socket.onerror=()=>setFeed(false,text.offline);
-      socket.onclose=()=>{if(socketPingTimer)clearInterval(socketPingTimer);socketPingTimer=null;if(!disposed){setFeed(false,text.offline);reconnectTimer=setTimeout(connectSocket,4500);}};
+      socket.onclose=()=>{if(socketPingTimer)clearInterval(socketPingTimer);socketPingTimer=null;if(!disposed){if(provider==="Binance Spot")binanceWsHostIndex=(binanceWsHostIndex+1)%BINANCE_WS_HOSTS.length;setFeed(false,text.offline);reconnectTimer=setTimeout(connectSocket,4500);}};
     }catch{setFeed(false,text.offline);reconnectTimer=setTimeout(connectSocket,5000);}
   }
   async function loadChart() {
