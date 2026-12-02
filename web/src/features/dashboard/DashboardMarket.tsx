@@ -3,7 +3,7 @@ import { Activity, RefreshCw, TrendingDown, TrendingUp } from "lucide-react";
 import {
   Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis
 } from "recharts";
-import { nexusFetch, type Workspace } from "../lib/backend";
+import { nexusFetch, type Workspace } from "../../lib/backend";
 
 type Candle = {
   symbol: string;
