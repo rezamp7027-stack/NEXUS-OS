@@ -1,0 +1,40 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { aggregateCandles, calculateEMA, calculateRSI } from "../market.js";
+
+test("10-minute aggregation preserves OHLCV and aligns to UTC epoch buckets", () => {
+  const rows = [
+    {time:60,open:10,high:12,low:9,close:11,volume:2,quoteVolume:20},
+    {time:120,open:11,high:15,low:10,close:14,volume:3,quoteVolume:40},
+    {time:600,open:14,high:16,low:13,close:15,volume:1,quoteVolume:15}
+  ];
+  const result = aggregateCandles(rows,600);
+  assert.equal(result.length,2);
+  assert.deepEqual(result[0],{time:0,open:10,high:15,low:9,close:14,volume:5,quoteVolume:60});
+  assert.equal(result[1].time,600);
+  assert.equal(result[1].close,15);
+});
+
+test("aggregation sorts input and ignores malformed candles", () => {
+  const result = aggregateCandles([
+    {time:120,open:2,high:3,low:1,close:2.5,volume:1},
+    {time:60,open:1,high:2,low:0.5,close:2,volume:2},
+    {time:180,open:NaN,high:2,low:1,close:2,volume:1}
+  ],600);
+  assert.equal(result.length,1);
+  assert.equal(result[0].open,1);
+  assert.equal(result[0].close,2.5);
+  assert.equal(result[0].volume,3);
+});
+
+test("EMA returns aligned values after the warm-up period", () => {
+  const result=calculateEMA([1,2,3,4],3);
+  assert.equal(result.length,2);
+  assert.ok(Math.abs(result[0]-2.25)<1e-10);
+  assert.ok(Math.abs(result[1]-3.125)<1e-10);
+});
+
+test("RSI returns null before enough observations and 100 for a monotonic rise", () => {
+  assert.equal(calculateRSI([1,2,3],2),null);
+  assert.equal(calculateRSI([1,2,3,4,5],2),100);
+});
