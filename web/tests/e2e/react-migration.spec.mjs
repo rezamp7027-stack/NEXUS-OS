@@ -144,3 +144,46 @@ test("authentication layout has no horizontal overflow at all required viewport 
     expect(dimensions.width, `horizontal overflow at ${width}px`).toBeLessThanOrEqual(dimensions.viewport + 1);
   }
 });
+
+
+test("market terminal loads persisted workspace candles when exchange REST providers are unavailable", async ({ page }) => {
+  const workspaceId = "55555555-5555-4555-8555-555555555555";
+  const apiBase = "https://zdztrcblgsfkhroupetd.supabase.co/functions/v1/nexus-api";
+  await page.addInitScript(() => {
+    const now = Math.floor(Date.now() / 1000);
+    localStorage.setItem("nexus-lang", "en");
+    localStorage.setItem("sb-zdztrcblgsfkhroupetd-auth-token", JSON.stringify({
+      access_token: "market-access-token", token_type: "bearer", expires_in: 3600,
+      expires_at: now + 3600, refresh_token: "market-refresh-token",
+      user: { id: "66666666-6666-4666-8666-666666666666", aud: "authenticated", role: "authenticated", email: "market@nexus.test", app_metadata: { provider: "email", providers: ["email"] }, user_metadata: {}, created_at: new Date().toISOString() }
+    }));
+  });
+  await page.route(apiBase + "/**", async route => {
+    const url = new URL(route.request().url());
+    let body;
+    if (url.pathname.endsWith("/workspaces")) body = [{ id: workspaceId, name: "Market Workspace", slug: "market-workspace", created_at: "2026-01-01T00:00:00Z" }];
+    else if (url.pathname.endsWith("/health")) body = { status: "authenticated", service: "nexus-api" };
+    else if (url.pathname.endsWith("/overview")) body = { workspace_id: workspaceId, role: "owner", data_sources: {}, ingestion_runs: {}, alerts_by_status: {}, alerts_by_severity: {}, approvals: {}, saved_strategies: 0, backtest_runs: 0, stored_market_observations: 0 };
+    else if (url.pathname.endsWith("/market-candles")) {
+      const symbol = url.searchParams.get("symbol") || "BTCUSDT";
+      const timeframe = url.searchParams.get("timeframe") || "5m";
+      const step = timeframe === "1h" ? 3600000 : timeframe === "30m" ? 1800000 : timeframe === "10m" ? 600000 : timeframe === "1m" ? 60000 : 300000;
+      body = Array.from({ length: 60 }, (_, i) => {
+        const open = 90000 + i * 12;
+        const at = Date.parse("2026-12-01T00:00:00Z") + i * step;
+        return { symbol, timeframe, open_time: new Date(at).toISOString(), close_time: new Date(at + step - 1).toISOString(), open: String(open), high: String(open + 30), low: String(open - 20), close: String(open + 10), volume: "12", quote_volume: "1080000", source_key: "binance-spot", is_closed: true, ingested_at: new Date(at + step).toISOString() };
+      });
+    } else body = [];
+    await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body), headers: { "access-control-allow-origin": "*" } });
+  });
+  await page.route("**/api/v3/**", route => route.abort());
+  await page.route("**/v5/market/**", route => route.abort());
+  await page.goto("/");
+  await expect(page.getByText("Market Workspace").first()).toBeVisible();
+  await page.getByRole("link", { name: /Markets/ }).click();
+  await expect(page.locator(".market-terminal")).toBeVisible();
+  await expect(page.locator("#mkt-provider")).toContainText("Supabase persisted");
+  await expect(page.locator("#mkt-chart-status")).toContainText("60 candles");
+  await expect(page.locator("#mkt-feed-state")).toContainText("Connection lost");
+  await expect(page.locator("#mkt-chart canvas").first()).toBeVisible();
+});
