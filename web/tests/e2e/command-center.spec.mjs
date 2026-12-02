@@ -237,3 +237,13 @@ test("SMTP restrictions are explained instead of showing an opaque provider erro
   await page.locator("#auth-login").click();
   await expect(page.locator("#auth-feedback")).toContainText("SMTP اختصاصی");
 });
+
+test("sign-out returns the user to the authentication screen", async ({ page }) => {
+  await signIn(page);
+  await expect(page.locator("#logout-btn")).toBeVisible();
+  await expect(page.locator("#logout-btn")).toContainText("خروج");
+  await page.locator("#logout-btn").click();
+  await expect(page.locator("#auth-view")).toBeVisible();
+  await expect(page.locator("#app-view")).toBeHidden();
+  await expect(page.locator("#auth-title")).toContainText("ورود");
+});
