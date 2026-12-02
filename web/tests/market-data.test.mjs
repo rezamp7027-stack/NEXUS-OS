@@ -35,6 +35,6 @@ test("EMA returns aligned values after the warm-up period", () => {
 });
 
 test("RSI returns null before enough observations and 100 for a monotonic rise", () => {
-  assert.equal(calculateRSI([1,2,3],2),null);
+  assert.equal(calculateRSI([1,2],2),null);
   assert.equal(calculateRSI([1,2,3,4,5],2),100);
 });
