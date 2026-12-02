@@ -1,5 +1,6 @@
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/+esm";
 import { parseCsvText, escapeHtml as esc, csvCell } from "./core.js";
+import { mountMarketTerminal, unmountMarketTerminal } from "./market.js";
 
 const C={url:"https://zdztrcblgsfkhroupetd.supabase.co",key:"sb_publishable_Wd0xMLkPkwgrCw_MYcrfmw_g_0hmt2j",api:"https://zdztrcblgsfkhroupetd.supabase.co/functions/v1/nexus-api",ingest:"https://zdztrcblgsfkhroupetd.supabase.co/functions/v1/nexus-ingest",research:"https://deepnote.com/project/20741ccb-845a-4f42-b2a9-89f9c1a99a71",repo:"https://github.com/rezamp7027-stack/NEXUS-OS"};
 const sb=createClient(C.url,C.key,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
@@ -100,9 +101,13 @@ function renderMarkets(){
  const l=t(),data=S.data.markets||[],rows=filtered(data,x=>[x.market_assets?.symbol,x.market_assets?.asset_class,x.price,x.currency,x.source_key,x.observed_at]);
  const tr=rows.map(x=>'<tr><td><span class="symbol-mark">'+esc((x.market_assets?.symbol||"?").slice(0,2))+'</span><b>'+esc(x.market_assets?.symbol||"—")+'</b></td><td>'+esc(x.market_assets?.asset_class||"—")+'</td><td class="numeric">'+fmt(x.price,6)+' <small>'+esc(x.currency||"")+'</small></td><td>'+dt(x.observed_at)+'</td><td>'+esc(x.source_key||"—")+'</td></tr>');
  const can=["owner","admin","analyst"].includes(S.role);
- $("#page-content").innerHTML=heading(l.markets,l.marketDesc,"NEXUS / DATA")+'<section class="panel"><div class="panel-title"><div><h3>'+l.latest+'</h3><p>'+l.readOnly+' · PostgreSQL 17</p></div>'+badge(rows.length+" / "+data.length)+'</div>'+toolbar(rows.length,true)+table([l.symbol,l.asset,l.price,l.time,l.source],tr,l.emptySearch)+'</section>'+
+ $("#page-content").innerHTML=heading(l.markets,l.marketDesc,"NEXUS / DATA")+
+ '<div id="market-terminal"></div>'+
+ '<section class="panel"><div class="panel-title"><div><h3>'+l.latest+'</h3><p>'+l.readOnly+' · PostgreSQL 17</p></div>'+badge(rows.length+" / "+data.length)+'</div>'+toolbar(rows.length,true)+table([l.symbol,l.asset,l.price,l.time,l.source],tr,l.emptySearch)+'</section>'+
  (can?'<section class="panel import-panel"><div class="panel-title"><div><small>CONTROLLED DATA INGESTION</small><h3>'+l.uploadTitle+'</h3><p>'+l.uploadHint+'</p></div><i class="metric-icon violet">'+ico("upload")+'</i></div><div class="drop-zone" id="drop-zone" tabindex="0"><input type="file" id="csv-file" accept=".csv,text/csv" hidden><div class="drop-symbol">'+ico("upload")+'</div><b id="file-name">'+l.chooseFile+'</b><span>'+l.uploadHint+'</span><button class="btn btn-outline" id="browse-file">'+l.chooseFile+'</button></div><div class="csv-schema"><b>'+l.required+'</b><code>symbol, asset_class, price, currency, observed_at, retrieved_at</code></div><div id="csv-preview" class="csv-preview hidden"></div><div class="import-footer"><span id="import-status"></span><button class="btn btn-primary" id="import-csv" disabled>'+l.import+' '+ico("arrow")+'</button></div></section>':'<div class="notice">'+ico("shield")+l.analystOnly+'</div>');
- bindTools(rows,"nexus-market-observations.csv",[l.symbol,l.asset,l.price,l.time,l.source]);if(can)bindUpload();
+ bindTools(rows,"nexus-market-observations.csv",[l.symbol,l.asset,l.price,l.time,l.source]);
+ if(can)bindUpload();
+ mountMarketTerminal($("#market-terminal"),{lang:S.lang});
 }
 function bindUpload(){
  const input=$("#csv-file"),zone=$("#drop-zone"),button=$("#import-csv"),preview=$("#csv-preview");let observations=[];
@@ -142,7 +147,7 @@ function renderWorkspaceForm(){
  $("#create-workspace").onclick=createWorkspace;$("#cancel-workspace-create")?.addEventListener("click",()=>{S.page="overview";render();});
 }
 function render(){
- shell();if(!S.workspace||S.page==="create"){renderWorkspaceForm();return;}
+ shell();if(S.page!=="markets")unmountMarketTerminal();if(!S.workspace||S.page==="create"){renderWorkspaceForm();return;}
  const pages={overview:renderOverview,markets:renderMarkets,strategy:renderStrategy,sources:renderSources,ingestion:renderIngestion,alerts:renderAlerts,approvals:renderApprovals,settings:renderSettings};(pages[S.page]||renderOverview)();if(S.errors.length){$("#page-content").insertAdjacentHTML("afterbegin",'<div class="notice notice-error" id="connection-warning">'+ico("shield")+esc(t().error)+' <button class="btn btn-quiet" id="retry-data">'+esc(t().retry)+'</button></div>');$("#retry-data").onclick=loadWorkspace;}$("#page-refresh")?.addEventListener("click",loadWorkspace);
 }
 async function createWorkspace(){
