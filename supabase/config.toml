@@ -7,3 +7,6 @@ verify_jwt = true
 
 [functions.nexus-ingest]
 verify_jwt = true
+
+[functions.nexus-market]
+verify_jwt = true
