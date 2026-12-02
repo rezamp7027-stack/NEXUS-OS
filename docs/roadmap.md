@@ -22,6 +22,18 @@
 - [x] Pure financial risk/performance metrics and Decimal-based business KPI primitives added with unit tests.
 - [x] Deno dependency versions pinned with committed lockfiles; Edge Functions type-checked and validation unit tests added.
 
+## Market data terminal — implemented in the web client
+
+- [x] Binance Spot public REST history, 24-hour ticker data and live kline WebSocket as primary market source.
+- [x] Bybit Spot REST/WebSocket fallback with public-feed heartbeat and reconnect handling.
+- [x] Twenty major USDT spot pairs registered in the active workspace.
+- [x] Five requested chart intervals: 1m, 5m, 10m, 30m and 1h; 10m is explicitly aggregated from UTC-aligned 1m OHLCV bars.
+- [x] Interactive candlestick/volume chart with EMA 20/50 overlays, RSI 14 and MACD histogram readout.
+- [x] Two provider records registered in Supabase; client-side source and chart implementation documented in docs/market-data.md.
+- [x] Unit tests added for 10m OHLCV aggregation and indicator calculations; CI now syntax-checks the market module.
+- [ ] Verify the new browser terminal end-to-end from the deployed GitHub Pages origin and confirm both exchange REST/WebSocket feeds on the user's network.
+- [ ] Move continuous OHLCV persistence to a server-side scheduler/worker with provider monitoring, reconciliation and freshness SLOs before treating feeds as production ingestion.
+
 ## MVP — remaining
 
 - [ ] Complete real-user browser E2E for sign-in, session refresh, workspace creation/switching and password recovery.
