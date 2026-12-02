@@ -92,6 +92,8 @@ function App() {
   const [authReady, setAuthReady] = useState(false);
   const [apiHealth, setApiHealth] = useState<"checking" | "healthy" | "error">("checking");
   const overviewAbortRef = useRef<AbortController | null>(null);
+  const workspaceAbortRef = useRef<AbortController | null>(null);
+  const healthAbortRef = useRef<AbortController | null>(null);
   const [recoveryPending, setRecoveryPending] = useState(false);
   const recoveryRef = useRef(false);
   const [lang, setLang] = useState<Language>(() => localStorage.getItem("nexus-lang") === "en" ? "en" : "fa");
@@ -109,7 +111,11 @@ function App() {
   const direction = lang === "fa" ? "rtl" : "ltr";
 
   const loadWorkspaces = useCallback(async () => {
-    const rows = await nexusFetch<Workspace[]>("/workspaces");
+    workspaceAbortRef.current?.abort();
+    const controller = new AbortController();
+    workspaceAbortRef.current = controller;
+    const rows = await nexusFetch<Workspace[]>("/workspaces", { signal: controller.signal });
+    if (controller.signal.aborted) return;
     setWorkspaces(rows);
     setWorkspace(current => current && rows.some(w => w.id === current.id) ? rows.find(w => w.id === current.id)! : rows[0] || null);
   }, []);
@@ -125,12 +131,15 @@ function App() {
   }, [t.error]);
 
   const checkApiHealth = useCallback(async () => {
+    healthAbortRef.current?.abort();
+    const controller = new AbortController();
+    healthAbortRef.current = controller;
     setApiHealth("checking");
     try {
-      await nexusFetch<{status:string;service:string}>("/health");
-      setApiHealth("healthy");
+      await nexusFetch<{status:string;service:string}>("/health", { signal: controller.signal });
+      if (!controller.signal.aborted) setApiHealth("healthy");
     } catch {
-      setApiHealth("error");
+      if (!controller.signal.aborted) setApiHealth("error");
     }
   }, []);
 
@@ -154,7 +163,7 @@ function App() {
       void loadWorkspaces().catch(e=>setError(e instanceof Error ? e.message : t.error));
       void checkApiHealth();
     } else {
-      setWorkspaces([]); setWorkspace(null); setOverview(null); setApiHealth("checking");
+      setWorkspaces([]); setWorkspace(null); setOverview(null); setApiHealth("checking"); workspaceAbortRef.current?.abort(); healthAbortRef.current?.abort();
     }
   }, [session, loadWorkspaces, checkApiHealth, t.error]);
   useEffect(() => {
@@ -247,7 +256,7 @@ function useResource<T extends Row = Row>(path:string) {
   const refresh=useCallback(async()=>{
     controllerRef.current?.abort();
     const controller=new AbortController();controllerRef.current=controller;
-    setLoading(true);setError("");
+    setLoading(true);setError("");setRows([]);
     try{setRows(await nexusFetch<T[]>(path,{signal:controller.signal}));}
     catch(e){if(!controller.signal.aborted)setError(e instanceof Error?e.message:"Request failed");}
     finally{if(!controller.signal.aborted)setLoading(false);}
