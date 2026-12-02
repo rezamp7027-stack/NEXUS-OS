@@ -196,7 +196,7 @@ function App() {
           <Route path="/strategy" element={<ResearchPage t={t} workspace={workspace} kind="strategy-lab-runs"/>} />
           <Route path="/backtests" element={<ResearchPage t={t} workspace={workspace} kind="strategy-backtests"/>} />
           <Route path="/sources" element={<ResourcePage t={t} workspace={workspace} resource="data-sources"/>} />
-          <Route path="/ingestion" element={<IngestionPage t={t} workspace={workspace} role={overview?.role || "viewer"}/>} />
+          <Route path="/ingestion" element={<IngestionPage t={t} workspace={workspace} role={overview?.role || "viewer"} lang={lang}/>} />
           <Route path="/alerts" element={<ResourcePage t={t} workspace={workspace} resource="alerts"/>} />
           <Route path="/approvals" element={["owner","admin"].includes(overview?.role || "") ? <ResourcePage t={t} workspace={workspace} resource="approvals"/> : <Navigate to="/" replace/>} />
           <Route path="/settings" element={<SettingsPage t={t} session={session} workspace={workspace} overview={overview}/>} />
@@ -243,8 +243,16 @@ function MarketsPage({lang,workspace,role}:{lang:Language;workspace:Workspace;ro
 
 function useResource<T extends Row = Row>(path:string) {
   const [rows,setRows]=useState<T[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState("");
-  const refresh=useCallback(async()=>{setLoading(true);setError("");try{setRows(await nexusFetch<T[]>(path));}catch(e){setError(e instanceof Error?e.message:"Request failed");}finally{setLoading(false);}},[path]);
-  useEffect(()=>{void refresh();},[refresh]);
+  const controllerRef=useRef<AbortController|null>(null);
+  const refresh=useCallback(async()=>{
+    controllerRef.current?.abort();
+    const controller=new AbortController();controllerRef.current=controller;
+    setLoading(true);setError("");
+    try{setRows(await nexusFetch<T[]>(path,{signal:controller.signal}));}
+    catch(e){if(!controller.signal.aborted)setError(e instanceof Error?e.message:"Request failed");}
+    finally{if(!controller.signal.aborted)setLoading(false);}
+  },[path]);
+  useEffect(()=>{void refresh();return()=>controllerRef.current?.abort();},[refresh]);
   return {rows,loading,error,refresh};
 }
 function ResourcePage({t,workspace,resource}:{t:Dictionary;workspace:Workspace;resource:"data-sources"|"alerts"|"approvals"}) {
@@ -270,14 +278,21 @@ function DataTable({rows,columns,loading,error,empty}:{rows:Row[];columns:string
   if(!rows.length)return <div className="empty-state">{empty}</div>;
   return <div className="table-wrap"><table><thead><tr>{columns.map(c=><th key={c}>{c.replaceAll("_"," ")}</th>)}</tr></thead><tbody>{rows.map((r,i)=><tr key={String(r.id??i)}>{columns.map(c=><td key={c}>{r[c]===null||r[c]===undefined?"—":typeof r[c]==="object"?JSON.stringify(r[c]):String(r[c])}</td>)}</tr>)}</tbody></table></div>;
 }
-function IngestionPage({t,workspace,role}:{t:Dictionary;workspace:Workspace;role:string}) {
+function IngestionPage({t,workspace,role,lang}:{t:Dictionary;workspace:Workspace;role:string;lang:Language}) {
   const {rows,loading,error,refresh}=useResource(`/workspaces/${workspace.id}/ingestion-runs`);
-  const [file,setFile]=useState<File|null>(null),[preview,setPreview]=useState<Row[]>([]),[message,setMessage]=useState(""),[busy,setBusy]=useState(false);
+  const [file,setFile]=useState<File|null>(null),[preview,setPreview]=useState<Row[]>([]),[message,setMessage]=useState(""),[messageError,setMessageError]=useState(false),[busy,setBusy]=useState(false),[dragging,setDragging]=useState(false);
   const allowed=["owner","admin","analyst"].includes(role);
-  const choose=async(f:File|null)=>{setFile(f);setMessage("");if(!f)return;if(f.size>5_000_000){setMessage("File exceeds the 5 MB limit.");return;}try{setPreview(parseCsvText(await f.text(),{maxRows:1000}) as Row[]);}catch(e){setPreview([]);setMessage(e instanceof Error?e.message:"Invalid CSV");}};
-  const upload=async()=>{if(!file||!preview.length)return;setBusy(true);setMessage("");try{const result=await nexusFetch<Row>(`/workspaces/${workspace.id}/market-observations`,{method:"POST",body:JSON.stringify({source_key:"csv-import",observations:preview})},INGEST_URL);setMessage(`Imported ${String(result.records_written??result.records_accepted??preview.length)} observations.`);setFile(null);setPreview([]);await refresh();}catch(e){setMessage(e instanceof Error?e.message:"Import failed");}finally{setBusy(false);}};
+  const choose=async(f:File|null)=>{
+    setFile(f);setPreview([]);setMessage("");setMessageError(false);
+    if(!f)return;
+    if(!/\.csv$/i.test(f.name)||f.type&&f.type!=="text/csv"&&f.type!=="application/vnd.ms-excel"){setMessage("Please select a CSV file.");setMessageError(true);return;}
+    if(f.size>5_000_000){setMessage("File exceeds the 5 MB limit.");setMessageError(true);return;}
+    try{setPreview(parseCsvText(await f.text(),{maxRows:1000}) as Row[]);}
+    catch(e){setPreview([]);setMessage(e instanceof Error?e.message:"Invalid CSV");setMessageError(true);}
+  };
+  const upload=async()=>{if(!file||!preview.length)return;setBusy(true);setMessage("");try{const result=await nexusFetch<Row>(`/workspaces/${workspace.id}/market-observations`,{method:"POST",body:JSON.stringify({source_key:"csv-import",observations:preview})},INGEST_URL);setMessage(`Imported ${String(result.records_written??result.records_accepted??preview.length)} observations. ${result.records_deduplicated!==undefined?String(result.records_deduplicated)+" duplicates removed. ":""}`);setMessageError(false);setFile(null);setPreview([]);await refresh();}catch(e){setMessage(e instanceof Error?e.message:"Import failed");setMessageError(true);}finally{setBusy(false);}};
   return <><PageHeader eyebrow="DATA OPERATIONS / INGESTION" title={t.ingestion} description="CSV import with client preview and authoritative server-side validation." action={<button className="button secondary" onClick={refresh}><RefreshCw size={15}/>{t.refresh}</button>}/>
-    <section className="panel import-panel"><div className="panel-heading"><div><span className="eyebrow">CSV PIPELINE</span><h3>{t.upload}</h3><p className="panel-copy">{t.uploadHint}</p></div><FileUp size={20}/></div><label className="file-drop"><input type="file" accept=".csv,text/csv" onChange={e=>void choose(e.target.files?.[0]||null)}/><FileUp size={22}/><b>{file?.name||t.selectFile}</b><small>CSV · max 5 MB · 1,000 rows</small></label>{message&&<div className="feedback">{message}</div>}{preview.length>0&&<><p>{preview.length} rows parsed. Server will validate the import.</p><DataTable rows={preview.slice(0,8)} columns={Object.keys(preview[0]||{})} loading={false} error="" empty={t.noData}/></>}<button className="button primary" disabled={!allowed||!preview.length||busy} onClick={()=>void upload()}>{busy?t.loading:t.import}</button>{!allowed&&<p className="muted">{t.noPermission}</p>}</section>
+    <section className="panel import-panel"><div className="panel-heading"><div><span className="eyebrow">CSV PIPELINE</span><h3>{t.upload}</h3><p className="panel-copy">{t.uploadHint}</p></div><FileUp size={20}/></div><label className={dragging?"file-drop is-dragging":"file-drop"} onDragOver={e=>{e.preventDefault();setDragging(true);}} onDragLeave={()=>setDragging(false)} onDrop={e=>{e.preventDefault();setDragging(false);void choose(e.dataTransfer.files?.[0]||null);}}><input type="file" accept=".csv,text/csv" onChange={e=>void choose(e.target.files?.[0]||null)}/><FileUp size={22}/><b>{file?.name||t.selectFile}</b><small>{lang==="fa"?"فایل را اینجا رها کنید یا انتخاب کنید":"Drop a CSV here or browse"} · max 5 MB · 1,000 rows</small></label>{message&&<div className={messageError?"feedback error":"feedback"}>{message}</div>}{preview.length>0&&<><p>{preview.length} rows parsed. Server will validate the import.</p><DataTable rows={preview.slice(0,8)} columns={Object.keys(preview[0]||{})} loading={false} error="" empty={t.noData}/></>}<button className="button primary" disabled={!allowed||!preview.length||busy} onClick={()=>void upload()}>{busy?t.loading:t.import}</button>{!allowed&&<p className="muted">{t.noPermission}</p>}</section>
     <PageHeader eyebrow="HISTORY" title="Ingestion history" description="Execution metadata returned by the workspace API."/><DataTable rows={rows} columns={["status","started_at","finished_at","records_seen","records_written","error_summary"]} loading={loading} error={error} empty={t.noData}/>
   </>;
 }
