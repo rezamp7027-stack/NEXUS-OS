@@ -27,12 +27,16 @@
 - [x] Binance Spot public REST history, 24-hour ticker data and live kline WebSocket as primary market source.
 - [x] Bybit Spot REST/WebSocket fallback with public-feed heartbeat and reconnect handling.
 - [x] Twenty major USDT spot pairs registered in the active workspace.
-- [x] Five requested chart intervals: 1m, 5m, 10m, 30m and 1h; 10m is explicitly aggregated from UTC-aligned 1m OHLCV bars.
+- [x] Five requested chart intervals: 1m, 5m, 10m, 30m and 1h; 10m is explicitly aggregated from two UTC-aligned 5m OHLCV bars.
 - [x] Interactive candlestick/volume chart with EMA 20/50 overlays, RSI 14 and MACD histogram readout.
-- [x] Two provider records registered in Supabase; client-side source and chart implementation documented in docs/market-data.md.
+- [x] Binance and Bybit public market sources registered in Supabase; the multi-exchange ingestion source is created/activated on successful sync.
+- [x] RLS-protected market_candles table, service-role-only idempotent OHLCV upsert RPC, authenticated nexus-market Edge Function and workspace-scoped candle history API route deployed.
+- [x] Full-universe sync action fetches all 20 assets across the five intervals and persists history; 5m source bars are aggregated into up to 500 10m bars.
+- [x] CI type-checks nexus-market; browser regression tests cover 10m aggregation from two 5m candles.
 - [x] Unit tests added for 10m OHLCV aggregation and indicator calculations; CI now syntax-checks the market module.
 - [ ] Verify the new browser terminal end-to-end from the deployed GitHub Pages origin and confirm both exchange REST/WebSocket feeds on the user's network.
-- [ ] Move continuous OHLCV persistence to a server-side scheduler/worker with provider monitoring, reconciliation and freshness SLOs before treating feeds as production ingestion.
+- [ ] Execute a real authenticated full-universe sync from the deployed site; validate provider responses, partial failures and persisted rows.
+- [ ] Add a secured scheduled refresh while the browser is closed, with monitoring, reconciliation, freshness SLOs and retention policy.
 
 ## MVP — remaining
 
@@ -44,7 +48,7 @@
 - [ ] Review and select licensed live market-data providers for Iranian FX/gold, global FX, equities and crypto.
 - [ ] Add provider-specific adapters, rate limits, retries, freshness thresholds and source attribution.
 - [ ] Add a least-privilege read-only database role for Deepnote; current research integration uses the postgres database role.
-- [ ] Prove a clean rebuild of migrations 0001–0011 in a fresh Supabase project.
+- [ ] Prove a clean rebuild of migrations 0001–0015 in a fresh Supabase project.
 
 ## Production — remaining
 
