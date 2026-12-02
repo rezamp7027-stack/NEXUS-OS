@@ -36,9 +36,15 @@ jobs:
       - name: TypeScript validation
         working-directory: web
         run: npm run typecheck
+      - name: ESLint
+        working-directory: web
+        run: npm run lint
       - name: Legacy regression and contract tests
         working-directory: web
         run: npm test
+      - name: Backend integration contract tests
+        working-directory: web
+        run: npm run test:integration
       - name: Install Chromium
         working-directory: web
         run: npx playwright install chromium
