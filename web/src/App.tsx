@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
@@ -9,10 +9,10 @@ import {
 import type { Session } from "@supabase/supabase-js";
 import { DEEPNOTE_URL, INGEST_URL, MARKET_URL, nexusFetch, supabase, type Workspace, type WorkspaceOverview } from "./lib/backend";
 import { messages, type Language } from "./lib/i18n";
-import { mountMarketTerminal, unmountMarketTerminal } from "../market.js";
 import { parseCsvText } from "../core.js";
-import DashboardMarket from "./features/dashboard/DashboardMarket";
-import RecentActivity from "./features/dashboard/RecentActivity";
+const DashboardMarket = lazy(() => import("./features/dashboard/DashboardMarket"));
+const RecentActivity = lazy(() => import("./features/dashboard/RecentActivity"));
+const MarketsPage = lazy(() => import("./features/markets/MarketsPage"));
 import "../market.css";
 
 type Row = Record<string, unknown>;
@@ -202,7 +202,7 @@ function App() {
         {error && <div className="error-banner"><AlertTriangle size={16}/>{error}<button onClick={()=>setError("")}><X size={15}/></button></div>}
         {!workspace ? <EmptyWorkspace t={t} onCreate={()=>setCreateOpen(true)}/> : <Routes>
           <Route path="/" element={<OverviewPage t={t} overview={overview} workspace={workspace} loading={loading} apiHealth={apiHealth} lang={lang} onRefresh={()=>loadOverview(workspace.id)}/>} />
-          <Route path="/markets" element={<MarketsPage lang={lang} workspace={workspace} role={overview?.role || "viewer"} />} />
+          <Route path="/markets" element={<Suspense fallback={<div className="loading-state">{t.loading}</div>}><MarketsPage lang={lang} workspace={workspace} role={overview?.role || "viewer"} /></Suspense>} />
           <Route path="/strategy" element={<ResearchPage t={t} workspace={workspace} kind="strategy-lab-runs"/>} />
           <Route path="/backtests" element={<ResearchPage t={t} workspace={workspace} kind="strategy-backtests"/>} />
           <Route path="/sources" element={<ResourcePage t={t} workspace={workspace} resource="data-sources"/>} />
@@ -231,24 +231,9 @@ function OverviewPage({t,overview,workspace,loading,apiHealth,lang,onRefresh}:{t
   return <><PageHeader eyebrow="COMMAND CENTER / 01" title={t.welcome} description={t.overviewSub} action={<button className="button secondary" onClick={onRefresh}><RefreshCw size={15}/>{t.refresh}</button>}/>
     <div className="workspace-banner"><div><span className="eyebrow">ACTIVE WORKSPACE</span><h3>{workspace.name}</h3><small>{workspace.slug} · {overview?.role || "…"}</small></div><div className="banner-status"><i/>{t.connected}</div></div>
     <div className="metric-grid">{cards.map((c,i)=>{const Icon=c.icon;return <article className="metric-card" key={c.label}><div className="metric-top"><span>{c.label}</span><Icon size={17}/></div><strong>{loading?"—":c.value.toLocaleString()}</strong><small>{t.role}: {overview?.role||"—"}</small><div className="metric-accent" style={{opacity:.45+i*.1}}/></article>;})}</div>
-    <DashboardMarket workspace={workspace} lang={lang}/><RecentActivity workspace={workspace} lang={lang}/><div className="content-grid"><section className="panel"><div className="panel-heading"><div><span className="eyebrow">SYSTEM STATUS</span><h3>{t.diagnostics}</h3></div><span className={`status-tag ${apiHealth === "healthy" ? "is-live" : apiHealth === "error" ? "is-error" : "is-checking"}`}>{apiHealth === "healthy" ? (lang === "fa" ? "سالم" : "Healthy") : apiHealth === "error" ? (lang === "fa" ? "خطا" : "Unavailable") : (lang === "fa" ? "در حال بررسی" : "Checking")}</span></div><div className="status-list"><div><span><Activity size={16}/>NEXUS API /health</span><b className={apiHealth === "healthy" ? "positive" : apiHealth === "error" ? "negative" : "muted"}>{apiHealth === "healthy" ? "200 · Authenticated" : apiHealth === "error" ? "Health check failed" : "Checking…"}</b></div><div><span><Database size={16}/>Supabase Auth</span><b className="positive">Session active</b></div><div><span><ShieldCheck size={16}/>Workspace membership</span><b className={overview ? "positive" : "muted"}>{overview ? "Verified" : "Pending"}</b></div></div></section>
+    <Suspense fallback={<div className="loading-state">{t.loading}</div>}><DashboardMarket workspace={workspace} lang={lang}/><RecentActivity workspace={workspace} lang={lang}/></Suspense><div className="content-grid"><section className="panel"><div className="panel-heading"><div><span className="eyebrow">SYSTEM STATUS</span><h3>{t.diagnostics}</h3></div><span className={`status-tag ${apiHealth === "healthy" ? "is-live" : apiHealth === "error" ? "is-error" : "is-checking"}`}>{apiHealth === "healthy" ? (lang === "fa" ? "سالم" : "Healthy") : apiHealth === "error" ? (lang === "fa" ? "خطا" : "Unavailable") : (lang === "fa" ? "در حال بررسی" : "Checking")}</span></div><div className="status-list"><div><span><Activity size={16}/>NEXUS API /health</span><b className={apiHealth === "healthy" ? "positive" : apiHealth === "error" ? "negative" : "muted"}>{apiHealth === "healthy" ? "200 · Authenticated" : apiHealth === "error" ? "Health check failed" : "Checking…"}</b></div><div><span><Database size={16}/>Supabase Auth</span><b className="positive">Session active</b></div><div><span><ShieldCheck size={16}/>Workspace membership</span><b className={overview ? "positive" : "muted"}>{overview ? "Verified" : "Pending"}</b></div></div></section>
       <section className="panel"><div className="panel-heading"><div><span className="eyebrow">RESEARCH ENVIRONMENT</span><h3>Deepnote</h3></div><FlaskConical size={18}/></div><p className="panel-copy">Quantitative research remains in the connected notebook environment. The browser does not claim to execute notebook cells.</p><a className="button secondary" href={DEEPNOTE_URL} target="_blank" rel="noreferrer">Open research project <ArrowLeftRight size={15}/></a></section></div>
   </>;
-}
-
-function MarketsPage({lang,workspace,role}:{lang:Language;workspace:Workspace;role:string}) {
-  const root=useRef<HTMLDivElement>(null);
-  useEffect(()=>{
-    if(!root.current)return;
-    mountMarketTerminal(root.current,{lang,canSync:["owner","admin","analyst"].includes(role),onSync:async(symbol="BTCUSDT",timeframe="5m")=>{
-      const sync=await nexusFetch<Row>("", {method:"POST",body:JSON.stringify({workspace_id:workspace.id})},MARKET_URL);
-      const params=new URLSearchParams({symbol,timeframe,limit:"500"});
-      const history=await nexusFetch<Row[]>(`/workspaces/${workspace.id}/market-candles?${params.toString()}`);
-      return {...sync,history};
-    }});
-    return ()=>{unmountMarketTerminal();};
-  },[lang,workspace.id,role]);
-  return <><PageHeader eyebrow="MARKET INTELLIGENCE / 02" title={messages[lang].markets} description="Exchange REST + WebSocket · Binance primary · Bybit fallback · Persisted OHLCV history"/><div className="legacy-market-host" ref={root}/></>;
 }
 
 function useResource<T extends Row = Row>(path:string) {
