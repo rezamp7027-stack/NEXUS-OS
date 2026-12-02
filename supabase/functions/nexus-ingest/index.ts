@@ -1,4 +1,5 @@
 import { withSupabase } from "@supabase/server";
+import { functionRoute } from "./route.ts";
 
 import {
   deduplicateObservations,
@@ -25,10 +26,7 @@ Deno.serve(
     if (authError || !user) return json({ error: "Authentication required." }, 401);
 
     const url = new URL(request.url);
-    const prefix = "/functions/v1/nexus-ingest";
-    const route = url.pathname.startsWith(prefix)
-      ? url.pathname.slice(prefix.length)
-      : url.pathname;
+    const route = functionRoute(url.pathname, "nexus-ingest");
     const segments = route.split("/").filter(Boolean);
     if (
       segments.length !== 3 || segments[0] !== "workspaces" ||
