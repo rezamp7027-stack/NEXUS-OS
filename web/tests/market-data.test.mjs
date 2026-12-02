@@ -38,3 +38,12 @@ test("RSI returns null before enough observations and 100 for a monotonic rise",
   assert.equal(calculateRSI([1,2],2),null);
   assert.equal(calculateRSI([1,2,3,4,5],2),100);
 });
+
+test("10-minute bars aggregate two 5-minute OHLCV candles on UTC boundaries", () => {
+  const result=aggregateCandles([
+    {time:300,open:100,high:106,low:98,close:104,volume:2,quoteVolume:208},
+    {time:600,open:104,high:110,low:102,close:108,volume:3,quoteVolume:324}
+  ],600);
+  assert.equal(result.length,1);
+  assert.deepEqual(result[0],{time:0,open:100,high:110,low:98,close:108,volume:5,quoteVolume:532});
+});
