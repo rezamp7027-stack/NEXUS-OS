@@ -38,6 +38,7 @@ jobs:
         run: |
           node --check app.js
           node --check core.js
+          node --check market.js
       - name: Run frontend regression tests
         working-directory: web
         run: npm test
