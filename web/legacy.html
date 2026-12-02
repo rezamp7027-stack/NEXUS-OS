@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090711">
+  <meta name="description" content="NEXUS OS — Enterprise intelligence, market research and operations command center">
+  <meta name="color-scheme" content="dark">
+  <title>NEXUS OS | Intelligence Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&family=Vazirmatn:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./market.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <section id="auth-view" class="auth-view hidden">
+    <div class="auth-side">
+      <div class="auth-brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" role="img"><defs><linearGradient id="pixelva-mark-1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f8f6ff"/><stop offset=".52" stop-color="#b66cff"/><stop offset="1" stop-color="#702cff"/></linearGradient></defs><path d="M8 7h20a13 13 0 0 1 0 26H19L8 43V25l13-13h14" fill="none" stroke="url(#pixelva-mark-1)" stroke-width="7" stroke-linejoin="round"/><path d="M13 19h13L13 32" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><ellipse cx="25" cy="24" rx="22" ry="10" transform="rotate(-28 25 24)" fill="none" stroke="#a855f7" stroke-width="1.6"/><path d="M5 8h5v5H5zM38 35h4v4h-4z" fill="#a855f7"/></svg></span><span><b>NEXUS OS</b><small>INTELLIGENCE PLATFORM · PIXELVA WEB</small></span></div>
+      <div class="auth-message"><span class="eyebrow">DECISION INTELLIGENCE</span><h1>Clarity behind<br>every decision.</h1><p>A unified workspace for market intelligence, quantitative research and operational control.</p></div>
+      <div class="auth-footer">SECURE WORKSPACE · NEXUS OS</div>
+      <div class="auth-orbit"><i></i><i></i><i></i><b>N</b></div>
+    </div>
+    <div class="auth-main">
+      <div class="auth-card">
+        <div class="auth-logo-mobile"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" role="img"><defs><linearGradient id="pixelva-mark-2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f8f6ff"/><stop offset=".52" stop-color="#b66cff"/><stop offset="1" stop-color="#702cff"/></linearGradient></defs><path d="M8 7h20a13 13 0 0 1 0 26H19L8 43V25l13-13h14" fill="none" stroke="url(#pixelva-mark-2)" stroke-width="7" stroke-linejoin="round"/><path d="M13 19h13L13 32" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><ellipse cx="25" cy="24" rx="22" ry="10" transform="rotate(-28 25 24)" fill="none" stroke="#a855f7" stroke-width="1.6"/><path d="M5 8h5v5H5zM38 35h4v4h-4z" fill="#a855f7"/></svg></span><b>NEXUS OS</b><small class="brand-credit">BY PIXELVA WEB</small></div>
+        <div class="auth-topline"><span class="eyebrow">WELCOME BACK</span><button id="auth-lang-btn" class="language-btn" type="button">EN</button></div>
+        <h2 id="auth-title">ورود به NEXUS OS</h2>
+        <p id="auth-hint" class="auth-hint">به فضای کاری امن تحلیل و عملیات خود وارد شوید.</p>
+        <label id="auth-email-label" for="auth-email">ایمیل سازمانی</label>
+        <input id="auth-email" type="email" autocomplete="email" placeholder="name@company.com">
+        <label id="auth-password-label" for="auth-password">رمز عبور</label>
+        <input id="auth-password" type="password" autocomplete="current-password" placeholder="••••••••" minlength="8" required>
+        <label id="auth-confirm-label" class="hidden" for="auth-confirm-password">تکرار رمز عبور</label>
+        <input id="auth-confirm-password" class="hidden" type="password" autocomplete="new-password" placeholder="••••••••" minlength="8">
+        <p id="auth-feedback" class="auth-feedback hidden" role="status" aria-live="polite"></p>
+        <button id="auth-login" class="btn btn-primary btn-full">ورود به سامانه</button>
+        <button id="auth-signup" class="btn btn-outline btn-full">ایجاد حساب</button>
+        <button id="auth-reset" class="auth-link">بازیابی رمز عبور</button>
+        <button id="auth-resend" class="auth-link hidden">ارسال دوباره لینک تأیید</button>
+        <p id="auth-foot" class="auth-footnote">برای مشاهده اطلاعات واقعی وارد حساب شوید.</p>
+      </div>
+    </div>
+  </section>
+  <div id="app-view" class="app hidden">
+    <aside id="sidebar" class="sidebar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" role="img"><defs><linearGradient id="pixelva-mark-3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f8f6ff"/><stop offset=".52" stop-color="#b66cff"/><stop offset="1" stop-color="#702cff"/></linearGradient></defs><path d="M8 7h20a13 13 0 0 1 0 26H19L8 43V25l13-13h14" fill="none" stroke="url(#pixelva-mark-3)" stroke-width="7" stroke-linejoin="round"/><path d="M13 19h13L13 32" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/><ellipse cx="25" cy="24" rx="22" ry="10" transform="rotate(-28 25 24)" fill="none" stroke="#a855f7" stroke-width="1.6"/><path d="M5 8h5v5H5zM38 35h4v4h-4z" fill="#a855f7"/></svg></span><span class="brand-copy"><b>NEXUS OS</b><small id="brand-subtitle">Enterprise intelligence</small><small class="brand-credit">BY PIXELVA WEB</small></span></div>
+      <div class="workspace-switch"><label id="workspace-label">فضای کاری</label><select id="workspace-select"><option>انتخاب فضای کاری</option></select></div>
+      <div class="nav-group"><div class="nav-label" id="market-label">داده بازار</div><nav id="nav-market"></nav></div>
+      <div class="nav-group"><div class="nav-label" id="ops-label">عملیات</div><nav id="nav-ops"></nav></div>
+      <div class="nav-group"><div class="nav-label" id="admin-label">مدیریت</div><nav id="nav-admin"></nav></div>
+      <div class="sidebar-bottom">
+        <div class="sidebar-status"><i></i><span>SECURE ENVIRONMENT</span><b>●</b></div>
+        <div class="account-section-label" id="account-label">ACCOUNT</div><div class="account-row"><div class="avatar" id="user-initial">N</div><div class="account-copy"><b id="user-email">—</b><small id="user-role">عضو</small></div><button id="logout-btn" class="logout-btn" aria-label="Sign out"></button></div>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div class="topbar-start"><button id="mobile-menu" class="mobile-menu" aria-label="Open menu"></button><div class="breadcrumb"><span>NEXUS OS</span><i>/</i><b id="workspace-pill">Workspace</b></div></div>
+        <div class="topbar-actions">
+          <div class="global-search-wrap"><span class="search-icon"></span><input id="global-search" type="search" placeholder="Search..." aria-label="Global search"><kbd>↵</kbd></div>
+          <span class="top-divider"></span>
+          <span class="top-status"><i></i><span id="last-updated">—</span></span>
+          <button id="refresh-btn" class="btn btn-quiet">به‌روزرسانی</button>
+          <button id="lang-btn" class="language-btn">EN</button>
+        </div>
+      </header>
+      <div id="page-content" class="page-content"></div>
+      <footer class="app-footer"><span>© 2026 NEXUS OS · PIXELVA WEB</span><span>INTELLIGENCE · RESEARCH · OPERATIONS</span></footer>
+    </main>
+  </div>
+  <div id="detail-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="detail-title"><div class="modal-card"><div class="modal-head"><h3 id="detail-title">Details</h3><button id="detail-close" class="icon-btn" aria-label="Close">×</button></div><div id="detail-body" class="modal-body"></div></div></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="global-loader" class="global-loader"><div class="loader-spinner"></div><span>Loading NEXUS OS</span></div>
+</body>
+</html>
