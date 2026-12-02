@@ -13,9 +13,11 @@ export default defineConfig(({ command }) => ({
       output: {
         manualChunks(id) {
           if (!id.includes("node_modules")) return;
-          if (/\\/(react|react-dom|react-router|react-router-dom|scheduler)\\//.test(id)) return "react-vendor";
+          const reactPackages = ["/node_modules/react/", "/node_modules/react-dom/", "/node_modules/react-router/", "/node_modules/react-router-dom/", "/node_modules/scheduler/"];
+          const motionPackages = ["/node_modules/framer-motion/", "/node_modules/motion-dom/", "/node_modules/motion-utils/"];
+          if (reactPackages.some(name => id.includes(name))) return "react-vendor";
           if (id.includes("/node_modules/@supabase/")) return "supabase-vendor";
-          if (/\\/(framer-motion|motion-dom|motion-utils)\\//.test(id)) return "motion-vendor";
+          if (motionPackages.some(name => id.includes(name))) return "motion-vendor";
         }
       }
     }
