@@ -184,6 +184,7 @@ function authErrorMessage(error){
  return message||t().authError;
 }
 function showAuth(recovery=false,mode=S.authMode||"login"){
+ unmountMarketTerminal();
  S.recovery=recovery;S.authMode=recovery?"recovery":mode;
  $("#auth-view").classList.remove("hidden");$("#app-view").classList.add("hidden");
  $("#auth-title").textContent=recovery?t().resetTitle:(mode==="signup"?(S.lang==="fa"?"ایجاد حساب NEXUS OS":"Create your NEXUS OS account"):t().loginTitle);
