@@ -121,6 +121,29 @@ test("first sign-in automatically provisions an owner workspace", async ({ page 
   await expect(page.locator(".metric-card")).toHaveCount(4);
 });
 
+test("new workspace becomes active immediately after creation", async ({ page }) => {
+  await signIn(page);
+  const original = { id: "00000000-0000-4000-8000-000000000001", name: "Demo Workspace", slug: "demo", created_at: "2026-12-01T10:00:00Z" };
+  const created = { id: "00000000-0000-4000-8000-000000000077", name: "Research Workspace", slug: "research-workspace", created_at: "2026-12-02T10:00:00Z" };
+  let workspaces = [original];
+  await page.route("**/functions/v1/nexus-api/workspaces", async route => {
+    if (route.request().method() === "GET") {
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(workspaces) });
+    }
+    if (route.request().method() === "POST") {
+      workspaces = [created, original];
+      return route.fulfill({ status: 201, contentType: "application/json", body: JSON.stringify({ id: created.id, status: "created" }) });
+    }
+    return route.fallback();
+  });
+  await page.locator("#workspace-select").selectOption("__create__");
+  await page.locator("#workspace-name").fill(created.name);
+  await page.locator("#workspace-slug").fill(created.slug);
+  await page.locator("#create-workspace").click();
+  await expect(page.locator("#workspace-pill")).toHaveText(created.name);
+  await expect(page.locator("#workspace-select")).toHaveValue(created.id);
+});
+
 test("workspace selector exposes creation of additional workspaces", async ({ page }) => {
   await signIn(page);
   await page.locator("#workspace-select").selectOption("__create__");

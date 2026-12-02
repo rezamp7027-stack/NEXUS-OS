@@ -147,7 +147,7 @@ function render(){
 }
 async function createWorkspace(){
  const name=$("#workspace-name").value.trim(),slug=$("#workspace-slug").value.trim().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");if(!name||!/^[a-z0-9][a-z0-9-]{1,62}$/.test(slug)){toast(t().invalidCsv,"error");return;}
- try{await api("/workspaces","POST",{name,slug});toast(t().workspaceCreated,"success");S.page="overview";await loadWorkspaces();}catch(e){toast(e.message,"error");}
+ try{const created=await api("/workspaces","POST",{name,slug});toast(t().workspaceCreated,"success");if(created?.id)S.workspace={id:created.id,name,slug};S.page="overview";await loadWorkspaces();}catch(e){toast(e.message,"error");}
 }
 function authRedirectUrl(){return new URL("./",location.href).href;}
 function authFeedback(message,type="info"){
