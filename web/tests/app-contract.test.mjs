@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
 const app=await readFile(new URL("../app.js",import.meta.url),"utf8");
-const html=await readFile(new URL("../index.html",import.meta.url),"utf8");
+const html=await readFile(new URL("../legacy.html",import.meta.url),"utf8");
 const css=await readFile(new URL("../styles.css",import.meta.url),"utf8");
 
 test("frontend uses the live API routes implemented by nexus-api",()=>{
