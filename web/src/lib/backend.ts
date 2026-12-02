@@ -8,6 +8,7 @@ export const API_URL = import.meta.env.VITE_NEXUS_API_URL || `${SUPABASE_URL}/fu
 export const INGEST_URL = import.meta.env.VITE_NEXUS_INGEST_URL || `${SUPABASE_URL}/functions/v1/nexus-ingest`;
 export const MARKET_URL = import.meta.env.VITE_NEXUS_MARKET_URL || `${SUPABASE_URL}/functions/v1/nexus-market`;
 export const DEEPNOTE_URL = import.meta.env.VITE_DEEPNOTE_PROJECT_URL || "https://deepnote.com/project/20741ccb-845a-4f42-b2a9-89f9c1a99a71";
+export const DEEPNOTE_NOTEBOOK_URL = "https://deepnote.com/workspace/pixelva-abb193cd-d79d-48f0-b4f7-a55c31d7da2e/project/NEXUS-OS-20741ccb-845a-4f42-b2a9-89f9c1a99a71/notebook/NEXUS-OS-872018206ac54353a363793ab3dee701?utm_content=20741ccb-845a-4f42-b2a9-89f9c1a99a71";
 
 export const supabase = createClient(SUPABASE_URL, PUBLISHABLE_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
