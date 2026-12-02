@@ -122,7 +122,7 @@ export function mountMarketTerminal(root, options = {}) {
   if(activeCleanup) activeCleanup();
   const lang=options.lang==="en"?"en":"fa", fa=lang==="fa";
   let symbol="BTCUSDT", interval="5m", provider="Binance Spot", candles=[], rawCandles=[], chart=null,candleSeries=null,volumeSeries=null,ema20Series=null,ema50Series=null;
-  let socket=null,reconnectTimer=null,tickerTimer=null,resizeObserver=null,disposed=false,showEma20=true,showEma50=true,loading=false;
+  let socket=null,reconnectTimer=null,tickerTimer=null,socketPingTimer=null,resizeObserver=null,disposed=false,showEma20=true,showEma50=true,loading=false;
   const text=fa?{title:"بازار زنده رمزارز",desc:"داده مستقیم بازار نقدی، کندل‌های تاریخی و جریان زنده قیمت",symbol:"نماد معاملاتی",interval:"تایم‌فریم",price:"آخرین قیمت",change:"تغییر ۲۴ ساعته",high:"بیشترین ۲۴ساعت",low:"کمترین ۲۴ساعت",volume:"حجم ۲۴ساعته",chart:"نمودار تکنیکال",watch:"فهرست بازار",source:"منبع داده",connecting:"در حال اتصال",live:"داده زنده",offline:"اتصال قطع است",loading:"در حال دریافت کندل‌ها…",error:"دریافت داده بازار ناموفق بود",retry:"تلاش مجدد",ema20:"EMA 20",ema50:"EMA 50",rsi:"RSI 14",macd:"MACD Histogram",open:"باز",highLabel:"بیشینه",lowLabel:"کمینه",close:"بسته",vol:"حجم",spot:"بازار نقدی · USDT",marketNote:"کندل ۱۰ دقیقه‌ای از تجمیع ۱۰ کندل یک‌دقیقه‌ای ساخته می‌شود.",watchHint:"برای تغییر نماد انتخاب کنید",updated:"آخرین دریافت",noData:"داده‌ای موجود نیست"}:{title:"Live Crypto Markets",desc:"Direct spot-market data, historical candles and live price stream",symbol:"Trading pair",interval:"Timeframe",price:"Last price",change:"24h change",high:"24h high",low:"24h low",volume:"24h volume",chart:"Technical chart",watch:"Market watch",source:"Data source",connecting:"Connecting",live:"Live data",offline:"Connection lost",loading:"Loading candles…",error:"Market data request failed",retry:"Retry",ema20:"EMA 20",ema50:"EMA 50",rsi:"RSI 14",macd:"MACD Histogram",open:"Open",highLabel:"High",lowLabel:"Low",close:"Close",vol:"Volume",spot:"Spot market · USDT",marketNote:"The 10-minute candle is aggregated from ten 1-minute candles.",watchHint:"Select a pair to switch the chart",updated:"Last received",noData:"No data available"};
   root.innerHTML='<section class="market-terminal" dir="'+(fa?"rtl":"ltr")+'">'+
     '<div class="market-terminal-head"><div><span class="market-kicker">NEXUS / DIGITAL ASSETS</span><h2>'+text.title+'</h2><p>'+text.desc+'</p></div><div class="market-feed-state" id="mkt-feed-state"><i></i><span>'+text.connecting+'</span></div></div>'+
@@ -200,6 +200,7 @@ export function mountMarketTerminal(root, options = {}) {
   }
   function stopSocket() {
     if(reconnectTimer)clearTimeout(reconnectTimer);reconnectTimer=null;
+    if(socketPingTimer)clearInterval(socketPingTimer);socketPingTimer=null;
     if(socket){socket.onclose=null;try{socket.close();}catch{}socket=null;}
   }
   function connectSocket() {
@@ -216,14 +217,14 @@ export function mountMarketTerminal(root, options = {}) {
     try{
       if(provider==="Bybit Spot"){
         socket=new WebSocket("wss://stream.bybit.com/v5/public/spot");
-        socket.onopen=()=>{setFeed(true,text.live);socket.send(JSON.stringify({op:"subscribe",args:["kline."+bybitMap[baseInterval]+"."+symbol]}));};
+        socket.onopen=()=>{setFeed(true,text.live);socket.send(JSON.stringify({op:"subscribe",args:["kline."+bybitMap[baseInterval]+"."+symbol]}));socketPingTimer=setInterval(()=>{if(socket?.readyState===WebSocket.OPEN)socket.send(JSON.stringify({op:"ping"}));},20000);};
       } else {
         socket=new WebSocket("wss://stream.binance.com:9443/ws/"+symbol.toLowerCase()+"@kline_"+baseInterval);
         socket.onopen=()=>setFeed(true,text.live);
       }
       socket.onmessage=onMessage;
       socket.onerror=()=>setFeed(false,text.offline);
-      socket.onclose=()=>{if(!disposed){setFeed(false,text.offline);reconnectTimer=setTimeout(connectSocket,4500);}};
+      socket.onclose=()=>{if(socketPingTimer)clearInterval(socketPingTimer);socketPingTimer=null;if(!disposed){setFeed(false,text.offline);reconnectTimer=setTimeout(connectSocket,4500);}};
     }catch{setFeed(false,text.offline);reconnectTimer=setTimeout(connectSocket,5000);}
   }
   async function loadChart() {
