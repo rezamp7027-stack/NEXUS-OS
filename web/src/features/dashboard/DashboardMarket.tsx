@@ -37,6 +37,8 @@ export default function DashboardMarket({ workspace, lang }: { workspace: Worksp
   async function load(signal?: AbortSignal) {
     setLoading(true);
     setError("");
+    setAssets([]);
+    setUpdatedAt(null);
     const results = await Promise.all(WATCH.map(async symbol => {
       try {
         const params = new URLSearchParams({ symbol, timeframe: "1h", limit: "48" });
