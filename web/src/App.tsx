@@ -39,7 +39,15 @@ function AuthScreen({ lang, onLanguage, onSession, recovery, onRecoveryComplete 
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setBusy(true); setFeedback(""); setError(false);
     try {
-      if (mode === "new-password") {\n        if (password.length < 8 || password !== confirm) throw new Error(lang === "fa" ? "رمز باید حداقل ۸ نویسه باشد و با تکرار آن یکسان باشد." : "Use at least 8 characters and make sure passwords match.");\n        const { error: err } = await supabase.auth.updateUser({ password });\n        if (err) throw err;\n        await supabase.auth.signOut({ scope: "local" });\n        setPassword(""); setConfirm(""); setMode("login");\n        setFeedback(lang === "fa" ? "رمز عبور با موفقیت تغییر کرد. اکنون وارد شوید." : "Password updated. You can now sign in.");\n        onRecoveryComplete();\n      } else if (mode === "recovery") {
+      if (mode === "new-password") {
+        if (password.length < 8 || password !== confirm) throw new Error(lang === "fa" ? "رمز باید حداقل ۸ نویسه باشد و با تکرار آن یکسان باشد." : "Use at least 8 characters and make sure passwords match.");
+        const { error: err } = await supabase.auth.updateUser({ password });
+        if (err) throw err;
+        await supabase.auth.signOut({ scope: "local" });
+        setPassword(""); setConfirm(""); setMode("login");
+        setFeedback(lang === "fa" ? "رمز عبور با موفقیت تغییر کرد. اکنون وارد شوید." : "Password updated. You can now sign in.");
+        onRecoveryComplete();
+      } else if (mode === "recovery") {
         const { error: err } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: redirect() });
         if (err) throw err;
         setFeedback(lang === "fa" ? "در صورت وجود حساب، لینک بازیابی ارسال شد." : "If the account exists, a recovery link has been sent.");
@@ -65,10 +73,10 @@ function AuthScreen({ lang, onLanguage, onSession, recovery, onRecoveryComplete 
       <div className="auth-credit">DESIGNED WITH <b>PIXELVA WEB</b></div>
     </div>
     <section className="auth-panel"><button className="language-toggle" onClick={onLanguage}><Globe2 size={16}/>{t.language}</button>
-      <div className="auth-card"><div className="auth-mobile-brand">NEXUS <b>OS</b></div><span className="eyebrow">SECURE WORKSPACE ACCESS</span><h2>{mode === "signup" ? t.signup : mode === "recovery" ? t.reset : t.login}</h2><p>{t.authHint}</p>
+      <div className="auth-card"><div className="auth-mobile-brand">NEXUS <b>OS</b></div><span className="eyebrow">SECURE WORKSPACE ACCESS</span><h2>{mode === "signup" ? t.signup : mode === "recovery" ? t.reset : mode === "new-password" ? t.savePassword : t.login}</h2><p>{t.authHint}</p>
         <form onSubmit={submit}><label>{t.email}<input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} /></label>
-          {mode !== "recovery" && <label>{t.password}<input type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} required value={password} onChange={e=>setPassword(e.target.value)} /></label>}
-          {mode === "signup" && <label>{t.confirm}<input type="password" autoComplete="new-password" required value={confirm} onChange={e=>setConfirm(e.target.value)} /></label>}
+          {mode !== "recovery" && <label>{t.password}<input type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} required value={password} onChange={e=>setPassword(e.target.value)} /></label>}
+          {(mode === "signup" || mode === "new-password") && <label>{t.confirm}<input type="password" autoComplete="new-password" required value={confirm} onChange={e=>setConfirm(e.target.value)} /></label>}
           <button className="button primary wide" disabled={busy}>{busy ? t.loading : mode === "recovery" ? t.reset : mode === "new-password" ? t.savePassword : mode === "signup" ? t.signup : t.login}</button>
         </form>
         {feedback && <div className={error ? "feedback error" : "feedback success"}>{feedback}</div>}
@@ -79,7 +87,9 @@ function AuthScreen({ lang, onLanguage, onSession, recovery, onRecoveryComplete 
 }
 
 function App() {
-  const [session, setSession] = useState<Session | null>(null);\n  const [recoveryPending, setRecoveryPending] = useState(false);\n  const recoveryRef = useRef(false);
+  const [session, setSession] = useState<Session | null>(null);
+  const [recoveryPending, setRecoveryPending] = useState(false);
+  const recoveryRef = useRef(false);
   const [lang, setLang] = useState<Language>(() => (localStorage.getItem("nexus-lang") as Language) || "fa");
   const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
   const [workspace, setWorkspace] = useState<Workspace | null>(null);
