@@ -44,7 +44,7 @@ The `nexus-api` function uses `ctx.supabase` and the caller's verified identity;
 
 Function: `nexus-market`  
 Base URL: `https://zdztrcblgsfkhroupetd.supabase.co/functions/v1/nexus-market`  
-Deployment: ACTIVE, version 3  
+Deployment: ACTIVE, version 4  
 Gateway: JWT verification enabled (`verify_jwt=true`).
 
 It accepts `POST /` with `{"workspace_id":"<uuid>"}`. Only authenticated owner/admin/analyst members can start a full-universe sync. It fetches 20 USDT spot pairs from Binance Spot REST, falling back to Bybit Spot V5 per symbol/interval. It stores 1m, 5m, 30m and 1h bars, derives 10m bars from two 5m candles, and upserts each symbol's batch atomically through `nexus_upsert_market_candles`. The current history request is capped at 500 1m, 500 30m, 500 1h, 1,000 5m source candles and up to 500 derived 10m candles per symbol. Partial failures are returned explicitly rather than represented as full success.
