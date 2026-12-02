@@ -46,4 +46,5 @@ export type WorkspaceOverview = {
   alerts_by_status: Record<string, number>;
   alerts_by_severity: Record<string, number>;
   approvals: Record<string, number>;
+  saved_strategies: number; backtest_runs: number; stored_market_observations: number;
 };
