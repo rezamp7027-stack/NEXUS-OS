@@ -13,7 +13,7 @@
 
 ## Verified foundation
 
-- Twelve ordered migrations are applied to the dedicated NEXUS-OS Supabase project.
+- Fourteen ordered migrations are applied to the dedicated NEXUS-OS Supabase project.
 - 25 public tables exist; all 25 have RLS enabled, including the tenant-scoped OHLCV candle history table. The strategy backtest tables and atomic persistence RPC are represented by migration 0007; migration 0008 indexes the creator foreign key.
 - Client roles are read-only by default; privileged database writes are not exposed as broad table grants.
 - Workspace provisioning uses an authenticated SECURITY INVOKER RPC wrapper and a private SECURITY DEFINER worker.
@@ -23,7 +23,7 @@
 - GitHub Actions run [46841183948](https://github.com/rezamp7027-stack/NEXUS-OS/actions/runs/46841183948) passed Python 3.11, Python 3.13 and Deno Edge Function checks after PR #16 was merged.
 - GitHub Pages run [46841183577](https://github.com/rezamp7027-stack/NEXUS-OS/actions/runs/46841183577) passed frontend regression tests, Playwright browser tests and deployed the web client after PR #16 was merged.
 - Supabase Edge Function `nexus-api` is ACTIVE (version 12) with Gateway JWT verification enabled and user-scoped workspace, overview, strategy-backtest history and persistence routes.
-- Supabase Edge Function `nexus-market` is ACTIVE (version 1) with JWT verification enabled. It authorizes owner/admin/analyst membership, retrieves up to 500 OHLCV candles per interval for 20 USDT spot pairs from Binance/Bybit, derives 10m candles and persists idempotently through a service-role-only RPC. The authenticated UI exposes a full-market sync action.
+- Supabase Edge Function `nexus-market` is ACTIVE (version 2) with JWT verification enabled. It authorizes owner/admin/analyst membership, retrieves up to 500 candles for 1m/30m/1h, up to 1,000 5m source candles and derives up to 500 10m candles for 20 USDT spot pairs from Binance/Bybit, derives 10m candles and persists idempotently through a service-role-only RPC. The authenticated UI exposes a full-market sync action.
 - Supabase Edge Function `nexus-ingest` is ACTIVE (version 8) with Gateway JWT verification enabled. It normalizes both full gateway and function-relative routes, checks caller membership and role, then delegates all durable ingestion writes to an atomic database RPC restricted to `service_role`.
 - Edge Function deployments were made from the matching GitHub source files. `supabase/config.toml` now keeps `verify_jwt = true` for both user-authenticated functions, matching deployed configuration.
 - Market CSV ingestion uses migration `0006_atomic_market_ingestion`: asset and observation writes execute in one database transaction; on failure, those writes roll back and the ingestion run is retained as failed.
