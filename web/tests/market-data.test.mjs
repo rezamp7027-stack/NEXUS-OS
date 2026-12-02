@@ -1,5 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+const source=readFileSync(new URL("../market.js",import.meta.url),"utf8");
 import { aggregateCandles, calculateEMA, calculateRSI } from "../market.js";
 
 test("10-minute aggregation preserves OHLCV and aligns to UTC epoch buckets", () => {
