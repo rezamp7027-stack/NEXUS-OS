@@ -6,7 +6,7 @@ The Markets page supports 20 USDT spot pairs:
 
 BTC, ETH, BNB, SOL, XRP, ADA, DOGE, TRX, TON, LINK, AVAX, DOT, LTC, BCH, XLM, NEAR, UNI, ETC, APT and ATOM.
 
-Supported chart intervals: 1m, 5m, 10m, 30m and 1h. Binance native intervals are used for 1m, 5m, 30m and 1h. The 10m interval is derived from UTC-aligned 1m candles using first open, maximum high, minimum low, last close and summed volume/turnover. It is not labelled as a native exchange interval.
+Supported chart intervals: 1m, 5m, 10m, 30m and 1h. Binance native intervals are used for 1m, 5m, 30m and 1h. The 10m interval is derived from UTC-aligned 5m candles using first open, maximum high, minimum low, last close and summed volume/turnover. It is not labelled as a native exchange interval.
 
 ## Providers and provenance
 
@@ -27,14 +27,14 @@ Migration 20261202111534_market_candles_ohlcv_storage adds public.market_candles
 - The nexus_upsert_market_candles RPC is executable only by service_role.
 - The authenticated nexus-market Edge Function checks the caller's workspace membership and role before using its server-only client to call the RPC.
 - Upserts are idempotent on the candle key, so re-syncing updates provisional candles and does not create duplicates.
-- Every sync creates an ingestion_runs record and updates the registered Binance/Bybit source status.
+- Each per-symbol batch creates an ingestion_runs record linked to the NEXUS multi-exchange sync source and updates the registered Binance/Bybit source status.
 - The authenticated nexus-api exposes GET /workspaces/{workspace_id}/market-candles?symbol=BTCUSDT&timeframe=5m&limit=500; the route checks membership and RLS remains active.
 
 ## Full-universe history sync
 
-Users with owner, admin or analyst role can select "Sync full market history" in the Markets page. The function fetches the four native intervals for all 20 assets, derives the 10m series from the 1m response, and persists the data in per-symbol atomic upsert batches.
+Users with owner, admin or analyst role can select "Sync full market history" in the Markets page. The function fetches the four native intervals for all 20 assets, derives the 10m series from the 5m response, and persists the data in per-symbol atomic upsert batches.
 
-A complete sync requests up to 500 candles per asset per interval: 20 assets × (500 × 1m + 500 × 5m + 500 × 10m + 500 × 30m + 500 × 1h), or up to 50,000 rows before overlap/upsert. Unsupported pairs, exchange rate limits, regional network restrictions and provider outages are returned as per-symbol failures; partial results are not reported as full success.
+A complete sync requests up to 500 candles for 1m, 30m and 1h, up to 1,000 5m candles as the source for up to 500 derived 10m candles: approximately 3,000 rows per asset, or up to 60,000 rows across 20 assets before overlap/upsert. Unsupported pairs, exchange rate limits, regional network restrictions and provider outages are returned as per-symbol failures; partial results are not reported as full success.
 
 After sync, the selected chart is refreshed from persisted Supabase history while the live WebSocket remains connected to the active exchange feed.
 
