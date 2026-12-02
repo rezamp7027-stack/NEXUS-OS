@@ -67,6 +67,7 @@ export default function DashboardMarket({ workspace, lang }: { workspace: Worksp
   }, [workspace.id]);
 
   const btc = assets.find(x => x.symbol === "BTCUSDT")?.candles || [];
+  const stale = !!updatedAt && Date.now() - Date.parse(updatedAt) > 30 * 60 * 1000;
   const chartData = useMemo(() => btc.map(c => ({
     time: new Date(c.open_time).getTime(),
     label: new Date(c.open_time).toLocaleTimeString(fa ? "fa-IR" : "en-GB", { hour: "2-digit", minute: "2-digit" }),
@@ -108,6 +109,6 @@ export default function DashboardMarket({ workspace, lang }: { workspace: Worksp
         </div>
       </div>}
     {error && <div className="feedback error">{error}</div>}
-    <div className="market-data-foot"><Activity size={13}/><span>{updatedAt ? (fa ? "آخرین ذخیره‌سازی: " : "Last persisted: ") + new Date(updatedAt).toLocaleString(fa ? "fa-IR" : "en-GB") : (fa ? "زمان ذخیره‌سازی در دسترس نیست" : "Persisted timestamp unavailable")}</span><span>{fa ? "منبع: Supabase" : "Source: Supabase"}</span></div>
+    <div className={stale?"market-data-foot is-stale":"market-data-foot"}><Activity size={13}/><span>{updatedAt ? (fa ? "آخرین ذخیره‌سازی: " : "Last persisted: ") + new Date(updatedAt).toLocaleString(fa ? "fa-IR" : "en-GB") : (fa ? "زمان ذخیره‌سازی در دسترس نیست" : "Persisted timestamp unavailable")}</span><span>{fa ? "منبع: Supabase" : "Source: Supabase"}</span>{stale&&<strong>{fa?"تاریخچه قدیمی‌تر از ۳۰ دقیقه":"Persisted history older than 30 minutes"}</strong>}</div>
   </section>;
 }
