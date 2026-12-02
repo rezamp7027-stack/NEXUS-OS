@@ -161,12 +161,12 @@ export function mountMarketTerminal(root, options = {}) {
     const lib=await chartLibraryPromise;
     if(disposed)return;
     const host=$("mkt-chart");
-    chart=lib.createChart(host,{autoSize:true,layout:{background:{type:lib.ColorType.Solid,color:"#ffffff"},textColor:"#64748b",fontFamily:"Manrope, Vazirmatn, sans-serif"},grid:{vertLines:{color:"#eef2f7"},horzLines:{color:"#eef2f7"}},rightPriceScale:{borderColor:"#e2e8f0",scaleMargins:{top:0.08,bottom:0.26}},timeScale:{borderColor:"#e2e8f0",timeVisible:true,secondsVisible:false},crosshair:{mode:lib.CrosshairMode.Normal}});
-    candleSeries=chart.addSeries(lib.CandlestickSeries,{upColor:"#16a37a",downColor:"#e05260",borderUpColor:"#16a37a",borderDownColor:"#e05260",wickUpColor:"#16a37a",wickDownColor:"#e05260",priceLineVisible:true});
+    chart=lib.createChart(host,{autoSize:true,layout:{background:{type:lib.ColorType.Solid,color:"#120e1a"},textColor:"#c4b5d7",fontFamily:"Manrope, Vazirmatn, sans-serif"},grid:{vertLines:{color:"#2a2036"},horzLines:{color:"#2a2036"}},rightPriceScale:{borderColor:"#3a2b4d",scaleMargins:{top:0.08,bottom:0.26}},timeScale:{borderColor:"#3a2b4d",timeVisible:true,secondsVisible:false},crosshair:{mode:lib.CrosshairMode.Normal}});
+    candleSeries=chart.addSeries(lib.CandlestickSeries,{upColor:"#34d399",downColor:"#fb7185",borderUpColor:"#34d399",borderDownColor:"#fb7185",wickUpColor:"#34d399",wickDownColor:"#fb7185",priceLineVisible:true});
     volumeSeries=chart.addSeries(lib.HistogramSeries,{priceFormat:{type:"volume"},priceScaleId:"volume",lastValueVisible:false,priceLineVisible:false});
     chart.priceScale("volume").applyOptions({scaleMargins:{top:0.82,bottom:0}});
-    ema20Series=chart.addSeries(lib.LineSeries,{color:"#d69e36",lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
-    ema50Series=chart.addSeries(lib.LineSeries,{color:"#6475d8",lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
+    ema20Series=chart.addSeries(lib.LineSeries,{color:"#fbbf24",lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
+    ema50Series=chart.addSeries(lib.LineSeries,{color:"#a78bfa",lineWidth:2,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false});
     chart.subscribeCrosshairMove(param=>{
       if(!param?.time||!param.seriesData)return;
       const bar=param.seriesData.get(candleSeries); if(!bar)return;
@@ -177,7 +177,7 @@ export function mountMarketTerminal(root, options = {}) {
   function setChartData(data) {
     candles=data;
     candleSeries.setData(data.map(chartTime));
-    volumeSeries.setData(data.map(x=>({time:x.time,value:x.volume,color:x.close>=x.open?"rgba(22,163,122,.35)":"rgba(224,82,96,.35)"})));
+    volumeSeries.setData(data.map(x=>({time:x.time,value:x.volume,color:x.close>=x.open?"rgba(52,211,153,.28)":"rgba(251,113,133,.28)"})));
     ema20Series.setData(emaPoints(data,20));ema50Series.setData(emaPoints(data,50));
     ema20Series.applyOptions({visible:showEma20});ema50Series.applyOptions({visible:showEma50});
     chart.timeScale().fitContent();updateTechnical(data);
@@ -191,12 +191,12 @@ export function mountMarketTerminal(root, options = {}) {
       const grouped=aggregateCandles(rawCandles,600);
       const next=grouped[grouped.length-1];if(!next)return;
       const last=candles[candles.length-1];
-      if(!last||next.time>last.time){candles.push(next);candles=candles.slice(-1000);candleSeries.update(chartTime(next));volumeSeries.update({time:next.time,value:next.volume,color:next.close>=next.open?"rgba(22,163,122,.35)":"rgba(224,82,96,.35)"});}
-      else if(next.time===last.time){candles[candles.length-1]=next;candleSeries.update(chartTime(next));volumeSeries.update({time:next.time,value:next.volume,color:next.close>=next.open?"rgba(22,163,122,.35)":"rgba(224,82,96,.35)"});}
+      if(!last||next.time>last.time){candles.push(next);candles=candles.slice(-1000);candleSeries.update(chartTime(next));volumeSeries.update({time:next.time,value:next.volume,color:next.close>=next.open?"rgba(52,211,153,.28)":"rgba(251,113,133,.28)"});}
+      else if(next.time===last.time){candles[candles.length-1]=next;candleSeries.update(chartTime(next));volumeSeries.update({time:next.time,value:next.volume,color:next.close>=next.open?"rgba(52,211,153,.28)":"rgba(251,113,133,.28)"});}
     } else {
       const last=candles[candles.length-1];
-      if(!last||candle.time>last.time){candles.push(candle);candles=candles.slice(-1000);candleSeries.update(chartTime(candle));volumeSeries.update({time:candle.time,value:candle.volume,color:candle.close>=candle.open?"rgba(22,163,122,.35)":"rgba(224,82,96,.35)"});}
-      else if(candle.time===last.time){candles[candles.length-1]=candle;candleSeries.update(chartTime(candle));volumeSeries.update({time:candle.time,value:candle.volume,color:candle.close>=candle.open?"rgba(22,163,122,.35)":"rgba(224,82,96,.35)"});}
+      if(!last||candle.time>last.time){candles.push(candle);candles=candles.slice(-1000);candleSeries.update(chartTime(candle));volumeSeries.update({time:candle.time,value:candle.volume,color:candle.close>=candle.open?"rgba(52,211,153,.28)":"rgba(251,113,133,.28)"});}
+      else if(candle.time===last.time){candles[candles.length-1]=candle;candleSeries.update(chartTime(candle));volumeSeries.update({time:candle.time,value:candle.volume,color:candle.close>=candle.open?"rgba(52,211,153,.28)":"rgba(251,113,133,.28)"});}
     }
     const last=candles[candles.length-1];if(last){updateTechnical(candles);$("mkt-price").textContent=formatPrice(last.close);}
     if(candles.length>20) {ema20Series.setData(emaPoints(candles,20));ema50Series.setData(emaPoints(candles,50));}
