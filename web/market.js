@@ -157,7 +157,7 @@ export function mountMarketTerminal(root, options = {}) {
   }
   async function ensureChart() {
     if(chart)return;
-    if(!chartLibraryPromise) chartLibraryPromise=import("https://cdn.jsdelivr.net/npm/lightweight-charts@5.0.8/+esm").catch(()=>import("https://esm.sh/lightweight-charts@5.0.8")).catch(error=>{chartLibraryPromise=null;throw error;});
+    if(!chartLibraryPromise) chartLibraryPromise=import("lightweight-charts").catch(error=>{chartLibraryPromise=null;throw error;});
     const lib=await chartLibraryPromise;
     if(disposed)return;
     const host=$("mkt-chart");
