@@ -121,5 +121,5 @@ Deno.serve(withSupabase({auth:"user"},async(req,ctx)=>{
     workspace_id:workspaceId,symbols_requested:SYMBOLS.length,symbols_succeeded:SYMBOLS.length-failures.length,
     symbols_failed:failures.length,candles_upserted:written,providers,timeframes,failures,
     duration_ms:Date.now()-started,completed_at:new Date().toISOString()};
-  return json(response,failures.length===SYMBOLS.length?502:200);
+  return json(response,200);
 }));
