@@ -32,10 +32,17 @@ Deno.serve(withSupabase({auth:"user"},async(req,ctx)=>{
   if(req.method==="GET"&&p.length===3&&p[0]==="workspaces"&&UUID.test(p[1])&&p[2]==="overview"){
    const wid=p[1],{data:m,error:me}=await ctx.supabase.from("workspace_members").select("role").eq("workspace_id",wid).eq("user_id",user.id).maybeSingle();
    if(me)return json({error:"Workspace access check failed."},502);if(!m)return json({error:"Workspace not found."},404);
-   const [s,r,a]=await Promise.all([ctx.supabase.from("data_sources").select("id,status").eq("workspace_id",wid),ctx.supabase.from("ingestion_runs").select("id,status").eq("workspace_id",wid),ctx.supabase.from("alerts").select("id,status,severity").eq("workspace_id",wid)]);
+   const [s,r,a,strategies,backtests,observations]=await Promise.all([
+     ctx.supabase.from("data_sources").select("id,status").eq("workspace_id",wid),
+     ctx.supabase.from("ingestion_runs").select("id,status").eq("workspace_id",wid),
+     ctx.supabase.from("alerts").select("id,status,severity").eq("workspace_id",wid),
+     ctx.supabase.from("strategy_lab_runs").select("id",{count:"exact",head:true}).eq("workspace_id",wid),
+     ctx.supabase.from("strategy_backtest_runs").select("id",{count:"exact",head:true}).eq("workspace_id",wid),
+     ctx.supabase.from("market_observations").select("id",{count:"exact",head:true}).eq("workspace_id",wid)
+    ]);
    const ap=["owner","admin"].includes(m.role)?await ctx.supabase.from("approvals").select("id,status").eq("workspace_id",wid):{data:[],error:null};
-   if(s.error||r.error||a.error||ap.error)return json({error:"Workspace overview query failed."},502);
-   return json({workspace_id:wid,role:m.role,data_sources:count(s.data,"status"),ingestion_runs:count(r.data,"status"),alerts_by_status:count(a.data,"status"),alerts_by_severity:count(a.data,"severity"),approvals:count(ap.data,"status")});
+   if(s.error||r.error||a.error||strategies.error||backtests.error||observations.error||ap.error)return json({error:"Workspace overview query failed."},502);
+   return json({workspace_id:wid,role:m.role,data_sources:count(s.data,"status"),ingestion_runs:count(r.data,"status"),alerts_by_status:count(a.data,"status"),alerts_by_severity:count(a.data,"severity"),approvals:count(ap.data,"status"),saved_strategies:strategies.count??0,backtest_runs:backtests.count??0,stored_market_observations:observations.count??0});
   }
 
   if(req.method==="GET"&&p.length===3&&p[0]==="workspaces"&&UUID.test(p[1])&&p[2]==="strategy-backtests"){
