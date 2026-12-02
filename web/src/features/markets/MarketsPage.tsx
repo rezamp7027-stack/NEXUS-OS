@@ -1,0 +1,26 @@
+import { useEffect, useRef } from "react";
+import { CandlestickChart } from "lucide-react";
+import { messages, type Language } from "../../lib/i18n";
+import { MARKET_URL, nexusFetch, type Workspace } from "../../lib/backend";
+import { mountMarketTerminal, unmountMarketTerminal } from "../../../market.js";
+
+type Row = Record<string, unknown>;
+
+function PageHeader({eyebrow,title,description}:{eyebrow:string;title:string;description:string}) {
+  return <div className="page-header"><div><span className="eyebrow">{eyebrow}</span><h1>{title}</h1><p>{description}</p></div></div>;
+}
+
+export default function MarketsPage({lang,workspace,role}:{lang:Language;workspace:Workspace;role:string}) {
+  const root=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    if(!root.current)return;
+    const cleanup=mountMarketTerminal(root.current,{lang,canSync:["owner","admin","analyst"].includes(role),onSync:async(symbol="BTCUSDT",timeframe="5m")=>{
+      const sync=await nexusFetch<Row>("",{method:"POST",body:JSON.stringify({workspace_id:workspace.id})},MARKET_URL);
+      const params=new URLSearchParams({symbol,timeframe,limit:"500"});
+      const history=await nexusFetch<Row[]>(`/workspaces/${workspace.id}/market-candles?${params.toString()}`);
+      return {...sync,history};
+    }});
+    return ()=>{cleanup?.();unmountMarketTerminal();};
+  },[lang,workspace.id,role]);
+  return <><PageHeader eyebrow="MARKET INTELLIGENCE / 02" title={messages[lang].markets} description="Exchange REST + WebSocket · Binance primary · Bybit fallback · Persisted OHLCV history"/><div className="legacy-market-host" ref={root}/></>;
+}
