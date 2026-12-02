@@ -130,3 +130,17 @@ test("viewer cannot open approvals by typing the protected route directly", asyn
   await expect(page).toHaveURL(/#\/$/);
   await expect(page.getByRole("heading", { name: /Market intelligence|هوشمندی بازار/ })).toBeVisible();
 });
+
+
+test("authentication layout has no horizontal overflow at all required viewport widths", async ({ page }) => {
+  await page.goto("/");
+  for (const width of [360, 390, 430, 768, 1024, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(page.locator("#root .auth-card")).toBeVisible();
+    const dimensions = await page.evaluate(() => ({
+      width: document.documentElement.scrollWidth,
+      viewport: window.innerWidth
+    }));
+    expect(dimensions.width, `horizontal overflow at ${width}px`).toBeLessThanOrEqual(dimensions.viewport + 1);
+  }
+});
