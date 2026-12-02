@@ -50,3 +50,16 @@ test("auth diagnostics explain Supabase hosted email delivery restrictions",()=>
  assert.ok(app.includes("email_address_not_authorized"));
  assert.ok(app.includes("SMTP اختصاصی"));
 });
+
+test("sign-out is wired to a guarded Supabase local-session logout flow",()=>{
+ assert.match(app,/async function logout\(\)[\s\S]*?sb\.auth\.signOut\(\{scope:"local"\}\)/);
+ assert.match(app,/\$\("#logout-btn"\)\.onclick=logout/);
+ assert.match(app,/Sign out failed/);
+ assert.match(app,/S\.data=\{\};S\.errors=\[\]/);
+});
+test("Pixelva Web brand mark and dark violet theme are present",()=>{
+ assert.match(html,/pixelva-mark/);
+ assert.match(html,/BY PIXELVA WEB/);
+ assert.match(css,/Pixelva Web visual system/);
+ assert.match(css,/\.logout-btn:hover/);
+});
