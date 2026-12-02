@@ -89,7 +89,7 @@ test("authenticated dashboard uses workspace-scoped API data and displays real h
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await expect(page.getByText("E2E Workspace")).toBeVisible();
+  await expect(page.getByText("E2E Workspace").first()).toBeVisible();
   await expect(page.getByText(/API healthy|API سالم/)).toBeVisible();
   await expect(page.getByText(/Persisted market snapshot|نمای بازار ذخیره‌شده/)).toBeVisible();
   await expect(page.locator(".metric-card").filter({ hasText: "Saved strategies" }).locator("strong")).toHaveText("3");
@@ -125,7 +125,7 @@ test("viewer cannot open approvals by typing the protected route directly", asyn
     await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify(body), headers: { "access-control-allow-origin": "*" } });
   });
   await page.goto("/#/approvals");
-  await expect(page.getByText("Viewer Space")).toBeVisible();
+  await expect(page.getByText("Viewer Space").first()).toBeVisible();
   await expect(page).toHaveURL(/#\/$/);
   await expect(page.getByRole("heading", { name: /Market intelligence|هوشمندی بازار/ })).toBeVisible();
 });
