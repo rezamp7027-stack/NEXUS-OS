@@ -13,13 +13,13 @@ export default function MarketsPage({lang,workspace,role}:{lang:Language;workspa
   const root=useRef<HTMLDivElement>(null);
   useEffect(()=>{
     if(!root.current)return;
-    const cleanup=mountMarketTerminal(root.current,{lang,canSync:["owner","admin","analyst"].includes(role),onSync:async(symbol="BTCUSDT",timeframe="5m")=>{
+    mountMarketTerminal(root.current,{lang,canSync:["owner","admin","analyst"].includes(role),onSync:async(symbol="BTCUSDT",timeframe="5m")=>{
       const sync=await nexusFetch<Row>("",{method:"POST",body:JSON.stringify({workspace_id:workspace.id})},MARKET_URL);
       const params=new URLSearchParams({symbol,timeframe,limit:"500"});
       const history=await nexusFetch<Row[]>(`/workspaces/${workspace.id}/market-candles?${params.toString()}`);
       return {...sync,history};
     }});
-    return ()=>{cleanup?.();unmountMarketTerminal();};
+    return ()=>{unmountMarketTerminal();};
   },[lang,workspace.id,role]);
   return <><PageHeader eyebrow="MARKET INTELLIGENCE / 02" title={messages[lang].markets} description="Exchange REST + WebSocket · Binance primary · Bybit fallback · Persisted OHLCV history"/><div className="legacy-market-host" ref={root}/></>;
 }
