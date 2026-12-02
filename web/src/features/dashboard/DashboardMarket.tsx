@@ -58,13 +58,13 @@ export default function DashboardMarket({ workspace, lang }: { workspace: Worksp
     setUpdatedAt(timestamps.sort().at(-1) || null);
     if (results.every(x => x.error)) setError(fa ? "تاریخچه ذخیره‌شده بازار در دسترس نیست." : "Persisted market history is unavailable.");
     setLoading(false);
-  }
+  }, [workspace.id, fa]);
 
   useEffect(() => {
     const controller = new AbortController();
     void load(controller.signal);
     return () => controller.abort();
-  }, [workspace.id]);
+  }, [load]);
 
   const btc = assets.find(x => x.symbol === "BTCUSDT")?.candles;
   const stale = !!updatedAt && Date.now() - Date.parse(updatedAt) > 30 * 60 * 1000;
