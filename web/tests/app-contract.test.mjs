@@ -65,3 +65,10 @@ test("Pixelva Web brand mark and dark violet theme are present",()=>{
  assert.match(css,/Pixelva Web visual system/);
  assert.match(css,/\.logout-btn:hover/);
 });
+
+test("strategy backtest history and trade ledgers are exposed in the web client",()=>{
+ assert.ok(app.includes('backtests:api("/workspaces/"+id+"/strategy-backtests")'));
+ assert.ok(app.includes("function showBacktestTrades(id)"));
+ assert.ok(app.includes("/strategy-backtests/"));
+ assert.ok(app.includes("view-backtest-trades"));
+});
