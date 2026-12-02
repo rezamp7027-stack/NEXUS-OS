@@ -90,9 +90,13 @@ Never commit `.env`, Supabase secret/service-role keys, access tokens, private k
 The connected foundation, authenticated API/ingestion services and web client are deployed as an MVP, but NEXUS OS is **not production-certified or ready for general public use**. The tested XAUUSD rule set currently has negative expectancy on the limited pilot sample and must not be used for live trading. One confirmed Auth user, one workspace and one membership now exist; real-user end-to-end flows and a positive CSV ingestion are still unverified. Remaining gates include Supabase Auth redirect/SMTP hardening, provider-approved market-data ingestion, background jobs, least-privilege analytics access, monitoring, backups and restore drills. The hosted Deepnote Streamlit app is currently unavailable because its project machine is stopped. Track these in [production readiness](docs/production-readiness.md) and [roadmap](docs/roadmap.md).
 
 
+## Live crypto market data
+
+The Markets page uses Binance Spot public REST/WebSocket as its primary feed and Bybit Spot as a secondary fallback. It supports 20 major USDT spot pairs and 1m, 5m, 10m, 30m and 1h chart intervals. The 10m interval is derived from UTC-aligned 1m candles; it is not misrepresented as a native exchange interval. The chart includes candles, volume, EMA 20/50 overlays, RSI 14 and MACD histogram readout. Provider records and the 20-asset universe are registered in the active workspace. This browser-side terminal does not persist every tick/candle; scheduled server-side ingestion, durable OHLCV storage, freshness monitoring and provider licensing review remain production gates. See [market data documentation](docs/market-data.md).
+
 ## Web Command Center
 
-- **Static web client:** `web/index.html`, bilingual Persian/English, responsive dashboard, Supabase Auth, workspace management, market observations, CSV ingestion, alerts, approvals and saved strategy-lab history.
+- **Static web client:** `web/index.html`, bilingual Persian/English, responsive dashboard, Supabase Auth, workspace management, live crypto market terminal (20 USDT spot pairs; 1m/5m/10m/30m/1h), candlestick/volume/EMA/RSI/MACD charting, market observations, CSV ingestion, alerts, approvals and saved strategy-lab history.
 - **Hosting:** GitHub Pages deployment workflow at `.github/workflows/pages.yml`; expected URL: https://rezamp7027-stack.github.io/NEXUS-OS/.
 - **Runtime:** browser client calls the existing authenticated `nexus-api` and `nexus-ingest` Edge Functions. Only the Supabase publishable key is public; no service-role credentials are shipped to the browser.
 - **Auth setup:** configure the GitHub Pages URL in Supabase Authentication → URL Configuration as documented in `web/README.md`.
