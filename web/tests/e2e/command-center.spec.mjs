@@ -54,6 +54,10 @@ async function mockBackend(page) {
       body = [];
     } else if (path.endsWith("/strategy-lab-runs")) {
       body = [{ id: "run-001", strategy_key: "liquidity-test", symbol: "XAUUSD", entry_timeframe: "5m", metrics: { trades: 100, win_rate_pct: 42, profit_factor: 1.2, expectancy_R: 0.1 }, status: "completed" }];
+    } else if (path.endsWith("/strategy-backtests/backtest-001/trades")) {
+      body = [{ side: "Long", leg: "target", entry_time: "2026-12-01T10:00:00Z", exit_time: "2026-12-01T10:15:00Z", entry_price: 2300, stop_price: 2290, target_price: 2320, exit_price: 2320, result_r: 2, exit_reason: "target_hit" }];
+    } else if (path.endsWith("/strategy-backtests")) {
+      body = [{ id: "backtest-001", strategy_key: "liquidity-v2", symbol: "XAUUSD", entry_timeframe: "5m", structure_timeframe: "1h", metrics: { trades: 25, win_rate_pct: 44, profit_factor: 1.35, expectancy_R: 0.22 }, status: "completed" }];
     } else if (path.endsWith("/market-observations") && method === "POST") {
       hasImportedMarketData = true;
       body = { status: "succeeded", records_written: 2, records_seen: 2 };
@@ -246,4 +250,14 @@ test("sign-out returns the user to the authentication screen", async ({ page }) 
   await expect(page.locator("#auth-view")).toBeVisible();
   await expect(page.locator("#app-view")).toBeHidden();
   await expect(page.locator("#auth-title")).toContainText("ورود");
+});
+
+test("strategy page exposes persisted XAUUSD backtests and their trade ledger", async ({ page }) => {
+  await signIn(page);
+  await page.locator('[data-page="strategy"]').click();
+  await expect(page.getByText("بک‌تست‌های XAUUSD")).toBeVisible();
+  await page.locator(".view-backtest-trades").click();
+  await expect(page.locator("#detail-modal")).toBeVisible();
+  await expect(page.locator("#detail-body")).toContainText("Long");
+  await expect(page.locator("#detail-body")).toContainText("target_hit");
 });
