@@ -1,0 +1,239 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
+import { AnimatePresence, motion } from "framer-motion";
+import {
+  Activity, AlertTriangle, ArrowDownToLine, ArrowLeftRight, Bell, CandlestickChart, CheckCircle2,
+  ChevronDown, CircleHelp, Database, FileClock, FileUp, FlaskConical, Gauge, Globe2, LayoutDashboard,
+  LogOut, Menu, Plus, RefreshCw, Search, Settings2, ShieldCheck, Wallet, X
+} from "lucide-react";
+import type { Session } from "@supabase/supabase-js";
+import { DEEPNOTE_URL, INGEST_URL, MARKET_URL, nexusFetch, supabase, type Workspace, type WorkspaceOverview } from "./lib/backend";
+import { messages, type Language } from "./lib/i18n";
+import { mountMarketTerminal, unmountMarketTerminal } from "../market.js";
+import { parseCsvText } from "../core.js";
+
+type Row = Record<string, unknown>;
+type AuthMode = "login" | "signup" | "recovery";
+const navGroups = [
+  { title: "command", items: [{ key: "overview", label: "overview", icon: LayoutDashboard }] },
+  { title: "intelligence", items: [{ key: "markets", label: "markets", icon: CandlestickChart }] },
+  { title: "research", items: [{ key: "strategy", label: "strategy", icon: FlaskConical }, { key: "backtests", label: "backtests", icon: Activity }] },
+  { title: "operations", items: [{ key: "sources", label: "sources", icon: Database }, { key: "ingestion", label: "ingestion", icon: FileUp }, { key: "alerts", label: "alerts", icon: Bell }] },
+  { title: "workspace", items: [{ key: "approvals", label: "approvals", icon: ShieldCheck }] },
+  { title: "system", items: [{ key: "settings", label: "settings", icon: Settings2 }] }
+] as const;
+
+function AuthScreen({ lang, onLanguage, onSession }: { lang: Language; onLanguage: () => void; onSession: (s: Session) => void }) {
+  const t = messages[lang];
+  const [mode, setMode] = useState<AuthMode>("login");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState("");
+  const [error, setError] = useState(false);
+  const redirect = () => window.location.href.split("#")[0] + "#/";
+  const submit = async (e: FormEvent) => {
+    e.preventDefault(); setBusy(true); setFeedback(""); setError(false);
+    try {
+      if (mode === "recovery") {
+        const { error: err } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: redirect() });
+        if (err) throw err;
+        setFeedback(lang === "fa" ? "در صورت وجود حساب، لینک بازیابی ارسال شد." : "If the account exists, a recovery link has been sent.");
+      } else if (mode === "signup") {
+        if (password.length < 8 || password !== confirm) throw new Error(lang === "fa" ? "رمز باید حداقل ۸ نویسه باشد و با تکرار آن یکسان باشد." : "Use at least 8 characters and make sure passwords match.");
+        const { data, error: err } = await supabase.auth.signUp({ email, password, options: { emailRedirectTo: redirect() } });
+        if (err) throw err;
+        if (data.session) onSession(data.session);
+        else setFeedback(lang === "fa" ? "حساب ایجاد شد؛ ایمیل را برای تأیید بررسی کنید." : "Account created. Check your email to confirm it.");
+      } else {
+        const { data, error: err } = await supabase.auth.signInWithPassword({ email, password });
+        if (err) throw err;
+        if (!data.session) throw new Error("No authenticated session was returned.");
+        onSession(data.session);
+      }
+    } catch (err) { setError(true); setFeedback(err instanceof Error ? err.message : "Authentication failed."); }
+    finally { setBusy(false); }
+  };
+  return <main className="auth-screen" dir={lang === "fa" ? "rtl" : "ltr"}>
+    <div className="auth-art"><div className="orb orb-a" /><div className="orb orb-b" /><div className="auth-grid" />
+      <div className="auth-brand"><div className="brand-mark">N</div><span>NEXUS <b>OS</b></span></div>
+      <div className="auth-copy"><span className="eyebrow">QUANTITATIVE INTELLIGENCE PLATFORM</span><h1>{t.authSubtitle}</h1><p>{t.authHint}</p><div className="auth-quote"><Activity size={17} /> MARKET DATA · RESEARCH · EXECUTION INTELLIGENCE</div></div>
+      <div className="auth-credit">DESIGNED WITH <b>PIXELVA WEB</b></div>
+    </div>
+    <section className="auth-panel"><button className="language-toggle" onClick={onLanguage}><Globe2 size={16}/>{t.language}</button>
+      <div className="auth-card"><div className="auth-mobile-brand">NEXUS <b>OS</b></div><span className="eyebrow">SECURE WORKSPACE ACCESS</span><h2>{mode === "signup" ? t.signup : mode === "recovery" ? t.reset : t.login}</h2><p>{t.authHint}</p>
+        <form onSubmit={submit}><label>{t.email}<input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} /></label>
+          {mode !== "recovery" && <label>{t.password}<input type="password" autoComplete={mode === "signup" ? "new-password" : "current-password"} required value={password} onChange={e=>setPassword(e.target.value)} /></label>}
+          {mode === "signup" && <label>{t.confirm}<input type="password" autoComplete="new-password" required value={confirm} onChange={e=>setConfirm(e.target.value)} /></label>}
+          <button className="button primary wide" disabled={busy}>{busy ? t.loading : mode === "recovery" ? t.reset : mode === "signup" ? t.signup : t.login}</button>
+        </form>
+        {feedback && <div className={error ? "feedback error" : "feedback success"}>{feedback}</div>}
+        <div className="auth-links">{mode !== "login" && <button onClick={()=>{setMode("login");setFeedback("");}}>{t.login}</button>}{mode === "login" && <><button onClick={()=>setMode("signup")}>{t.signup}</button><button onClick={()=>setMode("recovery")}>{t.forgot}</button></>}</div>
+      </div>
+    </section>
+  </main>;
+}
+
+function App() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [lang, setLang] = useState<Language>(() => (localStorage.getItem("nexus-lang") as Language) || "fa");
+  const [workspaces, setWorkspaces] = useState<Workspace[]>([]);
+  const [workspace, setWorkspace] = useState<Workspace | null>(null);
+  const [overview, setOverview] = useState<WorkspaceOverview | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const t = messages[lang];
+  const location = useLocation();
+  const navigate = useNavigate();
+  const direction = lang === "fa" ? "rtl" : "ltr";
+
+  const loadWorkspaces = useCallback(async () => {
+    const rows = await nexusFetch<Workspace[]>("/workspaces");
+    setWorkspaces(rows);
+    setWorkspace(current => current && rows.some(w => w.id === current.id) ? rows.find(w => w.id === current.id)! : rows[0] || null);
+  }, []);
+
+  const loadOverview = useCallback(async (id: string) => {
+    setLoading(true); setError("");
+    try { setOverview(await nexusFetch<WorkspaceOverview>(`/workspaces/${id}/overview`)); }
+    catch (e) { setError(e instanceof Error ? e.message : t.error); }
+    finally { setLoading(false); }
+  }, [t.error]);
+
+  useEffect(() => {
+    let alive = true;
+    supabase.auth.getSession().then(({ data }) => { if (alive) setSession(data.session); });
+    const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
+    return () => { alive = false; listener.subscription.unsubscribe(); };
+  }, []);
+  useEffect(() => { if (session) void loadWorkspaces().catch(e=>setError(e instanceof Error ? e.message : t.error)); else { setWorkspaces([]); setWorkspace(null); setOverview(null); } }, [session, loadWorkspaces, t.error]);
+  useEffect(() => { if (workspace) void loadOverview(workspace.id); else setOverview(null); }, [workspace?.id, loadOverview]);
+
+  const switchLanguage = () => { const next = lang === "fa" ? "en" : "fa"; setLang(next); localStorage.setItem("nexus-lang", next); };
+  const logout = async () => { const { error: err } = await supabase.auth.signOut({ scope: "local" }); if (err) setError(err.message); else { setSession(null); setWorkspace(null); setOverview(null); navigate("/"); } };
+  const createWorkspace = async (name: string, slug: string) => {
+    const result = await nexusFetch<{id:string}>("/workspaces", { method:"POST", body:JSON.stringify({name,slug}) });
+    await loadWorkspaces();
+    const next = workspaces.find(w=>w.id===result.id);
+    if (next) setWorkspace(next);
+    setCreateOpen(false);
+  };
+  const currentKey = location.pathname.split("/").filter(Boolean)[0] || "overview";
+  const activeTitle = (messages[lang] as Record<string,string>)[currentKey] || t.overview;
+
+  if (!session) return <AuthScreen lang={lang} onLanguage={switchLanguage} onSession={setSession} />;
+  return <div className="app-shell" dir={direction}>
+    <aside className={mobileOpen ? "sidebar open" : "sidebar"}>
+      <div className="sidebar-brand"><div className="brand-mark">N</div><div><b>NEXUS <span>OS</span></b><small>INTELLIGENCE TERMINAL</small></div><button className="icon-button mobile-close" onClick={()=>setMobileOpen(false)}><X size={18}/></button></div>
+      <div className="workspace-box"><span>{t.workspace}</span><button onClick={()=>setCreateOpen(true)} className="workspace-select"><Wallet size={15}/><b>{workspace?.name || t.selectWorkspace}</b><ChevronDown size={15}/></button></div>
+      <nav className="side-nav">{navGroups.map(group=><div className="nav-group" key={group.title}><span className="nav-heading">{t[group.title as keyof typeof t]}</span>{group.items.map(item=>{const Icon=item.icon;return <Link key={item.key} to={item.key==="overview"?"/":`/${item.key}`} onClick={()=>setMobileOpen(false)} className={currentKey===item.key?"nav-link active":"nav-link"}><Icon size={17}/><span>{t[item.label as keyof typeof t]}</span>{currentKey===item.key&&<i/>}</Link>;})}</div>)}</nav>
+      <div className="sidebar-bottom"><div className="profile-chip"><div className="avatar">{(session.user.email||"N").slice(0,1).toUpperCase()}</div><div><b>{session.user.email?.split("@")[0]}</b><small>{overview?.role || "authenticated"}</small></div></div><button className="nav-link logout" onClick={logout}><LogOut size={17}/><span>{t.signout}</span></button><div className="studio-credit">BY <b>PIXELVA WEB</b></div></div>
+    </aside>
+    {mobileOpen && <button className="mobile-backdrop" aria-label="Close navigation" onClick={()=>setMobileOpen(false)}/>}
+    <main className="main-area"><header className="topbar"><div className="topbar-left"><button className="icon-button mobile-menu" onClick={()=>setMobileOpen(true)}><Menu size={19}/></button><div className="breadcrumb"><span>NEXUS OS</span><i>/</i><b>{activeTitle}</b></div></div>
+      <div className="topbar-actions"><div className="global-search"><Search size={15}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder={t.search}/></div><span className="connection-pill"><i/>{t.connected}</span><button className="icon-button" title={t.language} onClick={switchLanguage}><Globe2 size={17}/></button><button className="icon-button" title={t.refresh} onClick={()=>workspace&&loadOverview(workspace.id)}><RefreshCw size={17}/></button></div></header>
+      <div className="page-wrap"><AnimatePresence mode="wait"><motion.div key={location.pathname} initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-4}} transition={{duration:.16}}>
+        {error && <div className="error-banner"><AlertTriangle size={16}/>{error}<button onClick={()=>setError("")}><X size={15}/></button></div>}
+        {!workspace ? <EmptyWorkspace t={t} onCreate={()=>setCreateOpen(true)}/> : <Routes>
+          <Route path="/" element={<OverviewPage t={t} overview={overview} workspace={workspace} loading={loading} onRefresh={()=>loadOverview(workspace.id)}/>} />
+          <Route path="/markets" element={<MarketsPage lang={lang} workspace={workspace} role={overview?.role || "viewer"} />} />
+          <Route path="/strategy" element={<ResearchPage t={t} workspace={workspace} kind="strategy-lab-runs"/>} />
+          <Route path="/backtests" element={<ResearchPage t={t} workspace={workspace} kind="strategy-backtests"/>} />
+          <Route path="/sources" element={<ResourcePage t={t} workspace={workspace} resource="data-sources"/>} />
+          <Route path="/ingestion" element={<IngestionPage t={t} workspace={workspace} role={overview?.role || "viewer"}/>} />
+          <Route path="/alerts" element={<ResourcePage t={t} workspace={workspace} resource="alerts"/>} />
+          <Route path="/approvals" element={<ResourcePage t={t} workspace={workspace} resource="approvals"/>} />
+          <Route path="/settings" element={<SettingsPage t={t} session={session} workspace={workspace} overview={overview}/>} />
+          <Route path="*" element={<Navigate to="/" replace/>}/>
+        </Routes>}
+      </motion.div></AnimatePresence></div>
+    </main>
+    {createOpen && <CreateWorkspaceModal t={t} onClose={()=>setCreateOpen(false)} onCreate={createWorkspace}/>}
+  </div>;
+}
+
+function PageHeader({eyebrow,title,description,action}:{eyebrow:string;title:string;description:string;action?:React.ReactNode}) {
+  return <div className="page-header"><div><span className="eyebrow">{eyebrow}</span><h1>{title}</h1><p>{description}</p></div>{action}</div>;
+}
+function EmptyWorkspace({t,onCreate}:{t:typeof messages.fa;onCreate:()=>void}) {
+  return <section className="empty-workspace"><div className="empty-icon"><Wallet size={25}/></div><h2>{t.noWorkspace}</h2><button className="button primary" onClick={onCreate}><Plus size={16}/>{t.createWorkspace}</button></section>;
+}
+function OverviewPage({t,overview,workspace,loading,onRefresh}:{t:typeof messages.fa;overview:WorkspaceOverview|null;workspace:Workspace;loading:boolean;onRefresh:()=>void}) {
+  const total=(v:Record<string,number>|undefined)=>Object.values(v||{}).reduce((a,b)=>a+b,0);
+  const open=Object.entries(overview?.alerts_by_status||{}).filter(([k])=>!["resolved","closed"].includes(k)).reduce((a,[,v])=>a+v,0);
+  const cards=[{label:t.dataSources,value:total(overview?.data_sources),icon:Database},{label:t.ingestionRuns,value:total(overview?.ingestion_runs),icon:ArrowDownToLine},{label:t.openAlerts,value:open,icon:Bell},{label:t.approvalsPending,value:total(overview?.approvals),icon:ShieldCheck}];
+  return <><PageHeader eyebrow="COMMAND CENTER / 01" title={t.welcome} description={t.overviewSub} action={<button className="button secondary" onClick={onRefresh}><RefreshCw size={15}/>{t.refresh}</button>}/>
+    <div className="workspace-banner"><div><span className="eyebrow">ACTIVE WORKSPACE</span><h3>{workspace.name}</h3><small>{workspace.slug} · {overview?.role || "…"}</small></div><div className="banner-status"><i/>{t.connected}</div></div>
+    <div className="metric-grid">{cards.map((c,i)=>{const Icon=c.icon;return <article className="metric-card" key={c.label}><div className="metric-top"><span>{c.label}</span><Icon size={17}/></div><strong>{loading?"—":c.value.toLocaleString()}</strong><small>{t.role}: {overview?.role||"—"}</small><div className="metric-accent" style={{opacity:.45+i*.1}}/></article>;})}</div>
+    <div className="content-grid"><section className="panel"><div className="panel-heading"><div><span className="eyebrow">SYSTEM STATUS</span><h3>{t.diagnostics}</h3></div><span className="status-tag"><i/>{t.connected}</span></div><div className="status-list"><div><span><Activity size={16}/>NEXUS API</span><b>Authenticated</b></div><div><span><Database size={16}/>Supabase Auth / RLS</span><b>Session active</b></div><div><span><CandlestickChart size={16}/>Exchange feed</span><b className="muted">Checked in Markets</b></div></div></section>
+      <section className="panel"><div className="panel-heading"><div><span className="eyebrow">RESEARCH ENVIRONMENT</span><h3>Deepnote</h3></div><FlaskConical size={18}/></div><p className="panel-copy">Quantitative research remains in the connected notebook environment. The browser does not claim to execute notebook cells.</p><a className="button secondary" href={DEEPNOTE_URL} target="_blank" rel="noreferrer">Open research project <ArrowLeftRight size={15}/></a></section></div>
+  </>;
+}
+
+function MarketsPage({lang,workspace,role}:{lang:Language;workspace:Workspace;role:string}) {
+  const root=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    if(!root.current)return;
+    mountMarketTerminal(root.current,{lang,canSync:["owner","admin","analyst"].includes(role),onSync:async()=>{
+      const sync=await nexusFetch<Row>("", {method:"POST",body:JSON.stringify({workspace_id:workspace.id})},MARKET_URL);
+      const history=await nexusFetch<Row[]>(`/workspaces/${workspace.id}/market-candles?symbol=BTCUSDT&timeframe=5m&limit=500`);
+      return {...sync,history};
+    }});
+    return ()=>{unmountMarketTerminal();};
+  },[lang,workspace.id,role]);
+  return <><PageHeader eyebrow="MARKET INTELLIGENCE / 02" title={messages[lang].markets} description="Exchange REST + WebSocket · Binance primary · Bybit fallback · Persisted OHLCV history"/><div className="legacy-market-host" ref={root}/></>;
+}
+
+function useResource<T extends Row = Row>(path:string) {
+  const [rows,setRows]=useState<T[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState("");
+  const refresh=useCallback(async()=>{setLoading(true);setError("");try{setRows(await nexusFetch<T[]>(path));}catch(e){setError(e instanceof Error?e.message:"Request failed");}finally{setLoading(false);}},[path]);
+  useEffect(()=>{void refresh();},[refresh]);
+  return {rows,loading,error,refresh};
+}
+function ResourcePage({t,workspace,resource}:{t:typeof messages.fa;workspace:Workspace;resource:"data-sources"|"alerts"|"approvals"}) {
+  const {rows,loading,error,refresh}=useResource(`/workspaces/${workspace.id}/${resource}`);
+  const title=resource==="data-sources"?t.sources:resource==="alerts"?t.alerts:t.approvals;
+  const cols=resource==="data-sources"?["name","source_type","status","created_at","updated_at"]:resource==="alerts"?["title","severity","status","created_at","resolved_at"]:["action_type","status","requested_at","reviewed_at"];
+  return <><PageHeader eyebrow="DATA OPERATIONS" title={title} description={resource==="approvals"?t.readOnly:"Workspace-scoped records loaded from the authenticated NEXUS API."} action={<button className="button secondary" onClick={refresh}><RefreshCw size={15}/>{t.refresh}</button>}/><DataTable rows={rows} columns={cols} loading={loading} error={error} empty={t.noData}/></>;
+}
+function ResearchPage({t,workspace,kind}:{t:typeof messages.fa;workspace:Workspace;kind:"strategy-lab-runs"|"strategy-backtests"}) {
+  const {rows,loading,error,refresh}=useResource(`/workspaces/${workspace.id}/${kind}`);
+  const [selected,setSelected]=useState<Row|null>(null),[trades,setTrades]=useState<Row[]>([]),[tradeLoading,setTradeLoading]=useState(false);
+  const isBacktest=kind==="strategy-backtests";
+  const openTrades=async(row:Row)=>{setSelected(row);setTradeLoading(true);try{setTrades(await nexusFetch<Row[]>(`/workspaces/${workspace.id}/${kind}/${String(row.id)}/trades`));}catch(e){setTrades([{error:e instanceof Error?e.message:"Could not load ledger"}]);}finally{setTradeLoading(false);}};
+  const metrics=(row:Row)=>row.metrics&&typeof row.metrics==="object"?row.metrics as Row:{};
+  return <><PageHeader eyebrow={isBacktest?"XAUUSD / BACKTEST ARCHIVE":"QUANTITATIVE RESEARCH"} title={isBacktest?t.backtests:t.strategy} description="Persisted backend runs only. Metrics are displayed only when returned by the API." action={<><a className="button secondary" href={DEEPNOTE_URL} target="_blank" rel="noreferrer"><FlaskConical size={15}/>{t.deepnote}</a><button className="button secondary" onClick={refresh}><RefreshCw size={15}/>{t.refresh}</button></>}/>
+    {loading?<div className="loading-state">{t.loading}</div>:error?<div className="error-banner">{error}</div>:rows.length===0?<div className="empty-state">{t.noRuns}</div>:<div className="run-list">{rows.map(row=><article className="run-card" key={String(row.id)}><div className="run-head"><div><span className="eyebrow">{String(row.symbol||"XAUUSD")} · {String(row.strategy_key||"Research")}</span><h3>{String(row.strategy_key||"Strategy run")}</h3></div><span className="status-tag">{String(row.status||"—")}</span></div><div className="run-meta"><span>Entry TF <b>{String(row.entry_timeframe||"—")}</b></span><span>Structure TF <b>{String(row.structure_timeframe||"—")}</b></span><span>Quote <b>{String(row.quote_basis||"—")}</b></span><span>{t.source} <b>{String(row.data_source||"—")}</b></span></div><div className="run-metrics">{["total_trades","win_rate","profit_factor","expectancy","max_drawdown","net_return"].map(k=><div key={k}><small>{k.replaceAll("_"," ")}</small><b>{metrics(row)[k]===undefined?"—":String(metrics(row)[k])}</b></div>)}</div><button className="button secondary" onClick={()=>void openTrades(row)}>{t.details}<ArrowLeftRight size={14}/></button></article>)}</div>}
+    {selected&&<div className="modal-backdrop" onClick={()=>setSelected(null)}><section className="modal ledger-modal" onClick={e=>e.stopPropagation()}><div className="modal-head"><h3>{t.details} · {String(selected.strategy_key||selected.id)}</h3><button className="icon-button" onClick={()=>setSelected(null)}><X size={18}/></button></div>{tradeLoading?<div className="loading-state">{t.loading}</div>:<DataTable rows={trades} columns={["side","leg","signal_time","entry_time","exit_time","entry_price","stop_price","target_price","exit_price","result_r","exit_reason","regime"]} loading={false} error="" empty={t.noData}/>}</section></div>}
+  </>;
+}
+function DataTable({rows,columns,loading,error,empty}:{rows:Row[];columns:string[];loading:boolean;error:string;empty:string}) {
+  if(loading)return <div className="loading-state">Loading records…</div>;
+  if(error)return <div className="error-banner">{error}</div>;
+  if(!rows.length)return <div className="empty-state">{empty}</div>;
+  return <div className="table-wrap"><table><thead><tr>{columns.map(c=><th key={c}>{c.replaceAll("_"," ")}</th>)}</tr></thead><tbody>{rows.map((r,i)=><tr key={String(r.id??i)}>{columns.map(c=><td key={c}>{r[c]===null||r[c]===undefined?"—":typeof r[c]==="object"?JSON.stringify(r[c]):String(r[c])}</td>)}</tr>)}</tbody></table></div>;
+}
+function IngestionPage({t,workspace,role}:{t:typeof messages.fa;workspace:Workspace;role:string}) {
+  const {rows,loading,error,refresh}=useResource(`/workspaces/${workspace.id}/ingestion-runs`);
+  const [file,setFile]=useState<File|null>(null),[preview,setPreview]=useState<Row[]>([]),[message,setMessage]=useState(""),[busy,setBusy]=useState(false);
+  const allowed=["owner","admin","analyst"].includes(role);
+  const choose=async(f:File|null)=>{setFile(f);setMessage("");if(!f)return;if(f.size>5_000_000){setMessage("File exceeds the 5 MB limit.");return;}try{setPreview(parseCsvText(await f.text(),{maxRows:1000}) as Row[]);}catch(e){setPreview([]);setMessage(e instanceof Error?e.message:"Invalid CSV");}};
+  const upload=async()=>{if(!file||!preview.length)return;setBusy(true);setMessage("");try{const result=await nexusFetch<Row>(`/workspaces/${workspace.id}/market-observations`,{method:"POST",body:JSON.stringify({source_key:"csv-import",observations:preview})},INGEST_URL);setMessage(`Imported ${String(result.records_written??result.records_accepted??preview.length)} observations.`);setFile(null);setPreview([]);await refresh();}catch(e){setMessage(e instanceof Error?e.message:"Import failed");}finally{setBusy(false);}};
+  return <><PageHeader eyebrow="DATA OPERATIONS / INGESTION" title={t.ingestion} description="CSV import with client preview and authoritative server-side validation." action={<button className="button secondary" onClick={refresh}><RefreshCw size={15}/>{t.refresh}</button>}/>
+    <section className="panel import-panel"><div className="panel-heading"><div><span className="eyebrow">CSV PIPELINE</span><h3>{t.upload}</h3><p className="panel-copy">{t.uploadHint}</p></div><FileUp size={20}/></div><label className="file-drop"><input type="file" accept=".csv,text/csv" onChange={e=>void choose(e.target.files?.[0]||null)}/><FileUp size={22}/><b>{file?.name||t.selectFile}</b><small>CSV · max 5 MB · 1,000 rows</small></label>{message&&<div className="feedback">{message}</div>}{preview.length>0&&<><p>{preview.length} rows parsed. Server will validate the import.</p><DataTable rows={preview.slice(0,8)} columns={Object.keys(preview[0]||{})} loading={false} error="" empty={t.noData}/></>}<button className="button primary" disabled={!allowed||!preview.length||busy} onClick={()=>void upload()}>{busy?t.loading:t.import}</button>{!allowed&&<p className="muted">{t.noPermission}</p>}</section>
+    <PageHeader eyebrow="HISTORY" title="Ingestion history" description="Execution metadata returned by the workspace API."/><DataTable rows={rows} columns={["status","started_at","finished_at","records_seen","records_written","error_summary"]} loading={loading} error={error} empty={t.noData}/>
+  </>;
+}
+function SettingsPage({t,session,workspace,overview}:{t:typeof messages.fa;session:Session;workspace:Workspace;overview:WorkspaceOverview|null}) {
+  return <><PageHeader eyebrow="SYSTEM / DIAGNOSTICS" title={t.settings} description="Connection state is derived from the current authenticated session and API response."/><div className="settings-grid"><section className="panel"><h3>{t.account}</h3><div className="settings-row"><span>{t.email}</span><b>{session.user.email}</b></div><div className="settings-row"><span>{t.workspace}</span><b>{workspace.name}</b></div><div className="settings-row"><span>{t.role}</span><b>{overview?.role||"—"}</b></div></section><section className="panel"><h3>{t.diagnostics}</h3><div className="settings-row"><span>Supabase Auth</span><b className="positive">Session active</b></div><div className="settings-row"><span>NEXUS API</span><b className="positive">Authenticated</b></div><div className="settings-row"><span>Market provider</span><b>Verify in Markets</b></div><div className="settings-row"><span>{t.version}</span><b>2.0.0</b></div></section></div></>;
+}
+function CreateWorkspaceModal({t,onClose,onCreate}:{t:typeof messages.fa;onClose:()=>void;onCreate:(name:string,slug:string)=>Promise<void>}) {
+  const [name,setName]=useState(""),[slug,setSlug]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState("");
+  const submit=async(e:FormEvent)=>{e.preventDefault();setBusy(true);setError("");try{await onCreate(name,slug);}catch(e){setError(e instanceof Error?e.message:"Workspace creation failed");}finally{setBusy(false);}};
+  return <div className="modal-backdrop" onClick={onClose}><section className="modal" onClick={e=>e.stopPropagation()}><div className="modal-head"><h3>{t.createWorkspace}</h3><button className="icon-button" onClick={onClose}><X size={18}/></button></div><form onSubmit={submit}><label>{t.workspaceName}<input required maxLength={120} value={name} onChange={e=>setName(e.target.value)} /></label><label>{t.workspaceSlug}<input required pattern="[a-z0-9][a-z0-9-]{1,62}" value={slug} onChange={e=>setSlug(e.target.value)} placeholder="my-workspace"/></label>{error&&<div className="feedback error">{error}</div>}<div className="modal-actions"><button type="button" className="button secondary" onClick={onClose}>{t.cancel}</button><button className="button primary" disabled={busy}>{busy?t.loading:t.create}</button></div></form></section></div>;
+}
+export default App;
