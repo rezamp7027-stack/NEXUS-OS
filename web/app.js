@@ -103,9 +103,16 @@ function renderMarkets(){
  const can=["owner","admin","analyst"].includes(S.role);
  $("#page-content").innerHTML=heading(l.markets,l.marketDesc,"NEXUS / DATA")+
  '<div id="market-terminal"></div>'+
- '<section class="panel"><div class="panel-title"><div><h3>'+l.latest+'</h3><p>'+l.readOnly+' · PostgreSQL 17</p></div>'+badge(rows.length+" / "+data.length)+'</div>'+toolbar(rows.length,true)+table([l.symbol,l.asset,l.price,l.time,l.source],tr,l.emptySearch)+'</section>'+
+ '<section class="panel"><div class="panel-title"><div><h3>'+l.latest+'</h3><p>'+l.readOnly+' · PostgreSQL 17</p></div>'+badge(rows.length+" / "+data.length)+'</div>'+toolbar(rows.length,true)+'<div id="market-record-table">'+table([l.symbol,l.asset,l.price,l.time,l.source],tr,l.emptySearch)+'</div></section>'+
  (can?'<section class="panel import-panel"><div class="panel-title"><div><small>CONTROLLED DATA INGESTION</small><h3>'+l.uploadTitle+'</h3><p>'+l.uploadHint+'</p></div><i class="metric-icon violet">'+ico("upload")+'</i></div><div class="drop-zone" id="drop-zone" tabindex="0"><input type="file" id="csv-file" accept=".csv,text/csv" hidden><div class="drop-symbol">'+ico("upload")+'</div><b id="file-name">'+l.chooseFile+'</b><span>'+l.uploadHint+'</span><button class="btn btn-outline" id="browse-file">'+l.chooseFile+'</button></div><div class="csv-schema"><b>'+l.required+'</b><code>symbol, asset_class, price, currency, observed_at, retrieved_at</code></div><div id="csv-preview" class="csv-preview hidden"></div><div class="import-footer"><span id="import-status"></span><button class="btn btn-primary" id="import-csv" disabled>'+l.import+' '+ico("arrow")+'</button></div></section>':'<div class="notice">'+ico("shield")+l.analystOnly+'</div>');
- bindTools(rows,"nexus-market-observations.csv",[l.symbol,l.asset,l.price,l.time,l.source]);
+ const updateMarketTable=()=>{
+  const current=filtered(S.data.markets||[],x=>[x.market_assets?.symbol,x.market_assets?.asset_class,x.price,x.currency,x.source_key,x.observed_at]);
+  $("#market-record-table").innerHTML=table([l.symbol,l.asset,l.price,l.time,l.source],current.map(x=>'<tr><td><span class="symbol-mark">'+esc((x.market_assets?.symbol||"?").slice(0,2))+'</span><b>'+esc(x.market_assets?.symbol||"—")+'</b></td><td>'+esc(x.market_assets?.asset_class||"—")+'</td><td class="numeric">'+fmt(x.price,6)+' <small>'+esc(x.currency||"")+'</small></td><td>'+dt(x.observed_at)+'</td><td>'+esc(x.source_key||"—")+'</td></tr>'),l.emptySearch);
+  const count=$("#page-content .table-toolbar > span");if(count)count.textContent=fmt(current.length,0)+" "+l.records;
+ };
+ $("#table-search")?.addEventListener("input",e=>{S.search=e.target.value;updateMarketTable();});
+ $("#clear-search")?.addEventListener("click",()=>{S.search="";$("#table-search").value="";updateMarketTable();});
+ $("#export-table")?.addEventListener("click",()=>{const current=filtered(S.data.markets||[],x=>[x.market_assets?.symbol,x.market_assets?.asset_class,x.price,x.currency,x.source_key,x.observed_at]);csvDownload("nexus-market-observations.csv",[l.symbol,l.asset,l.price,l.time,l.source],current.map(x=>[x.market_assets?.symbol,x.market_assets?.asset_class,x.price,x.observed_at,x.source_key]));});
  if(can)bindUpload();
  mountMarketTerminal($("#market-terminal"),{lang:S.lang});
 }
