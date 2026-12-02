@@ -91,7 +91,7 @@ test("authenticated dashboard uses workspace-scoped API data and displays real h
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await expect(page.locator(".workspace-select")).toHaveValue(workspaceId);
-  await expect(page.getByText(/API healthy|API سالم/)).toBeVisible();
+  await expect(page.locator(".connection-pill")).toHaveClass(/is-live/);
   await expect(page.getByText(/Persisted market snapshot|نمای بازار ذخیره‌شده/)).toBeVisible();
   await expect(page.locator(".metric-card").filter({ hasText: "Saved strategies" }).locator("strong")).toHaveText("3");
   await expect(page.getByText(/Recent activity|فعالیت‌های اخیر/)).toBeVisible();
@@ -179,7 +179,7 @@ test("market terminal loads persisted workspace candles when exchange REST provi
   await page.route("**/api/v3/**", route => route.abort());
   await page.route("**/v5/market/**", route => route.abort());
   await page.goto("/");
-  await expect(page.getByText("Market Workspace").first()).toBeVisible();
+  await expect(page.locator(".workspace-select")).toHaveValue(workspaceId);
   await page.getByRole("link", { name: /Markets/ }).click();
   await expect(page.locator(".market-terminal")).toBeVisible();
   await expect(page.locator("#mkt-provider")).toContainText("Supabase persisted");
