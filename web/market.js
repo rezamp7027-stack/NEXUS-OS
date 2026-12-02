@@ -123,7 +123,7 @@ function escapeText(value) {
 export function mountMarketTerminal(root, options = {}) {
   if(activeCleanup) activeCleanup();
   const lang=options.lang==="en"?"en":"fa", fa=lang==="fa";
-  let symbol="BTCUSDT", interval="5m", provider="Binance Spot", candles=[], rawCandles=[], chart=null,candleSeries=null,volumeSeries=null,ema20Series=null,ema50Series=null;
+  let symbol="BTCUSDT", interval="5m", provider="Binance Spot", providerLabel="Binance Spot", candles=[], rawCandles=[], chart=null,candleSeries=null,volumeSeries=null,ema20Series=null,ema50Series=null;
   let socket=null,reconnectTimer=null,tickerTimer=null,socketPingTimer=null,resizeObserver=null,disposed=false,showEma20=true,showEma50=true,loading=false;
   const text=fa?{title:"بازار زنده رمزارز",desc:"داده مستقیم بازار نقدی، کندل‌های تاریخی و جریان زنده قیمت",symbol:"نماد معاملاتی",interval:"تایم‌فریم",price:"آخرین قیمت",change:"تغییر ۲۴ ساعته",high:"بیشترین ۲۴ساعت",low:"کمترین ۲۴ساعت",volume:"حجم ۲۴ساعته",chart:"نمودار تکنیکال",watch:"فهرست بازار",source:"منبع داده",connecting:"در حال اتصال",live:"داده زنده",offline:"اتصال قطع است",loading:"در حال دریافت کندل‌ها…",error:"دریافت داده بازار ناموفق بود",retry:"تلاش مجدد",ema20:"EMA 20",ema50:"EMA 50",rsi:"RSI 14",macd:"MACD Histogram",open:"باز",highLabel:"بیشینه",lowLabel:"کمینه",close:"بسته",vol:"حجم",spot:"بازار نقدی · USDT",sync:"همگام‌سازی تاریخچه کل بازار",syncing:"در حال دریافت و ذخیره تاریخچه بازار…",synced:"کندل‌ها ذخیره شدند",noPersistedHistory:"تاریخچه‌ای برای این نماد بازگردانده نشد",syncFailed:"همگام‌سازی ناموفق بود",marketNote:"کندل ۱۰ دقیقه‌ای از تجمیع دو کندل پنج‌دقیقه‌ای ساخته می‌شود.",watchHint:"برای تغییر نماد انتخاب کنید",updated:"آخرین دریافت",noData:"داده‌ای موجود نیست"}:{title:"Live Crypto Markets",desc:"Direct spot-market data, historical candles and live price stream",symbol:"Trading pair",interval:"Timeframe",price:"Last price",change:"24h change",high:"24h high",low:"24h low",volume:"24h volume",chart:"Technical chart",watch:"Market watch",source:"Data source",connecting:"Connecting",live:"Live data",offline:"Connection lost",loading:"Loading candles…",error:"Market data request failed",retry:"Retry",ema20:"EMA 20",ema50:"EMA 50",rsi:"RSI 14",macd:"MACD Histogram",open:"Open",highLabel:"High",lowLabel:"Low",close:"Close",vol:"Volume",spot:"Spot market · USDT",sync:"Sync full market history",syncing:"Fetching and storing market history…",synced:"Candles persisted",noPersistedHistory:"No persisted history returned for this pair",syncFailed:"Market sync failed",marketNote:"The 10-minute candle is aggregated from two 5-minute candles.",watchHint:"Select a pair to switch the chart",updated:"Last received",noData:"No data available"};
   root.innerHTML='<section class="market-terminal" dir="'+(fa?"rtl":"ltr")+'">'+
@@ -232,15 +232,34 @@ export function mountMarketTerminal(root, options = {}) {
   }
   async function loadChart() {
     loading=true;stopSocket();setFeed(false,text.loading);$("mkt-chart-status").textContent=text.loading;
-    try{
-      const data=await loadHistory(symbol,interval);if(disposed)return;
-      provider=data.provider;rawCandles=data.baseCandles;await ensureChart();if(disposed)return;
-      $("mkt-provider").textContent=provider;setChartData(data.candles);$("mkt-chart-status").textContent=data.candles.length+" candles · "+provider;
-      connectSocket();loading=false;
-    }catch(error){
-      if(disposed)return;loading=false;setFeed(false,text.offline);$("mkt-chart-status").innerHTML=escapeText(text.error)+ ' · <button type="button" id="mkt-retry">'+escapeText(text.retry)+'</button>';
+    const exchangeRequest=loadHistory(symbol,interval);
+    const persistedRequest=options.loadPersisted?options.loadPersisted(symbol,interval).catch(()=>[]):Promise.resolve([]);
+    const [exchangeResult,persistedResult]=await Promise.allSettled([exchangeRequest,persistedRequest]);
+    if(disposed)return;
+    const persistedRows=persistedResult.status==="fulfilled"&&Array.isArray(persistedResult.value)?persistedResult.value:[];
+    const persisted=persistedRows.map(row=>({time:Math.floor(Date.parse(row.open_time)/1000),open:Number(row.open),high:Number(row.high),low:Number(row.low),close:Number(row.close),volume:Number(row.volume),quoteVolume:Number(row.quote_volume)})).filter(c=>Number.isFinite(c.time)&&[c.open,c.high,c.low,c.close].every(Number.isFinite));
+    const exchangeAvailable=exchangeResult.status==="fulfilled";
+    let data;
+    if(exchangeAvailable)data=exchangeResult.value;
+    else if(persisted.length)data={candles:persisted,baseCandles:[],provider:"Binance Spot"};
+    else {
+      loading=false;setFeed(false,text.offline);$("mkt-chart-status").innerHTML=escapeText(text.error)+" · <button type=\"button\" id=\"mkt-retry\">"+escapeText(text.retry)+"</button>";
       $("mkt-retry").onclick=loadChart;
+      return;
     }
+    provider=data.provider;
+    rawCandles=data.baseCandles;
+    const merged=new Map();
+    for(const candle of persisted)merged.set(candle.time,candle);
+    for(const candle of data.candles)merged.set(candle.time,candle);
+    const combined=[...merged.values()].sort((a,b)=>a.time-b.time);
+    providerLabel=persisted.length?(exchangeAvailable?"Supabase history + "+provider+" REST / live":"Supabase persisted · exchange unavailable"):provider;
+    await ensureChart();if(disposed)return;
+    $("mkt-provider").textContent=providerLabel;
+    setChartData(combined);
+    $("mkt-chart-status").textContent=combined.length+" candles · "+providerLabel;
+    if(exchangeAvailable)connectSocket();else setFeed(false,text.offline);
+    loading=false;
   }
   async function refreshTickers() {
     try { const map=await loadTickers();if(disposed)return;updateTickerUI(map); }
