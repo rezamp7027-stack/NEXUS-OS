@@ -13,7 +13,7 @@
 
 ## Verified foundation
 
-- Fourteen ordered migrations are applied to the dedicated NEXUS-OS Supabase project.
+- Fifteen ordered migrations are applied to the dedicated NEXUS-OS Supabase project.
 - 25 public tables exist; all 25 have RLS enabled, including the tenant-scoped OHLCV candle history table. The strategy backtest tables and atomic persistence RPC are represented by migration 0007; migration 0008 indexes the creator foreign key.
 - Client roles are read-only by default; privileged database writes are not exposed as broad table grants.
 - Workspace provisioning uses an authenticated SECURITY INVOKER RPC wrapper and a private SECURITY DEFINER worker.
