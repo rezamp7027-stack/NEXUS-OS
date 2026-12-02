@@ -47,3 +47,12 @@ test("10-minute bars aggregate two 5-minute OHLCV candles on UTC boundaries", ()
   assert.equal(result.length,1);
   assert.deepEqual(result[0],{time:0,open:100,high:110,low:98,close:108,volume:5,quoteVolume:532});
 });
+
+test("market chart uses the Pixelva dark-violet visual system",()=>{
+ assert.match(source,/color:"#120e1a"/);
+ assert.match(source,/textColor:"#c4b5d7"/);
+ assert.match(source,/color:"#2a2036"/);
+ assert.match(source,/upColor:"#34d399"/);
+ assert.match(source,/color:"#a78bfa"/);
+ assert.doesNotMatch(source,/background:\{type:lib\.ColorType\.Solid,color:"#ffffff"\}/);
+});
