@@ -41,7 +41,7 @@ jobs:
         run: npm test
       - name: Install Chromium
         working-directory: web
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
       - name: Browser end-to-end tests
         working-directory: web
         run: npm run test:e2e
