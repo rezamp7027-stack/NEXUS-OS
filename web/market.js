@@ -7,7 +7,7 @@ const SYMBOLS = [
   ["NEARUSDT","NEAR Protocol","نیر"],["UNIUSDT","Uniswap","یونی‌سواپ"],["ETCUSDT","Ethereum Classic","اتریوم کلاسیک"],
   ["APTUSDT","Aptos","آپتوس"],["ATOMUSDT","Cosmos","کازماس"]
 ];
-const INTERVALS = [{key:"1m",label:"1m",native:"1m"},{key:"5m",label:"5m",native:"5m"},{key:"10m",label:"10m",native:"1m"},{key:"30m",label:"30m",native:"30m"},{key:"1h",label:"1h",native:"1h"}];
+const INTERVALS = [{key:"1m",label:"1m",native:"1m"},{key:"5m",label:"5m",native:"5m"},{key:"10m",label:"10m",native:"5m"},{key:"30m",label:"30m",native:"30m"},{key:"1h",label:"1h",native:"1h"}];
 const BINANCE_HOSTS = ["https://api.binance.com","https://api1.binance.com","https://api2.binance.com","https://api3.binance.com"];
 let chartLibraryPromise;
 let activeCleanup = null;
@@ -69,14 +69,14 @@ async function binanceRequest(path) {
   throw lastError || new Error("Binance market data unavailable");
 }
 async function loadHistory(symbol, interval) {
-  const sourceInterval = interval==="10m" ? "1m" : interval;
+  const sourceInterval = interval==="10m" ? "5m" : interval;
   try {
     const rows=await binanceRequest("/api/v3/klines?symbol="+encodeURIComponent(symbol)+"&interval="+sourceInterval+"&limit=1000");
     if(!Array.isArray(rows)||!rows.length) throw new Error("Empty Binance kline response");
     const base=rows.map(binanceCandle);
     return {candles:interval==="10m"?aggregateCandles(base,600):base,baseCandles:base,provider:"Binance Spot"};
   } catch (binanceError) {
-    const map={"1m":"1","5m":"5","10m":"1","30m":"30","1h":"60"};
+    const map={"1m":"1","5m":"5","10m":"5","30m":"30","1h":"60"};
     const payload=await requestJson("https://api.bybit.com/v5/market/kline?category=spot&symbol="+encodeURIComponent(symbol)+"&interval="+map[interval]+"&limit=1000");
     if(payload.retCode!==0||!Array.isArray(payload.result?.list)||!payload.result.list.length) throw new Error("Binance and Bybit market data are unavailable");
     const base=payload.result.list.slice().reverse().map(bybitCandle);
@@ -123,7 +123,7 @@ export function mountMarketTerminal(root, options = {}) {
   const lang=options.lang==="en"?"en":"fa", fa=lang==="fa";
   let symbol="BTCUSDT", interval="5m", provider="Binance Spot", candles=[], rawCandles=[], chart=null,candleSeries=null,volumeSeries=null,ema20Series=null,ema50Series=null;
   let socket=null,reconnectTimer=null,tickerTimer=null,socketPingTimer=null,resizeObserver=null,disposed=false,showEma20=true,showEma50=true,loading=false;
-  const text=fa?{title:"بازار زنده رمزارز",desc:"داده مستقیم بازار نقدی، کندل‌های تاریخی و جریان زنده قیمت",symbol:"نماد معاملاتی",interval:"تایم‌فریم",price:"آخرین قیمت",change:"تغییر ۲۴ ساعته",high:"بیشترین ۲۴ساعت",low:"کمترین ۲۴ساعت",volume:"حجم ۲۴ساعته",chart:"نمودار تکنیکال",watch:"فهرست بازار",source:"منبع داده",connecting:"در حال اتصال",live:"داده زنده",offline:"اتصال قطع است",loading:"در حال دریافت کندل‌ها…",error:"دریافت داده بازار ناموفق بود",retry:"تلاش مجدد",ema20:"EMA 20",ema50:"EMA 50",rsi:"RSI 14",macd:"MACD Histogram",open:"باز",highLabel:"بیشینه",lowLabel:"کمینه",close:"بسته",vol:"حجم",spot:"بازار نقدی · USDT",sync:"همگام‌سازی تاریخچه کل بازار",syncing:"در حال دریافت و ذخیره تاریخچه بازار…",synced:"کندل‌ها ذخیره شدند",syncFailed:"همگام‌سازی ناموفق بود",marketNote:"کندل ۱۰ دقیقه‌ای از تجمیع ۱۰ کندل یک‌دقیقه‌ای ساخته می‌شود.",watchHint:"برای تغییر نماد انتخاب کنید",updated:"آخرین دریافت",noData:"داده‌ای موجود نیست"}:{title:"Live Crypto Markets",desc:"Direct spot-market data, historical candles and live price stream",symbol:"Trading pair",interval:"Timeframe",price:"Last price",change:"24h change",high:"24h high",low:"24h low",volume:"24h volume",chart:"Technical chart",watch:"Market watch",source:"Data source",connecting:"Connecting",live:"Live data",offline:"Connection lost",loading:"Loading candles…",error:"Market data request failed",retry:"Retry",ema20:"EMA 20",ema50:"EMA 50",rsi:"RSI 14",macd:"MACD Histogram",open:"Open",highLabel:"High",lowLabel:"Low",close:"Close",vol:"Volume",spot:"Spot market · USDT",sync:"Sync full market history",syncing:"Fetching and storing market history…",synced:"Candles persisted",syncFailed:"Market sync failed",marketNote:"The 10-minute candle is aggregated from ten 1-minute candles.",watchHint:"Select a pair to switch the chart",updated:"Last received",noData:"No data available"};
+  const text=fa?{title:"بازار زنده رمزارز",desc:"داده مستقیم بازار نقدی، کندل‌های تاریخی و جریان زنده قیمت",symbol:"نماد معاملاتی",interval:"تایم‌فریم",price:"آخرین قیمت",change:"تغییر ۲۴ ساعته",high:"بیشترین ۲۴ساعت",low:"کمترین ۲۴ساعت",volume:"حجم ۲۴ساعته",chart:"نمودار تکنیکال",watch:"فهرست بازار",source:"منبع داده",connecting:"در حال اتصال",live:"داده زنده",offline:"اتصال قطع است",loading:"در حال دریافت کندل‌ها…",error:"دریافت داده بازار ناموفق بود",retry:"تلاش مجدد",ema20:"EMA 20",ema50:"EMA 50",rsi:"RSI 14",macd:"MACD Histogram",open:"باز",highLabel:"بیشینه",lowLabel:"کمینه",close:"بسته",vol:"حجم",spot:"بازار نقدی · USDT",sync:"همگام‌سازی تاریخچه کل بازار",syncing:"در حال دریافت و ذخیره تاریخچه بازار…",synced:"کندل‌ها ذخیره شدند",syncFailed:"همگام‌سازی ناموفق بود",marketNote:"کندل ۱۰ دقیقه‌ای از تجمیع دو کندل پنج‌دقیقه‌ای ساخته می‌شود.",watchHint:"برای تغییر نماد انتخاب کنید",updated:"آخرین دریافت",noData:"داده‌ای موجود نیست"}:{title:"Live Crypto Markets",desc:"Direct spot-market data, historical candles and live price stream",symbol:"Trading pair",interval:"Timeframe",price:"Last price",change:"24h change",high:"24h high",low:"24h low",volume:"24h volume",chart:"Technical chart",watch:"Market watch",source:"Data source",connecting:"Connecting",live:"Live data",offline:"Connection lost",loading:"Loading candles…",error:"Market data request failed",retry:"Retry",ema20:"EMA 20",ema50:"EMA 50",rsi:"RSI 14",macd:"MACD Histogram",open:"Open",highLabel:"High",lowLabel:"Low",close:"Close",vol:"Volume",spot:"Spot market · USDT",sync:"Sync full market history",syncing:"Fetching and storing market history…",synced:"Candles persisted",syncFailed:"Market sync failed",marketNote:"The 10-minute candle is aggregated from two 5-minute candles.",watchHint:"Select a pair to switch the chart",updated:"Last received",noData:"No data available"};
   root.innerHTML='<section class="market-terminal" dir="'+(fa?"rtl":"ltr")+'">'+
     '<div class="market-terminal-head"><div><span class="market-kicker">NEXUS / DIGITAL ASSETS</span><h2>'+text.title+'</h2><p>'+text.desc+'</p></div><div class="market-feed-state" id="mkt-feed-state"><i></i><span>'+text.connecting+'</span></div></div>'+
     '<div class="market-controls">'+(options.canSync?'<button type="button" class="btn btn-primary" id="mkt-sync">'+text.sync+'</button>':'')+'<label>'+text.symbol+'<select id="mkt-symbol">'+SYMBOLS.map(x=>'<option value="'+x[0]+'">'+x[0].replace("USDT"," / USDT")+' · '+(fa?x[2]:x[1])+'</option>').join("")+'</select></label><div class="market-timeframes"><span>'+text.interval+'</span>'+INTERVALS.map(x=>'<button type="button" data-mkt-interval="'+x.key+'" class="'+(x.key===interval?"active":"")+'">'+x.label+'</button>').join("")+'</div><div class="market-source"><small>'+text.source+'</small><b id="mkt-provider">—</b></div></div>'+
@@ -206,7 +206,7 @@ export function mountMarketTerminal(root, options = {}) {
   }
   function connectSocket() {
     stopSocket();if(disposed)return;
-    const baseInterval=interval==="10m"?"1m":interval;
+    const baseInterval=interval==="10m"?"5m":interval;
     const bybitMap={"1m":"1","5m":"5","30m":"30","1h":"60"};
     const onMessage=event=>{
       try{
