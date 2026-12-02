@@ -58,7 +58,7 @@ test("frontend never puts privileged Supabase credentials in browser configurati
 });
 
 test("market terminal loads persisted history before marking exchange websocket state as live",()=>{
- assert.match(marketPage,/loadPersisted:async/);
+ assert.match(marketPage,/loadPersisted:\s*async/);
  assert.match(marketPage,/market-candles/);
  assert.match(marketClient,/options\.loadPersisted/);
  assert.match(marketClient,/Supabase history \+ /);
