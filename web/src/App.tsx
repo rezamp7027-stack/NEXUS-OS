@@ -164,7 +164,7 @@ function PageHeader({eyebrow,title,description,action}:{eyebrow:string;title:str
 function EmptyWorkspace({t,onCreate}:{t:Dictionary;onCreate:()=>void}) {
   return <section className="empty-workspace"><div className="empty-icon"><Wallet size={25}/></div><h2>{t.noWorkspace}</h2><button className="button primary" onClick={onCreate}><Plus size={16}/>{t.createWorkspace}</button></section>;
 }
-function OverviewPage({t,overview,workspace,loading,onRefresh}:{t:typeof messages.fa;overview:WorkspaceOverview|null;workspace:Workspace;loading:boolean;onRefresh:()=>void}) {
+function OverviewPage({t,overview,workspace,loading,onRefresh}:{t:Dictionary;overview:WorkspaceOverview|null;workspace:Workspace;loading:boolean;onRefresh:()=>void}) {
   const total=(v:Record<string,number>|undefined)=>Object.values(v||{}).reduce((a,b)=>a+b,0);
   const open=Object.entries(overview?.alerts_by_status||{}).filter(([k])=>!["resolved","closed"].includes(k)).reduce((a,[,v])=>a+v,0);
   const cards=[{label:t.dataSources,value:total(overview?.data_sources),icon:Database},{label:t.ingestionRuns,value:total(overview?.ingestion_runs),icon:ArrowDownToLine},{label:t.openAlerts,value:open,icon:Bell},{label:t.approvalsPending,value:total(overview?.approvals),icon:ShieldCheck}];
@@ -196,13 +196,13 @@ function useResource<T extends Row = Row>(path:string) {
   useEffect(()=>{void refresh();},[refresh]);
   return {rows,loading,error,refresh};
 }
-function ResourcePage({t,workspace,resource}:{t:typeof messages.fa;workspace:Workspace;resource:"data-sources"|"alerts"|"approvals"}) {
+function ResourcePage({t,workspace,resource}:{t:Dictionary;workspace:Workspace;resource:"data-sources"|"alerts"|"approvals"}) {
   const {rows,loading,error,refresh}=useResource(`/workspaces/${workspace.id}/${resource}`);
   const title=resource==="data-sources"?t.sources:resource==="alerts"?t.alerts:t.approvals;
   const cols=resource==="data-sources"?["name","source_type","status","created_at","updated_at"]:resource==="alerts"?["title","severity","status","created_at","resolved_at"]:["action_type","status","requested_at","reviewed_at"];
   return <><PageHeader eyebrow="DATA OPERATIONS" title={title} description={resource==="approvals"?t.readOnly:"Workspace-scoped records loaded from the authenticated NEXUS API."} action={<button className="button secondary" onClick={refresh}><RefreshCw size={15}/>{t.refresh}</button>}/><DataTable rows={rows} columns={cols} loading={loading} error={error} empty={t.noData}/></>;
 }
-function ResearchPage({t,workspace,kind}:{t:typeof messages.fa;workspace:Workspace;kind:"strategy-lab-runs"|"strategy-backtests"}) {
+function ResearchPage({t,workspace,kind}:{t:Dictionary;workspace:Workspace;kind:"strategy-lab-runs"|"strategy-backtests"}) {
   const {rows,loading,error,refresh}=useResource(`/workspaces/${workspace.id}/${kind}`);
   const [selected,setSelected]=useState<Row|null>(null),[trades,setTrades]=useState<Row[]>([]),[tradeLoading,setTradeLoading]=useState(false);
   const isBacktest=kind==="strategy-backtests";
@@ -219,7 +219,7 @@ function DataTable({rows,columns,loading,error,empty}:{rows:Row[];columns:string
   if(!rows.length)return <div className="empty-state">{empty}</div>;
   return <div className="table-wrap"><table><thead><tr>{columns.map(c=><th key={c}>{c.replaceAll("_"," ")}</th>)}</tr></thead><tbody>{rows.map((r,i)=><tr key={String(r.id??i)}>{columns.map(c=><td key={c}>{r[c]===null||r[c]===undefined?"—":typeof r[c]==="object"?JSON.stringify(r[c]):String(r[c])}</td>)}</tr>)}</tbody></table></div>;
 }
-function IngestionPage({t,workspace,role}:{t:typeof messages.fa;workspace:Workspace;role:string}) {
+function IngestionPage({t,workspace,role}:{t:Dictionary;workspace:Workspace;role:string}) {
   const {rows,loading,error,refresh}=useResource(`/workspaces/${workspace.id}/ingestion-runs`);
   const [file,setFile]=useState<File|null>(null),[preview,setPreview]=useState<Row[]>([]),[message,setMessage]=useState(""),[busy,setBusy]=useState(false);
   const allowed=["owner","admin","analyst"].includes(role);
@@ -230,10 +230,10 @@ function IngestionPage({t,workspace,role}:{t:typeof messages.fa;workspace:Worksp
     <PageHeader eyebrow="HISTORY" title="Ingestion history" description="Execution metadata returned by the workspace API."/><DataTable rows={rows} columns={["status","started_at","finished_at","records_seen","records_written","error_summary"]} loading={loading} error={error} empty={t.noData}/>
   </>;
 }
-function SettingsPage({t,session,workspace,overview}:{t:typeof messages.fa;session:Session;workspace:Workspace;overview:WorkspaceOverview|null}) {
+function SettingsPage({t,session,workspace,overview}:{t:Dictionary;session:Session;workspace:Workspace;overview:WorkspaceOverview|null}) {
   return <><PageHeader eyebrow="SYSTEM / DIAGNOSTICS" title={t.settings} description="Connection state is derived from the current authenticated session and API response."/><div className="settings-grid"><section className="panel"><h3>{t.account}</h3><div className="settings-row"><span>{t.email}</span><b>{session.user.email}</b></div><div className="settings-row"><span>{t.workspace}</span><b>{workspace.name}</b></div><div className="settings-row"><span>{t.role}</span><b>{overview?.role||"—"}</b></div></section><section className="panel"><h3>{t.diagnostics}</h3><div className="settings-row"><span>Supabase Auth</span><b className="positive">Session active</b></div><div className="settings-row"><span>NEXUS API</span><b className="positive">Authenticated</b></div><div className="settings-row"><span>Market provider</span><b>Verify in Markets</b></div><div className="settings-row"><span>{t.version}</span><b>2.0.0</b></div></section></div></>;
 }
-function CreateWorkspaceModal({t,onClose,onCreate}:{t:typeof messages.fa;onClose:()=>void;onCreate:(name:string,slug:string)=>Promise<void>}) {
+function CreateWorkspaceModal({t,onClose,onCreate}:{t:Dictionary;onClose:()=>void;onCreate:(name:string,slug:string)=>Promise<void>}) {
   const [name,setName]=useState(""),[slug,setSlug]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState("");
   const submit=async(e:FormEvent)=>{e.preventDefault();setBusy(true);setError("");try{await onCreate(name,slug);}catch(e){setError(e instanceof Error?e.message:"Workspace creation failed");}finally{setBusy(false);}};
   return <div className="modal-backdrop" onClick={onClose}><section className="modal" onClick={e=>e.stopPropagation()}><div className="modal-head"><h3>{t.createWorkspace}</h3><button className="icon-button" onClick={onClose}><X size={18}/></button></div><form onSubmit={submit}><label>{t.workspaceName}<input required maxLength={120} value={name} onChange={e=>setName(e.target.value)} /></label><label>{t.workspaceSlug}<input required pattern="[a-z0-9][a-z0-9-]{1,62}" value={slug} onChange={e=>setSlug(e.target.value)} placeholder="my-workspace"/></label>{error&&<div className="feedback error">{error}</div>}<div className="modal-actions"><button type="button" className="button secondary" onClick={onClose}>{t.cancel}</button><button className="button primary" disabled={busy}>{busy?t.loading:t.create}</button></div></form></section></div>;
