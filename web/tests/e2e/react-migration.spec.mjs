@@ -63,7 +63,7 @@ test("authenticated dashboard uses workspace-scoped API data and displays real h
         workspace_id: workspaceId, role: "owner",
         data_sources: { active: 2 }, ingestion_runs: { succeeded: 4 },
         alerts_by_status: { open: 1 }, alerts_by_severity: { high: 1 },
-        approvals: { pending: 0 }
+        approvals: { pending: 0 }, saved_strategies: 3, backtest_runs: 2, stored_market_observations: 1440
       };
     } else if (url.pathname.endsWith("/market-candles")) {
       const symbol = url.searchParams.get("symbol") || "BTCUSDT";
@@ -71,6 +71,14 @@ test("authenticated dashboard uses workspace-scoped API data and displays real h
         { symbol, timeframe: "1h", open_time: "2026-12-01T00:00:00Z", close_time: "2026-12-01T00:59:59Z", open: "90000", high: "91000", low: "89500", close: "90500", volume: "10", source_key: "binance-spot", ingested_at: "2026-12-01T01:00:00Z" },
         { symbol, timeframe: "1h", open_time: "2026-12-01T01:00:00Z", close_time: "2026-12-01T01:59:59Z", open: "90500", high: "92000", low: "90000", close: "91500", volume: "12", source_key: "binance-spot", ingested_at: "2026-12-01T02:00:00Z" }
       ];
+    } else if (url.pathname.endsWith("/ingestion-runs")) {
+      body = [{ id: "ing-1", status: "succeeded", records_seen: 4, records_written: 4, started_at: "2026-12-01T03:00:00Z" }];
+    } else if (url.pathname.endsWith("/strategy-lab-runs")) {
+      body = [{ id: "strategy-1", strategy_key: "Liquidity Sweep", symbol: "XAUUSD", entry_timeframe: "5m", structure_timeframe: "1h", status: "completed", created_at: "2026-12-01T04:00:00Z" }];
+    } else if (url.pathname.endsWith("/strategy-backtests")) {
+      body = [{ id: "backtest-1", strategy_key: "XAUUSD M5/H1", status: "completed", created_at: "2026-12-01T05:00:00Z" }];
+    } else if (url.pathname.endsWith("/alerts")) {
+      body = [{ id: "alert-1", title: "Test market alert", severity: "warning", status: "open", created_at: "2026-12-01T06:00:00Z" }];
     } else {
       body = { error: "Unexpected test route: " + url.pathname };
       await route.fulfill({ status: 404, contentType: "application/json", body: JSON.stringify(body), headers: { "access-control-allow-origin": "*" } });
@@ -84,6 +92,9 @@ test("authenticated dashboard uses workspace-scoped API data and displays real h
   await expect(page.getByText("E2E Workspace")).toBeVisible();
   await expect(page.getByText(/API healthy|API سالم/)).toBeVisible();
   await expect(page.getByText(/Persisted market snapshot|نمای بازار ذخیره‌شده/)).toBeVisible();
+  await expect(page.locator(".metric-card").filter({ hasText: "Saved strategies" }).locator("strong")).toHaveText("3");
+  await expect(page.getByText(/Recent activity|فعالیت‌های اخیر/)).toBeVisible();
+  await expect(page.getByText("Liquidity Sweep")).toBeVisible();
   await expect(page.getByText("BTC")).toBeVisible();
   expect(calls.some(x => x.path.endsWith("/health") && x.authorization === "Bearer e2e-access-token")).toBeTruthy();
   expect(calls.filter(x => x.path.endsWith("/market-candles")).length).toBe(3);
