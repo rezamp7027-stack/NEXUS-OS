@@ -74,7 +74,7 @@ function AuthScreen({ lang, onLanguage, onSession, recovery, onRecoveryComplete 
     </div>
     <section className="auth-panel"><button className="language-toggle" onClick={onLanguage}><Globe2 size={16}/>{t.language}</button>
       <div className="auth-card"><div className="auth-mobile-brand">NEXUS <b>OS</b></div><span className="eyebrow">SECURE WORKSPACE ACCESS</span><h2>{mode === "signup" ? t.signup : mode === "recovery" ? t.reset : mode === "new-password" ? t.savePassword : t.login}</h2><p>{t.authHint}</p>
-        <form onSubmit={submit}><label>{t.email}<input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} /></label>
+        <form onSubmit={submit}>{mode !== "new-password" && <label>{t.email}<input type="email" autoComplete="email" required value={email} onChange={e=>setEmail(e.target.value)} /></label>}
           {mode !== "recovery" && <label>{t.password}<input type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} required value={password} onChange={e=>setPassword(e.target.value)} /></label>}
           {(mode === "signup" || mode === "new-password") && <label>{t.confirm}<input type="password" autoComplete="new-password" required value={confirm} onChange={e=>setConfirm(e.target.value)} /></label>}
           <button className="button primary wide" disabled={busy}>{busy ? t.loading : mode === "recovery" ? t.reset : mode === "new-password" ? t.savePassword : mode === "signup" ? t.signup : t.login}</button>
@@ -119,8 +119,16 @@ function App() {
 
   useEffect(() => {
     let alive = true;
-    supabase.auth.getSession().then(({ data }) => { if (alive) setSession(data.session); });
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, next) => setSession(next));
+    supabase.auth.getSession().then(({ data }) => { if (alive && !recoveryRef.current) setSession(data.session); });
+    const { data: listener } = supabase.auth.onAuthStateChange((event, next) => {
+      if (event === "PASSWORD_RECOVERY") {
+        recoveryRef.current = true;
+        setRecoveryPending(true);
+        setSession(null);
+        return;
+      }
+      setSession(next);
+    });
     return () => { alive = false; listener.subscription.unsubscribe(); };
   }, []);
   useEffect(() => { if (session) void loadWorkspaces().catch(e=>setError(e instanceof Error ? e.message : t.error)); else { setWorkspaces([]); setWorkspace(null); setOverview(null); } }, [session, loadWorkspaces, t.error]);
