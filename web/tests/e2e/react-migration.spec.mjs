@@ -97,6 +97,7 @@ test("authenticated dashboard uses workspace-scoped API data and displays real h
   await expect(page.getByText(/Recent activity|فعالیت‌های اخیر/)).toBeVisible();
   await expect(page.getByText("Liquidity Sweep")).toBeVisible();
   await expect(page.getByText("BTC")).toBeVisible();
+  await expect(page.locator(".market-data-foot")).toHaveClass(/is-stale/);
   expect(calls.some(x => x.path.endsWith("/health") && x.authorization === "Bearer e2e-access-token")).toBeTruthy();
   expect(calls.filter(x => x.path.endsWith("/market-candles")).length).toBe(3);
   const dimensions = await page.evaluate(() => ({ width: document.documentElement.scrollWidth, viewport: window.innerWidth }));
