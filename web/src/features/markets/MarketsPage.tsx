@@ -1,5 +1,4 @@
 import { useEffect, useRef } from "react";
-import { CandlestickChart } from "lucide-react";
 import { messages, type Language } from "../../lib/i18n";
 import { MARKET_URL, nexusFetch, type Workspace } from "../../lib/backend";
 import { mountMarketTerminal, unmountMarketTerminal } from "../../../market.js";
