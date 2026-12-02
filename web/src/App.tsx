@@ -190,11 +190,18 @@ function App() {
   const submitGlobalSearch = () => {
     const raw = query.trim();
     if (!raw) return;
-    const pageMatch = navGroups.flatMap(group => group.items).find(item => {
-      const label = String(t[item.label as keyof typeof t] || item.label).toLowerCase();
-      return label.includes(raw.toLowerCase()) || item.key === raw.toLowerCase();
-    });
-    if (pageMatch) navigate(pageMatch.key === "overview" ? "/" : `/${pageMatch.key}`);
+    let pagePath: string | null = null;
+    for (const group of navGroups) {
+      for (const item of group.items) {
+        const label = String(t[item.label as keyof typeof t] || item.label).toLowerCase();
+        if (label.includes(raw.toLowerCase()) || item.key === raw.toLowerCase()) {
+          pagePath = item.key === "overview" ? "/" : `/${item.key}`;
+          break;
+        }
+      }
+      if (pagePath) break;
+    }
+    if (pagePath) navigate(pagePath);
     else {
       const normalized = raw.toUpperCase().replace(/[\s/_-]/g, "");
       const symbol = normalized.endsWith("USDT") ? normalized : `${normalized}USDT`;
