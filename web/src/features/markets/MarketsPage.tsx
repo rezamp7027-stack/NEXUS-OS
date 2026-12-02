@@ -25,5 +25,5 @@ export default function MarketsPage({lang,workspace,role}:{lang:Language;workspa
     }});
     return ()=>{unmountMarketTerminal();};
   },[lang,workspaceId,role]);
-  return <><PageHeader eyebrow="MARKET INTELLIGENCE / 02" title={messages[lang].markets} description="Exchange REST + WebSocket · Binance primary · Bybit fallback · Persisted OHLCV history"/><div className="legacy-market-host" ref={root}/></>;
+  return <><PageHeader eyebrow="MARKET INTELLIGENCE / 02" title={messages[lang].markets} description={lang==="fa"?"REST و WebSocket صرافی‌ها · بایننس منبع اصلی · بای‌بیت جایگزین · تاریخچه OHLCV ذخیره‌شده":"Exchange REST + WebSocket · Binance primary · Bybit fallback · Persisted OHLCV history"}/><div className="legacy-market-host" ref={root}/></>;
 }
