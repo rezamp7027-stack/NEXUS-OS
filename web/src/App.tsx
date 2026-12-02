@@ -160,7 +160,7 @@ function App() {
   }, []);
   useEffect(() => {
     if (session) {
-      void loadWorkspaces().catch(e=>setError(e instanceof Error ? e.message : t.error));
+      void loadWorkspaces().catch(e=>{if(!(e instanceof DOMException&&e.name==="AbortError"))setError(e instanceof Error ? e.message : t.error);});
       void checkApiHealth();
     } else {
       setWorkspaces([]); setWorkspace(null); setOverview(null); setApiHealth("checking"); workspaceAbortRef.current?.abort(); healthAbortRef.current?.abort();
@@ -207,7 +207,7 @@ function App() {
           <Route path="/sources" element={<ResourcePage t={t} workspace={workspace} resource="data-sources"/>} />
           <Route path="/ingestion" element={<IngestionPage t={t} workspace={workspace} role={overview?.role || "viewer"} lang={lang}/>} />
           <Route path="/alerts" element={<ResourcePage t={t} workspace={workspace} resource="alerts"/>} />
-          <Route path="/approvals" element={["owner","admin"].includes(overview?.role || "") ? <ResourcePage t={t} workspace={workspace} resource="approvals"/> : <Navigate to="/" replace/>} />
+          <Route path="/approvals" element={overview ? (["owner","admin"].includes(overview.role) ? <ResourcePage t={t} workspace={workspace} resource="approvals"/> : <Navigate to="/" replace/>) : <div className="loading-state">{t.loading}</div>} />
           <Route path="/settings" element={<SettingsPage t={t} session={session} workspace={workspace} overview={overview} apiHealth={apiHealth} onHealthCheck={()=>void checkApiHealth()}/>} />
           <Route path="*" element={<Navigate to="/" replace/>}/>
         </Routes>}
@@ -267,7 +267,7 @@ function useResource<T extends Row = Row>(path:string) {
 function ResourcePage({t,workspace,resource}:{t:Dictionary;workspace:Workspace;resource:"data-sources"|"alerts"|"approvals"}) {
   const {rows,loading,error,refresh}=useResource(`/workspaces/${workspace.id}/${resource}`);
   const title=resource==="data-sources"?t.sources:resource==="alerts"?t.alerts:t.approvals;
-  const cols=resource==="data-sources"?["name","source_type","status","created_at","updated_at"]:resource==="alerts"?["title","body","severity","status","created_at","resolved_at"]:["action_type","status","requested_at","reviewed_at"];
+  const cols=resource==="data-sources"?["name","source_type","status","created_at","updated_at"]:resource==="alerts"?["title","body","severity","status","created_at","resolved_at"]:["action_type","action_payload","status","requested_at","reviewed_at"];
   return <><PageHeader eyebrow="DATA OPERATIONS" title={title} description={resource==="approvals"?t.readOnly:"Workspace-scoped records loaded from the authenticated NEXUS API."} action={<button className="button secondary" onClick={refresh}><RefreshCw size={15}/>{t.refresh}</button>}/><DataTable rows={rows} columns={cols} loading={loading} error={error} empty={t.noData}/></>;
 }
 function ResearchPage({t,workspace,kind}:{t:Dictionary;workspace:Workspace;kind:"strategy-lab-runs"|"strategy-backtests"}) {
