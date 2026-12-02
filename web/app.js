@@ -38,7 +38,7 @@ function shell(){
  $("#mobile-menu").innerHTML=ico("menu");$("#brand-subtitle").textContent=t().subtitle;$("#workspace-label").textContent=t().workspace;$("#workspace-select").innerHTML='<option value="">'+esc(t().choose)+'</option>'+S.workspaces.map(w=>'<option value="'+esc(w.id)+'">'+esc(w.name)+'</option>').join("")+'<option value="__create__">＋ '+esc(t().create)+'</option>';
  if(S.workspace)$("#workspace-select").value=S.workspace.id;
  $("#user-email").textContent=S.session?.user?.email||"—";$("#user-initial").textContent=(S.session?.user?.email||"N").slice(0,1).toUpperCase();$("#user-role").textContent=t()[S.role]||t().viewer;
- $("#lang-btn").textContent=t().language;$("#refresh-btn").textContent=t().refresh;$("#logout-btn").innerHTML=ico("logout")+'<span>'+t().signout+'</span>';
+ $("#lang-btn").textContent=t().language;$("#refresh-btn").textContent=t().refresh;$("#logout-btn").innerHTML=ico("logout")+'<span>'+t().signout+'</span>';$("#logout-btn").setAttribute("aria-label",t().signout);$("#logout-btn").title=t().signout;
  $("#global-search").placeholder=t().search;$("#workspace-pill").textContent=S.workspace?.name||t().choose;$("#last-updated").textContent=S.last?dt(S.last):t().checking;
  $("#market-label").textContent=t().marketGroup;$("#ops-label").textContent=t().opsGroup;$("#admin-label").textContent=t().adminGroup;$("#account-label").textContent=t().account;
 }
@@ -258,9 +258,20 @@ async function authReset(){
  catch(e){authFeedback(authErrorMessage(e),"error");}finally{busy(false);$("#auth-reset").disabled=false;}
 }
 async function enter(session){if(S.session?.access_token===session?.access_token&&!$("#app-view").classList.contains("hidden"))return;S.session=session;$("#auth-view").classList.add("hidden");$("#app-view").classList.remove("hidden");shell();try{await loadWorkspaces();}catch(e){toast(e.message,"error");render();}}
+async function logout(){
+ const button=$("#logout-btn");if(!button||button.disabled)return;
+ button.disabled=true;button.classList.add("is-loading");
+ try{
+  const {error}=await sb.auth.signOut({scope:"local"});if(error)throw error;
+  S.session=null;S.workspace=null;S.workspaces=[];S.data={};S.errors=[];S.page="overview";S.search="";
+  showAuth(false,"login");toast(S.lang==="fa"?"با موفقیت از حساب خارج شدید.":"You have signed out.","success");
+ }catch(error){
+  toast(S.lang==="fa"?"خروج انجام نشد. اتصال را بررسی و دوباره تلاش کنید.":"Sign out failed. Check your connection and try again.","error");
+ }finally{button.disabled=false;button.classList.remove("is-loading");}
+}
 function wire(){
  $("#auth-lang-btn").onclick=()=>{S.lang=S.lang==="fa"?"en":"fa";showAuth(S.recovery,S.authMode==="recovery"?"login":S.authMode);if(S.recovery)showAuth(true);$("#auth-lang-btn").textContent=t().language;};$("#auth-lang-btn").textContent=t().language;$("#auth-login").onclick=()=>S.authMode==="signup"?authSignup():authLogin();$("#auth-signup").onclick=()=>{S.pendingEmail="";$("#auth-resend").classList.add("hidden");showAuth(false,S.authMode==="signup"?"login":"signup");};$("#auth-reset").onclick=authReset;$("#auth-resend").onclick=authResend;$("#auth-password").onkeydown=e=>{if(e.key==="Enter")S.authMode==="signup"?authSignup():authLogin();};$("#auth-confirm-password").onkeydown=e=>{if(e.key==="Enter")authSignup();};$("#auth-email").onkeydown=e=>{if(e.key==="Enter")$("#auth-password").focus();};
- $("#logout-btn").onclick=async()=>{await sb.auth.signOut();S.session=null;S.workspace=null;S.workspaces=[];S.data={};showAuth();};
+ $("#logout-btn").onclick=logout;
  $("#workspace-select").onchange=async e=>{if(e.target.value==="__create__"){S.page="create";render();return;}S.workspace=S.workspaces.find(w=>w.id===e.target.value)||null;S.page="overview";shell();await loadWorkspace();};
  $("#refresh-btn").onclick=()=>loadWorkspace();$("#lang-btn").onclick=()=>{S.lang=S.lang==="fa"?"en":"fa";shell();if(S.session)render();else showAuth(S.recovery);};
  $("#mobile-menu").onclick=()=>$("#sidebar").classList.toggle("open");
