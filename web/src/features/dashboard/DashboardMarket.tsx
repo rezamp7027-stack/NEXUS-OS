@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Activity, RefreshCw, TrendingDown, TrendingUp } from "lucide-react";
 import {
   Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis
@@ -34,7 +34,7 @@ export default function DashboardMarket({ workspace, lang }: { workspace: Worksp
   const [updatedAt, setUpdatedAt] = useState<string | null>(null);
   const fa = lang === "fa";
 
-  async function load(signal?: AbortSignal) {
+  const load = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
     setError("");
     setAssets([]);
@@ -66,9 +66,9 @@ export default function DashboardMarket({ workspace, lang }: { workspace: Worksp
     return () => controller.abort();
   }, [workspace.id]);
 
-  const btc = assets.find(x => x.symbol === "BTCUSDT")?.candles || [];
+  const btc = assets.find(x => x.symbol === "BTCUSDT")?.candles;
   const stale = !!updatedAt && Date.now() - Date.parse(updatedAt) > 30 * 60 * 1000;
-  const chartData = useMemo(() => btc.map(c => ({
+  const chartData = useMemo(() => (btc ?? []).map(c => ({
     time: new Date(c.open_time).getTime(),
     label: new Date(c.open_time).toLocaleTimeString(fa ? "fa-IR" : "en-GB", { hour: "2-digit", minute: "2-digit" }),
     close: Number(c.close)
