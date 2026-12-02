@@ -7,6 +7,8 @@ const market = await readFile(new URL("../../../supabase/functions/nexus-market/
 const ingest = await readFile(new URL("../../../supabase/functions/nexus-ingest/index.ts", import.meta.url), "utf8");
 const webApi = await readFile(new URL("../../src/lib/backend.ts", import.meta.url), "utf8");
 const app = await readFile(new URL("../../src/App.tsx", import.meta.url), "utf8");
+const marketPage = await readFile(new URL("../../src/features/markets/MarketsPage.tsx", import.meta.url), "utf8");
+const marketClient = await readFile(new URL("../../market.js", import.meta.url), "utf8");
 
 test("workspace overview is authenticated, membership-scoped and reports persisted operational metrics", () => {
   assert.match(api, /auth:\s*"user"/);
@@ -53,4 +55,12 @@ test("strategy and XAUUSD backtest history and trade ledgers use the existing AP
 
 test("frontend never puts privileged Supabase credentials in browser configuration", () => {
   assert.doesNotMatch(webApi, /service_role|SUPABASE_SERVICE_ROLE_KEY|postgres(?:ql)?:\/\//i);
+});
+
+test("market terminal loads persisted history before marking exchange websocket state as live",()=>{
+ assert.match(marketPage,/loadPersisted:async/);
+ assert.match(marketPage,/market-candles/);
+ assert.match(marketClient,/options\.loadPersisted/);
+ assert.match(marketClient,/Supabase history \+ /);
+ assert.match(marketClient,/setFeed\(false,text\.offline\)/);
 });
