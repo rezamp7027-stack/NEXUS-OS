@@ -59,6 +59,8 @@ test("sign-out is wired to a guarded Supabase local-session logout flow",()=>{
 });
 test("Pixelva Web brand mark and dark violet theme are present",()=>{
  assert.match(html,/pixelva-mark/);
+ const logoIds=[...html.matchAll(/id="(pixelva-mark-[^"]+)"/g)].map(x=>x[1]);
+ assert.equal(new Set(logoIds).size,logoIds.length,"Logo SVG gradient IDs must be unique.");
  assert.match(html,/BY PIXELVA WEB/);
  assert.match(css,/Pixelva Web visual system/);
  assert.match(css,/\.logout-btn:hover/);
