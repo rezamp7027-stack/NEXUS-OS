@@ -1,7 +1,8 @@
 import { useEffect, useRef } from "react";
+import { useLocation } from "react-router-dom";
 import { messages, type Language } from "../../lib/i18n";
 import { MARKET_URL, nexusFetch, type Workspace } from "../../lib/backend";
-import { mountMarketTerminal, unmountMarketTerminal } from "../../../market.js";
+import { mountMarketTerminal, unmountMarketTerminal, SUPPORTED_SYMBOLS } from "../../../market.js";
 
 type Row = Record<string, unknown>;
 
@@ -14,7 +15,7 @@ export default function MarketsPage({lang,workspace,role}:{lang:Language;workspa
   const workspaceId=workspaceId;
   useEffect(()=>{
     if(!root.current)return;
-    mountMarketTerminal(root.current,{lang,loadPersisted:async(symbol="BTCUSDT",timeframe="5m")=>{
+    mountMarketTerminal(root.current,{lang,initialSymbol,loadPersisted:async(symbol="BTCUSDT",timeframe="5m")=>{
       const params=new URLSearchParams({symbol,timeframe,limit:"500"});
       return nexusFetch<Row[]>(`/workspaces/${workspaceId}/market-candles?${params.toString()}`);
     },canSync:["owner","admin","analyst"].includes(role),onSync:async(symbol="BTCUSDT",timeframe="5m")=>{
@@ -24,6 +25,6 @@ export default function MarketsPage({lang,workspace,role}:{lang:Language;workspa
       return {...sync,history};
     }});
     return ()=>{unmountMarketTerminal();};
-  },[lang,workspaceId,role]);
-  return <><PageHeader eyebrow="MARKET INTELLIGENCE / 02" title={messages[lang].markets} description={lang==="fa"?"REST و WebSocket صرافی‌ها · بایننس منبع اصلی · بای‌بیت جایگزین · تاریخچه OHLCV ذخیره‌شده":"Exchange REST + WebSocket · Binance primary · Bybit fallback · Persisted OHLCV history"}/><div className="legacy-market-host" ref={root}/></>;
+  },[lang,workspaceId,role,initialSymbol]);
+  return <><PageHeader eyebrow="MARKET INTELLIGENCE / 02" title={messages[lang].markets} description={lang==="fa"?"REST و WebSocket صرافی‌ها · بایننس منبع اصلی · بای‌بیت جایگزین · تاریخچه OHLCV ذخیره‌شده":"Exchange REST + WebSocket · Binance primary · Bybit fallback · Persisted OHLCV history"}/>{unsupportedSymbol&&<div className="error-banner">{lang==="fa"?"این جفت‌ارز در فهرست بازارهای پشتیبانی‌شده نیست.":"This pair is not in the configured supported market universe."}</div>}<div className="legacy-market-host" ref={root}/></>;
 }
