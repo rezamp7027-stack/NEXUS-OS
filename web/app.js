@@ -114,7 +114,11 @@ function renderMarkets(){
  $("#clear-search")?.addEventListener("click",()=>{S.search="";$("#table-search").value="";updateMarketTable();});
  $("#export-table")?.addEventListener("click",()=>{const current=filtered(S.data.markets||[],x=>[x.market_assets?.symbol,x.market_assets?.asset_class,x.price,x.currency,x.source_key,x.observed_at]);csvDownload("nexus-market-observations.csv",[l.symbol,l.asset,l.price,l.time,l.source],current.map(x=>[x.market_assets?.symbol,x.market_assets?.asset_class,x.price,x.observed_at,x.source_key]));});
  if(can)bindUpload();
- mountMarketTerminal($("#market-terminal"),{lang:S.lang,onSync:()=>api("", "POST",{workspace_id:S.workspace.id},C.market)});
+ mountMarketTerminal($("#market-terminal"),{lang:S.lang,onSync:async(symbol,interval)=>{
+  const result=await api("", "POST",{workspace_id:S.workspace.id},C.market);
+  const history=await api("/workspaces/"+encodeURIComponent(S.workspace.id)+"/market-candles?symbol="+encodeURIComponent(symbol)+"&timeframe="+encodeURIComponent(interval)+"&limit=1000");
+  return {...result,history};
+ }});
 }
 function bindUpload(){
  const input=$("#csv-file"),zone=$("#drop-zone"),button=$("#import-csv"),preview=$("#csv-preview");let observations=[];
