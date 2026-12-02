@@ -13,8 +13,8 @@
 
 ## Verified foundation
 
-- Ten ordered migrations are applied to the dedicated NEXUS-OS Supabase project.
-- 24 public tables exist; all 24 have RLS enabled. The strategy backtest tables and atomic persistence RPC are represented by migration 0007; migration 0008 indexes the creator foreign key.
+- Twelve ordered migrations are applied to the dedicated NEXUS-OS Supabase project.
+- 25 public tables exist; all 25 have RLS enabled, including the tenant-scoped OHLCV candle history table. The strategy backtest tables and atomic persistence RPC are represented by migration 0007; migration 0008 indexes the creator foreign key.
 - Client roles are read-only by default; privileged database writes are not exposed as broad table grants.
 - Workspace provisioning uses an authenticated SECURITY INVOKER RPC wrapper and a private SECURITY DEFINER worker.
 - Supabase Security Advisor reports two warnings: the intentionally user-scoped SECURITY DEFINER strategy-lab persistence RPC (which checks auth.uid() and owner/admin/analyst membership before atomic writes), and disabled leaked-password protection. The RLS-initplan performance warnings were resolved by migration 0011; 30 unused-index notices remain informational until real workload data exists.
@@ -23,6 +23,7 @@
 - GitHub Actions run [46841183948](https://github.com/rezamp7027-stack/NEXUS-OS/actions/runs/46841183948) passed Python 3.11, Python 3.13 and Deno Edge Function checks after PR #16 was merged.
 - GitHub Pages run [46841183577](https://github.com/rezamp7027-stack/NEXUS-OS/actions/runs/46841183577) passed frontend regression tests, Playwright browser tests and deployed the web client after PR #16 was merged.
 - Supabase Edge Function `nexus-api` is ACTIVE (version 12) with Gateway JWT verification enabled and user-scoped workspace, overview, strategy-backtest history and persistence routes.
+- Supabase Edge Function `nexus-market` is ACTIVE (version 1) with JWT verification enabled. It authorizes owner/admin/analyst membership, retrieves up to 500 OHLCV candles per interval for 20 USDT spot pairs from Binance/Bybit, derives 10m candles and persists idempotently through a service-role-only RPC. The authenticated UI exposes a full-market sync action.
 - Supabase Edge Function `nexus-ingest` is ACTIVE (version 8) with Gateway JWT verification enabled. It normalizes both full gateway and function-relative routes, checks caller membership and role, then delegates all durable ingestion writes to an atomic database RPC restricted to `service_role`.
 - Edge Function deployments were made from the matching GitHub source files. `supabase/config.toml` now keeps `verify_jwt = true` for both user-authenticated functions, matching deployed configuration.
 - Market CSV ingestion uses migration `0006_atomic_market_ingestion`: asset and observation writes execute in one database transaction; on failure, those writes roll back and the ingestion run is retained as failed.
@@ -92,7 +93,7 @@ The connected foundation, authenticated API/ingestion services and web client ar
 
 ## Live crypto market data
 
-The Markets page uses Binance Spot public REST/WebSocket as its primary feed and Bybit Spot as a secondary fallback. It supports 20 major USDT spot pairs and 1m, 5m, 10m, 30m and 1h chart intervals. The 10m interval is derived from UTC-aligned 1m candles; it is not misrepresented as a native exchange interval. The chart includes candles, volume, EMA 20/50 overlays, RSI 14 and MACD histogram readout. Provider records and the 20-asset universe are registered in the active workspace. This browser-side terminal does not persist every tick/candle; scheduled server-side ingestion, durable OHLCV storage, freshness monitoring and provider licensing review remain production gates. See [market data documentation](docs/market-data.md).
+The Markets page uses Binance Spot public REST/WebSocket as its primary feed and Bybit Spot as a secondary fallback. It supports 20 major USDT spot pairs and 1m, 5m, 10m, 30m and 1h chart intervals. The 10m interval is derived from UTC-aligned 1m candles; it is not misrepresented as a native exchange interval. The chart includes candles, volume, EMA 20/50 overlays, RSI 14 and MACD histogram readout. Provider records and the 20-asset universe are registered in the active workspace. Full-universe OHLCV history is now durably stored in a workspace-scoped, RLS-protected table through an authenticated Edge Function. Live WebSocket updates remain browser-session scoped; scheduled background refresh, freshness monitoring and provider licensing review remain production gates. See [market data documentation](docs/market-data.md).
 
 ## Web Command Center
 
