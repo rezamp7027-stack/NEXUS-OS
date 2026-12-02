@@ -3,7 +3,7 @@ import { Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-r
 import { AnimatePresence, motion } from "framer-motion";
 import {
   Activity, AlertTriangle, ArrowDownToLine, ArrowLeftRight, Bell, CandlestickChart,
-  ChevronDown, Database, FileUp, FlaskConical, Globe2, LayoutDashboard,
+  Database, FileUp, FlaskConical, Globe2, LayoutDashboard,
   LogOut, Menu, Plus, RefreshCw, Search, Settings2, ShieldCheck, Wallet, X
 } from "lucide-react";
 import type { Session } from "@supabase/supabase-js";
