@@ -132,7 +132,7 @@ function App() {
     <aside className={mobileOpen ? "sidebar open" : "sidebar"}>
       <div className="sidebar-brand"><div className="brand-mark">N</div><div><b>NEXUS <span>OS</span></b><small>INTELLIGENCE TERMINAL</small></div><button className="icon-button mobile-close" onClick={()=>setMobileOpen(false)}><X size={18}/></button></div>
       <div className="workspace-box"><span>{t.workspace}</span><select aria-label={t.selectWorkspace} className="workspace-select" value={workspace?.id || ""} onChange={e=>setWorkspace(workspaces.find(w=>w.id===e.target.value)||null)}><option value="" disabled>{t.selectWorkspace}</option>{workspaces.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select><button className="workspace-create" onClick={()=>setCreateOpen(true)}><Plus size={13}/>{t.createWorkspace}</button></div>
-      <nav className="side-nav">{navGroups.map(group=><div className="nav-group" key={group.title}><span className="nav-heading">{t[group.title as keyof typeof t]}</span>{group.items.map(item=>{const Icon=item.icon;return <Link key={item.key} to={item.key==="overview"?"/":`/${item.key}`} onClick={()=>setMobileOpen(false)} className={currentKey===item.key?"nav-link active":"nav-link"}><Icon size={17}/><span>{t[item.label as keyof typeof t]}</span>{currentKey===item.key&&<i/>}</Link>;})}</div>)}</nav>
+      <nav className="side-nav">{navGroups.map(group=><div className="nav-group" key={group.title}><span className="nav-heading">{t[group.title as keyof typeof t]}</span>{group.items.filter(item=>item.key!=="approvals"||["owner","admin"].includes(overview?.role||"")).map(item=>{const Icon=item.icon;return <Link key={item.key} to={item.key==="overview"?"/":`/${item.key}`} onClick={()=>setMobileOpen(false)} className={currentKey===item.key?"nav-link active":"nav-link"}><Icon size={17}/><span>{t[item.label as keyof typeof t]}</span>{currentKey===item.key&&<i/>}</Link>;})}</div>)}</nav>
       <div className="sidebar-bottom"><div className="profile-chip"><div className="avatar">{(session.user.email||"N").slice(0,1).toUpperCase()}</div><div><b>{session.user.email?.split("@")[0]}</b><small>{overview?.role || "authenticated"}</small></div></div><button className="nav-link logout" onClick={logout}><LogOut size={17}/><span>{t.signout}</span></button><div className="studio-credit">BY <b>PIXELVA WEB</b></div></div>
     </aside>
     {mobileOpen && <button className="mobile-backdrop" aria-label="Close navigation" onClick={()=>setMobileOpen(false)}/>}
@@ -180,9 +180,10 @@ function MarketsPage({lang,workspace,role}:{lang:Language;workspace:Workspace;ro
   const root=useRef<HTMLDivElement>(null);
   useEffect(()=>{
     if(!root.current)return;
-    mountMarketTerminal(root.current,{lang,canSync:["owner","admin","analyst"].includes(role),onSync:async()=>{
+    mountMarketTerminal(root.current,{lang,canSync:["owner","admin","analyst"].includes(role),onSync:async(symbol="BTCUSDT",timeframe="5m")=>{
       const sync=await nexusFetch<Row>("", {method:"POST",body:JSON.stringify({workspace_id:workspace.id})},MARKET_URL);
-      const history=await nexusFetch<Row[]>(`/workspaces/${workspace.id}/market-candles?symbol=BTCUSDT&timeframe=5m&limit=500`);
+      const params=new URLSearchParams({symbol,timeframe,limit:"500"});
+      const history=await nexusFetch<Row[]>(`/workspaces/${workspace.id}/market-candles?${params.toString()}`);
       return {...sync,history};
     }});
     return ()=>{unmountMarketTerminal();};
