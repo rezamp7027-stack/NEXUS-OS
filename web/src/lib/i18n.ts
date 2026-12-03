@@ -1,7 +1,7 @@
 export type Language = "fa" | "en";
 export const messages = {
   en: {
-    overview: "Overview", markets: "Markets", intelligence: "Quant Intelligence", intelligenceEngine: "Quant Intelligence", strategy: "Strategy Lab", backtests: "XAUUSD Backtests",
+    overview: "Overview", markets: "Markets", intelligenceEngine: "Quant Intelligence", strategy: "Strategy Lab", backtests: "XAUUSD Backtests",
     sources: "Data Sources", ingestion: "Data Ingestion", alerts: "Alerts", approvals: "Approvals", settings: "Settings",
     command: "COMMAND CENTER", intelligence: "MARKET INTELLIGENCE", research: "QUANTITATIVE RESEARCH",
     operations: "DATA OPERATIONS", workspace: "WORKSPACE", system: "SYSTEM", search: "Search markets and research…",
@@ -27,7 +27,7 @@ export const messages = {
     candleHistory: "Persisted candle history", marketSync: "Synchronize market history", syncing: "Synchronizing…"
   },
   fa: {
-    overview: "نمای کلی", markets: "بازارها", intelligence: "هوشمندی کمی", intelligenceEngine: "هوشمندی کمی", strategy: "آزمایشگاه استراتژی", backtests: "بک‌تست XAUUSD",
+    overview: "نمای کلی", markets: "بازارها", intelligenceEngine: "هوشمندی کمی", strategy: "آزمایشگاه استراتژی", backtests: "بک‌تست XAUUSD",
     sources: "منابع داده", ingestion: "دریافت داده", alerts: "هشدارها", approvals: "تأییدها", settings: "تنظیمات",
     command: "مرکز فرماندهی", intelligence: "هوشمندی بازار", research: "پژوهش کمی",
     operations: "عملیات داده", workspace: "فضای کاری", system: "سامانه", search: "جست‌وجوی بازار و پژوهش…",
