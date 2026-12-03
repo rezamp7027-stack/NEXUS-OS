@@ -70,7 +70,7 @@ function makeSignals(rows:Candle[],ind:ReturnType<typeof indicators>){
     "Bollinger re-entry":Array(n).fill(0),"Donchian 20 breakout":Array(n).fill(0),"Supertrend proxy":Array(n).fill(0),
     "12h momentum":Array(n).fill(0),"VWAP deviation":Array(n).fill(0)
   };
-  const stDir:number[]=Array(n).fill(0);for(let i=14;i<n;i++){const av=ind.atr[i];if(av===null)continue;const mid=(rows[i].high+rows[i].low)/2,band=mid+2.5*av;stDir[i]=rows[i].close>band?-1:rows[i].close<mid-2.5*av?1:(stDir[i-1]||0);}
+  const stDir:number[]=Array(n).fill(0);for(let i=14;i<n;i++){const av=ind.atr[i];if(av===null)continue;const mid=(rows[i].high+rows[i].low)/2,band=mid+2.5*av;stDir[i]=rows[i].close>band?1:rows[i].close<mid-2.5*av?-1:(stDir[i-1]||0);}
   for(let i=2;i<n;i++){
     const c=rows[i].close,prev=rows[i-1].close;
     if(ind.e20[i-1]!==null&&ind.e50[i-1]!==null&&ind.e20[i]!==null&&ind.e50[i]!==null){if((ind.e20[i-1] as number)<(ind.e50[i-1] as number)&&(ind.e20[i] as number)>=(ind.e50[i] as number))signals["EMA 20/50 crossover"][i]=1;if((ind.e20[i-1] as number)>(ind.e50[i-1] as number)&&(ind.e20[i] as number)<=(ind.e50[i] as number))signals["EMA 20/50 crossover"][i]=-1;}
@@ -178,7 +178,7 @@ Deno.serve(withSupabase({auth:"user"},async(req,ctx)=>{
   const snapshots=fundRows.map(x=>({workspace_id:workspaceId,symbol,source_key:x.key,observed_at:x.observed_at,retrieved_at:now,status:x.status,payload:x.payload,metadata:{engine:"nexus-intelligence",version:"1.0.0"}}));
   const {error:snapError}=await ctx.supabaseAdmin.from("market_fundamental_snapshots").insert(snapshots);
   if(snapError)warnings.push("Fundamental snapshot persistence failed.");
-  const result={symbol,primary_timeframe:"1h",horizon_hours:72,status:quality.fresh?"completed":"partial",data_quality:quality,technical,forecast:forecastData,strategy_results:strategies,fundamental:fundObj,warnings,refresh:refreshInfo,execution:{durationMs:Date.now()-started,feePerSidePct:FEE*100,slippagePerSidePct:SLIPPAGE*100,createdAt:now}};
+  const result={symbol,primary_timeframe:"1h",horizon_hours:72,status:quality.fresh?"completed":"partial",data_quality:quality,technical,priceSeries:rows.slice(-72).map(x=>({time:x.openTime,price:x.close})),forecast:forecastData,strategy_results:strategies,fundamental:fundObj,warnings,refresh:refreshInfo,execution:{durationMs:Date.now()-started,feePerSidePct:FEE*100,slippagePerSidePct:SLIPPAGE*100,createdAt:now}};
   const {data:saved,error:saveError}=await ctx.supabaseAdmin.from("market_intelligence_runs").insert({workspace_id:workspaceId,symbol,primary_timeframe:"1h",horizon_hours:72,status:result.status,data_from:rows[0].openTime,data_to:last.closeTime,data_source:"Binance Spot OHLCV + Binance Futures + Alternative.me Fear & Greed",data_quality:quality,technical,strategy_results:strategies,forecast:forecastData,fundamental:fundObj,warnings,created_by:user.id}).select("id").single();
   if(saveError)warnings.push("Analysis completed but could not be persisted.");
   return json({...result,runId:saved?.id??null});
