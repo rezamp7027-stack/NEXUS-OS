@@ -88,8 +88,8 @@ function simulate(rows:Candle[],ind:ReturnType<typeof indicators>,signals:number
   const trades:{ret:number;side:number;entry:number;exit:number;entryTime:number;exitTime:number;reason:string}[]=[];let i=Math.max(start,201);
   while(i<Math.min(end,rows.length-2)){
     const side=signals[i];if(!side){i++;continue;}const entryBar=i+1,entry=rows[entryBar].open,av=ind.atr[i]??entry*0.01;if(!finite(entry)||entry<=0||!finite(av)||av<=0){i++;continue;}
-    const stop=entry-side*2*av,target=entry+side*3*av;let exit=rows[Math.min(entryBar+24,rows.length-1)].close,exitIndex=Math.min(entryBar+24,rows.length-1),reason="time";
-    for(let j=entryBar;j<=Math.min(entryBar+24,end-1);j++){
+    const stop=entry-side*2*av,target=entry+side*3*av;const horizonEnd=Math.min(entryBar+24,end-1);let exit=rows[horizonEnd].close,exitIndex=horizonEnd,reason="time";
+    for(let j=entryBar;j<=horizonEnd;j++){
       const hitStop=side===1?rows[j].low<=stop:rows[j].high>=stop,hitTarget=side===1?rows[j].high>=target:rows[j].low<=target;
       if(hitStop){exit=stop;exitIndex=j;reason="stop";break;}
       if(hitTarget){exit=target;exitIndex=j;reason="target";break;}
@@ -118,29 +118,6 @@ function forecast(rows:Candle[],ind:ReturnType<typeof indicators>){
   const dist=(h:number)=>{const a=sample(h);return {samples:a.length,probabilityUpPct:a.length?a.filter(x=>x>0).length/a.length*100:null,returnPct:{p10:qtile(a,.1),median:qtile(a,.5),p90:qtile(a,.9)},method:"Historical forward-return distribution conditioned on current EMA regime; overlapping observations; not a calibrated forecast."};};
   const atrNow=ind.atr[last]??price*.02,lev=levels(rows,price);
   return {currentPrice:price,currentRegime:regime,atr14:atrNow,atrPct:atrNow/price*100,supportResistance:lev,horizons:{24h:dist(24),72h:dist(72)},scenarioBands:{24h:{low:price*(1+(qtile(sample(24),.1)??(-2*atrNow/price))/100),median:price*(1+(qtile(sample(24),.5)??0)/100),high:price*(1+(qtile(sample(24),.9)??(2*atrNow/price))/100)},72h:{low:price*(1+(qtile(sample(72),.1)??(-4*atrNow/price))/100),median:price*(1+(qtile(sample(72),.5)??0)/100),high:price*(1+(qtile(sample(72),.9)??(4*atrNow/price))/100)}}};
-}
-async function fundamental(symbol:string){
-  const now=new Date().toISOString(),tasks=[
-    ["binance_funding", "https://fapi.binance.com/fapi/v1/fundingRate?symbol="+symbol+"&limit=8"],
-    ["binance_open_interest", "https://fapi.binance.com/futures/data/openInterestHist?symbol="+symbol+"&period=1h&limit=24"],
-    ["binance_global_long_short", "https://fapi.binance.com/futures/data/globalLongShortAccountRatio?symbol="+symbol+"&period=1h&limit=24"],
-    ["binance_taker_flow", "https://fapi.binance.com/futures/data/takerlongshortRatio?symbol="+symbol+"&period=1h&limit=24"],
-    ["fear_greed", "https://api.alternative.me/fng/?limit=7&format=json"]
-  ] as const;
-  const settled=await Promise.all(tasks.map(async([key,url])=>{try{return {key,status:"available",observed_at:now,payload:await getJson(url)}}catch(e){return {key,status:"unavailable",observed_at:now,payload:{reason:e instanceof Error?e.message:"Provider unavailable"}}}}));
-  settled.push({key:"etf_flows",status:"not_configured",observed_at:now,payload:{reason:"No verified ETF-flow provider/API credential configured; no estimate is substituted."}} as any);
-  settled.push({key:"macro_calendar",status:"not_configured",observed_at:now,payload:{reason:"No licensed macro calendar/FRED credential configured."}} as any);
-  const latest=(x:any)=>Array.isArray(x)?x[x.length-1]:x;
-  const fund:any={sources:settled.map(x=>({source:x.key,status:x.status,observedAt:x.observed_at})),signals:[],raw:{}};
-  for(const x of settled)fund.raw[x.key]=x.payload;
-  const funding=latest(settled.find(x=>x.key==="binance_funding")?.payload),fr=Number(funding?.fundingRate);
-  if(Number.isFinite(fr)){fund.fundingRate=fr;fund.signals.push({key:"funding",value:fr,bias:fr< -0.0001?"short_crowded":fr>0.0005?"long_crowded":"neutral"});}
-  const oi=settled.find(x=>x.key==="binance_open_interest")?.payload;if(Array.isArray(oi)&&oi.length>=2){const first=Number(oi[0].sumOpenInterest),lastOi=Number(oi[oi.length-1].sumOpenInterest);if(first>0&&Number.isFinite(lastOi)){fund.openInterestChange24hPct:pct(lastOi,first);fund.signals.push({key:"open_interest_24h",value:fund.openInterestChange24hPct,bias:fund.openInterestChange24hPct>5?"rapid_expansion":fund.openInterestChange24hPct< -5?"rapid_contraction":"neutral"});}}
-  const ls=settled.find(x=>x.key==="binance_global_long_short")?.payload;if(Array.isArray(ls)&&ls.length){const v=Number(ls[ls.length-1].longShortRatio);if(Number.isFinite(v)){fund.globalLongShortRatio=v;fund.signals.push({key:"positioning",value:v,bias:v>1.8?"long_crowded":v<0.7?"short_crowded":"mixed"});}}
-  const tk=settled.find(x=>x.key==="binance_taker_flow")?.payload;if(Array.isArray(tk)&&tk.length){const v=Number(tk[tk.length-1].buySellRatio);if(Number.isFinite(v)){fund.takerBuySellRatio=v;fund.signals.push({key:"taker_flow",value:v,bias:v>1.1?"buy_pressure":v<0.9?"sell_pressure":"balanced"});}}
-  const fg=settled.find(x=>x.key==="fear_greed")?.payload,fgv=Number(fg?.data?.[0]?.value);if(Number.isFinite(fgv)){fund.fearGreed=fgv;fund.fearGreedLabel=fg.data[0].value_classification;fund.signals.push({key:"sentiment",value:fgv,bias:fgv<20?"extreme_fear":fgv>80?"extreme_greed":"neutral"});}
-  fund.coverage={available:settled.filter(x=>x.status==="available").length,unavailable:settled.filter(x=>x.status==="unavailable").length,notConfigured:settled.filter(x=>x.status==="not_configured").length};
-  return settled;
 }
 function latestTechnical(rows:Candle[],ind:ReturnType<typeof indicators>){
   const i=rows.length-1,c=rows[i],get=(a:(number|null)[])=>a[i]??null;
@@ -181,7 +158,7 @@ Deno.serve(withSupabase({auth:"user"},async(req,ctx)=>{
       refreshInfo={status:"succeeded",provider:"Binance primary / Bybit fallback",candles:all.length,recordsWritten:data.records_written};
     }catch(e){refreshInfo={status:"failed",reason:e instanceof Error?e.message:"Provider error"};warnings.push("Fresh market-data sync failed; stored candles will be used only if they pass freshness checks.");}
   }
-  const {data:rowsRaw,error:readError}=await ctx.supabaseAdmin.from("market_candles").select("open_time,close_time,open,high,low,close,volume,source_key,is_closed").eq("workspace_id",workspaceId).eq("symbol",symbol).eq("timeframe","1h").eq("is_closed",true).order("open_time",{ascending:false}).limit(1000);
+  const {data:rowsRaw,error:readError}=await ctx.supabaseAdmin.from("market_candles").select("open_time,close_time,open,high,low,close,volume,source_key,is_closed,ingested_at").eq("workspace_id",workspaceId).eq("symbol",symbol).eq("timeframe","1h").eq("is_closed",true).order("open_time",{ascending:false}).limit(1000);
   if(readError)return json({error:"Stored market candles could not be loaded."},502);
   const rows:Candle[]=(rowsRaw??[]).reverse().map((x:any)=>({time:Date.parse(x.open_time),open:Number(x.open),high:Number(x.high),low:Number(x.low),close:Number(x.close),volume:Number(x.volume),source:x.source_key,openTime:x.open_time,closeTime:x.close_time,closed:x.is_closed}));
   if(rows.length<230)return json({error:"At least 230 closed hourly candles are required. Refresh the market data and retry.",availableCandles:rows.length,refresh:refreshInfo},422);
