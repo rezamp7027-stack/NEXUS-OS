@@ -26,7 +26,7 @@ export async function nexusFetch<T>(path: string, options: RequestInit = {}, bas
   const payload = await response.json().catch(() => ({})) as { error?: string };
   if (response.status === 401) {
     const refreshed = await supabase.auth.refreshSession();
-    if (refreshed.data.session && options.method !== "POST") {
+    if (refreshed.data.session) {
       const retryHeaders = new Headers(headers);
       retryHeaders.set("Authorization", `Bearer ${refreshed.data.session.access_token}`);
       const retry = await fetch(`${base}${path}`, { ...options, headers: retryHeaders, cache: "no-store" });
