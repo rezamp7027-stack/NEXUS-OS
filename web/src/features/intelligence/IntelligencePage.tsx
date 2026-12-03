@@ -95,6 +95,7 @@ export default function IntelligencePage({lang,workspace,role}:Props) {
   const resistance=Array.isArray(sr.resistances)?sr.resistances as number[]:[];
   const quality=asRecord(result?.data_quality);
   const technicalSignals=Array.isArray(technical.signals)?technical.signals.filter((x):x is string=>typeof x==="string"):[];
+  const providerNames=Object.keys(asRecord(quality.providerCounts)).join(", ")||"—";
   const technicalMetrics:Array<[string,unknown]>=[["EMA 9",ind.ema9],["EMA 20",ind.ema20],["EMA 50",ind.ema50],["EMA 200",ind.ema200],["RSI 14",ind.rsi14],["MACD histogram",ind.macdHistogram],["ATR 14",ind.atr14],["ADX 14",ind.adx14],["Stochastic",ind.stochastic14],["Session VWAP",ind.vwapUtcSession]];
   return <div className="page-wrap intelligence-page">
     <div className="page-header"><div><span className="eyebrow">NEXUS OS / QUANT INTELLIGENCE</span><h1>{t.title}</h1><p>{t.sub}</p></div><div className="intel-actions"><button className="button secondary" onClick={()=>void loadHistory()} disabled={historyBusy}><RefreshCw size={14}/>{t.refresh}</button></div></div>
