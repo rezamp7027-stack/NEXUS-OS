@@ -98,7 +98,8 @@ Deno.serve(withSupabase({auth:"user"},async(req,ctx)=>{
 
   const requested=(body as Record<string,unknown>).symbols;
   const symbols=Array.isArray(requested)?[...new Set(requested.filter((x):x is string=>typeof x==="string").map(x=>x.toUpperCase()).filter(x=>/^[A-Z0-9]{2,20}USDT$/.test(x)))].slice(0,20):SYMBOLS;
-  if(!symbols.length)return json({error:"At least one valid USDT symbol is required."},422);\n  const started=Date.now(),failures:{symbol:string;reason:string}[]=[],providers:Record<string,number>={},timeframes:Record<string,number>={};
+  if(!symbols.length)return json({error:"At least one valid USDT symbol is required."},422);
+  const started=Date.now(),failures:{symbol:string;reason:string}[]=[],providers:Record<string,number>={},timeframes:Record<string,number>={};
   let written=0;
   const results=await mapLimit(symbols,4,async(symbol)=>{
     try{
