@@ -91,6 +91,10 @@ Never commit `.env`, Supabase secret/service-role keys, access tokens, private k
 The connected foundation, authenticated API/ingestion services and web client are deployed as an MVP, but NEXUS OS is **not production-certified or ready for general public use**. The tested XAUUSD rule set currently has negative expectancy on the limited pilot sample and must not be used for live trading. One confirmed Auth user, one workspace and one membership now exist; real-user end-to-end flows and a positive CSV ingestion are still unverified. Remaining gates include Supabase Auth redirect/SMTP hardening, provider-approved market-data ingestion, background jobs, least-privilege analytics access, monitoring, backups and restore drills. The hosted Deepnote Streamlit app is currently unavailable because its project machine is stopped. Track these in [production readiness](docs/production-readiness.md) and [roadmap](docs/roadmap.md).
 
 
+## React frontend (NEXUS OS 2.0)
+
+The React/Vite client lives in `web/`. Local development, environment configuration, Supabase Auth redirects, quality checks and GitHub Pages publication steps are documented in [the frontend release runbook](docs/frontend-release-runbook.md).
+
 ## Live crypto market data
 
 The Markets page uses Binance Spot public REST/WebSocket as its primary feed and Bybit Spot as a secondary fallback. It supports 20 major USDT spot pairs and 1m, 5m, 10m, 30m and 1h chart intervals. The 10m interval is derived from two UTC-aligned 5m candles; it is not misrepresented as a native exchange interval. The chart includes candles, volume, EMA 20/50 overlays, RSI 14 and MACD histogram readout. Provider records and the 20-asset universe are registered in the active workspace. The platform now supports durable full-universe OHLCV history in a workspace-scoped, RLS-protected table through an authenticated Edge Function; candle rows are populated when an authorized user runs the first full-market sync. Live WebSocket updates remain browser-session scoped; scheduled background refresh, freshness monitoring and provider licensing review remain production gates. See [market data documentation](docs/market-data.md).
