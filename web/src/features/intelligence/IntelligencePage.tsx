@@ -54,6 +54,7 @@ export default function IntelligencePage({lang,workspace,role}:Props) {
     warnings:fa?"هشدارهای کیفیت و محدودیت‌ها":"Quality warnings",
     cost:fa?"مدل هزینه: کارمزد و اسلیپیج دوطرفه؛ اهرم ۱×.":"Cost model: round-trip fees and slippage; 1× leverage.",
     noHistory:fa?"هنوز تحلیلی ذخیره نشده است.":"No saved analysis runs yet.",
+    noData:fa?"داده‌ای برای نمایش وجود ندارد.":"No data available to display.",
     noPermission:fa?"نقش فضای کاری اجازه اجرای تحلیل را نمی‌دهد.":"Your workspace role cannot run analysis.",
     probability:fa?"احتمال تاریخی رشد":"Historical probability of positive return",
     median:fa?"میانه بازده":"Median return",range:fa?"بازه صدکی ۱۰ تا ۹۰":"10th–90th percentile range",
