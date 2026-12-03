@@ -88,7 +88,7 @@ function simulate(rows:Candle[],ind:ReturnType<typeof indicators>,signals:number
   const trades:{ret:number;side:number;entry:number;exit:number;entryTime:number;exitTime:number;reason:string}[]=[];let i=Math.max(start,201);
   while(i<Math.min(end,rows.length-2)){
     const side=signals[i];if(!side){i++;continue;}const entryBar=i+1,entry=rows[entryBar].open,av=ind.atr[i]??entry*0.01;if(!finite(entry)||entry<=0||!finite(av)||av<=0){i++;continue;}
-    const stop=entry-side*2*av,target=entry+side*3*av;const horizonEnd=Math.min(entryBar+24,end-1);let exit=rows[horizonEnd].close,exitIndex=horizonEnd,reason="time";
+    const stop=entry-side*2*av,target=entry+side*3*av;const horizonEnd=Math.min(entryBar+23,end-1);let exit=rows[horizonEnd].close,exitIndex=horizonEnd,reason="time";
     for(let j=entryBar;j<=horizonEnd;j++){
       const hitStop=side===1?rows[j].low<=stop:rows[j].high>=stop,hitTarget=side===1?rows[j].high>=target:rows[j].low<=target;
       if(hitStop){exit=stop;exitIndex=j;reason="stop";break;}
@@ -104,7 +104,7 @@ function backtest(rows:Candle[],ind:ReturnType<typeof indicators>){
   for(const [name,s] of Object.entries(signals)){
     const all=simulate(rows,ind,s,201,rows.length-1),train=simulate(rows,ind,s,201,cut),test=simulate(rows,ind,s,cut,rows.length-1);
     const full=metrics(all),oos=metrics(test),ins=metrics(train);
-    out.push({strategy:name,all:full,inSample:ins,outOfSample:oos,validation:oos.totalTrades>=10?"usable_sample":oos.totalTrades>0?"small_oos_sample":"no_oos_trades",costModel:{feePerSidePct:FEE*100,slippagePerSidePct:SLIPPAGE*100,leverage:1},assumptions:{entry:"next candle open after signal close",stopAtr:2,targetAtr:3,maxHoldingBars:24,ifStopAndTargetSameBar:"stop first",overlappingPositions:"not allowed"}});
+    out.push({strategy:name,all:full,inSample:ins,outOfSample:oos,validation:oos.totalTrades>=10?"usable_sample":oos.totalTrades>0?"small_oos_sample":"no_oos_trades",costModel:{feePerSidePct:FEE*100,slippagePerSidePct:SLIPPAGE*100,leverage:1},assumptions:{instrumentModel:"Synthetic 1x directional long/short on spot OHLCV; borrow and futures funding excluded.",entry:"next candle open after signal close",stopAtr:2,targetAtr:3,maxHoldingBars:24,ifStopAndTargetSameBar:"stop first",stopGapExecution:"assumed fill at stop price; gaps can worsen realized execution",overlappingPositions:"not allowed"}});
   }
   return out.sort((a,b)=>(b.outOfSample.netReturnPct??-999)-(a.outOfSample.netReturnPct??-999));
 }
