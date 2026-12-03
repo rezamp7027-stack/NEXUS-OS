@@ -61,7 +61,7 @@ export default function IntelligencePage({lang,workspace,role}:Props) {
     noPermission:fa?"نقش فضای کاری اجازه اجرای تحلیل را نمی‌دهد.":"Your workspace role cannot run analysis.",
     probability:fa?"احتمال تاریخی رشد":"Historical probability of positive return",
     median:fa?"میانه بازده":"Median return",range:fa?"بازه صدکی ۱۰ تا ۹۰":"10th–90th percentile range",
-    latest:fa?"آخرین اجرا":"Latest run",duration:fa?"زمان اجرا":"Execution time",
+    latest:fa?"آخرین اجرا":"Latest run",duration:fa?"زمان اجرا":"Execution time",risk:fa?"پروفایل ریسک نوسان":"Volatility risk profile",
     up:fa?"صعودی":"Bullish",down:fa?"نزولی":"Bearish",neutral:fa?"خنثی":"Neutral"
   }),[fa]);
   const loadHistory=useCallback(async()=>{
@@ -84,7 +84,7 @@ export default function IntelligencePage({lang,workspace,role}:Props) {
     setSelectedRun(id);const row=history.find(x=>x.runId===id||(x as AnyRow).id===id);
     if(row)setResult({...row,runId:id,priceSeries:row.priceSeries??row.price_series??[]});
   };
-  const forecast=asRecord(result?.forecast),horizons=asRecord(forecast.horizons),h24=asRecord(horizons["24h"]),h72=asRecord(horizons["72h"]),bands=asRecord(forecast.scenarioBands),band24=asRecord(bands["24h"]),band72=asRecord(bands["72h"]);
+  const forecast=asRecord(result?.forecast),risk=asRecord(forecast.riskProfile),horizons=asRecord(forecast.horizons),h24=asRecord(horizons["24h"]),h72=asRecord(horizons["72h"]),bands=asRecord(forecast.scenarioBands),band24=asRecord(bands["24h"]),band72=asRecord(bands["72h"]);
   const technical=asRecord(result?.technical),ind=asRecord(technical.indicators),fund=asRecord(result?.fundamental);
   const strategies=asRecords(result?.strategy_results);
   const sourceRows=asRecords(fund.sources);
@@ -123,7 +123,9 @@ export default function IntelligencePage({lang,workspace,role}:Props) {
         <article className="panel"><div className="panel-heading"><div><span className="eyebrow">INDICATORS / 1H</span><h3>{t.technical}</h3></div><Activity size={17}/></div><div className="intel-metric-grid">{technicalMetrics.map(([k,v])=><Metric key={k} label={k} value={typeof v==="number"&&k.startsWith("EMA")?money(v):v}/>) }</div><div className="intel-chip-row">{technicalSignals.map(s=><span className="intel-chip" key={s}>{s}</span>)}</div></article>
         <article className="panel"><div className="panel-heading"><div><span className="eyebrow">SCENARIO MODEL / 24H · 72H</span><h3>{t.forecast}</h3></div><BrainCircuit size={17}/></div>
           {[{key:"24h",h:h24,b:band24},{key:"72h",h:h72,b:band72}].map(({key,h,b})=><div className="intel-forecast" key={key}><div className="intel-forecast-head"><b>{key}</b><span>{t.probability}: {pct(h.probabilityUpPct)}</span></div><div className="intel-band"><strong>{money(b.low)}</strong><span>{t.range}</span><strong>{money(b.high)}</strong></div><div className="intel-forecast-foot"><span>{t.median}: {pct(asRecord(h.returnPct).median)}</span><span>{String(h.samples??0)} {t.sample}</span></div></div>)}
+          <div className="intel-risk-strip"><div><small>ATR 14</small><b>{pct(risk.atrPct)}</b></div><div><small>2 ATR stop distance</small><b>{pct(risk.twoAtrStopDistancePct)}</b></div><div><small>3 ATR target distance</small><b>{pct(risk.threeAtrTargetDistancePct)}</b></div><div><small>Volatility</small><b>{String(risk.volatilityBand??"—").toUpperCase()}</b></div></div>
           <p className="intel-muted">Historical regime-conditioned forward returns. Overlapping samples; not a calibrated probability forecast.</p>
+          <p className="intel-muted">{String(risk.note??"")}</p>
         </article>
       </section>
       <section className="panel"><div className="panel-heading"><div><span className="eyebrow">WALK-FORWARD / COST-AWARE</span><h3>{t.strategies}</h3></div><ShieldCheck size={17}/></div><p className="intel-muted">{t.cost} {fa?"۷۰٪ آموزش زمانی / ۳۰٪ ارزیابی خارج از نمونه.":"Chronological 70% train / 30% out-of-sample validation."}</p>
