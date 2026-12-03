@@ -27,6 +27,16 @@ const navGroups = [
   { title: "system", items: [{ key: "settings", label: "settings", icon: Settings2 }] }
 ] as const;
 
+function PixelvaStudioMark() {
+  return <svg className="pixelva-studio-mark" viewBox="0 0 48 48" aria-hidden="true">
+    <defs><linearGradient id="pixelva-studio-mark-gradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#f8f6ff"/><stop offset=".52" stopColor="#b66cff"/><stop offset="1" stopColor="#702cff"/></linearGradient></defs>
+    <path d="M8 7h20a13 13 0 0 1 0 26H19L8 43V25l13-13h14" fill="none" stroke="url(#pixelva-studio-mark-gradient)" strokeWidth="7" strokeLinejoin="round"/>
+    <path d="M13 19h13L13 32" fill="none" stroke="#fff" strokeWidth="4" strokeLinejoin="round"/>
+    <ellipse cx="25" cy="24" rx="22" ry="10" transform="rotate(-28 25 24)" fill="none" stroke="#a855f7" strokeWidth="1.6"/>
+    <path d="M5 8h5v5H5zM38 35h4v4h-4z" fill="#a855f7"/>
+  </svg>;
+}
+
 function AuthScreen({ lang, onLanguage, onSession, recovery, onRecoveryComplete }: { lang: Language; onLanguage: () => void; onSession: (s: Session) => void; recovery: boolean; onRecoveryComplete: () => void }) {
   const t = messages[lang];
   const [mode, setMode] = useState<AuthMode>(recovery ? "new-password" : "login");
@@ -72,7 +82,7 @@ function AuthScreen({ lang, onLanguage, onSession, recovery, onRecoveryComplete 
     <div className="auth-art"><div className="orb orb-a" /><div className="orb orb-b" /><div className="auth-grid" />
       <div className="auth-brand"><div className="brand-mark">N</div><span>NEXUS <b>OS</b></span></div>
       <div className="auth-copy"><span className="eyebrow">QUANTITATIVE INTELLIGENCE PLATFORM</span><h1>{t.authSubtitle}</h1><p>{t.authHint}</p><div className="auth-quote"><Activity size={17} /> MARKET DATA · RESEARCH · EXECUTION INTELLIGENCE</div></div>
-      <div className="auth-credit">DESIGNED WITH <b>PIXELVA WEB</b></div>
+      <div className="auth-credit"><PixelvaStudioMark/>DESIGNED WITH <b>PIXELVA WEB</b></div>
     </div>
     <section className="auth-panel"><button className="language-toggle" onClick={onLanguage}><Globe2 size={16}/>{t.language}</button>
       <div className="auth-card"><div className="auth-mobile-brand">NEXUS <b>OS</b></div><span className="eyebrow">SECURE WORKSPACE ACCESS</span><h2>{mode === "signup" ? t.signup : mode === "recovery" ? t.reset : mode === "new-password" ? t.savePassword : t.login}</h2><p>{t.authHint}</p>
@@ -110,6 +120,10 @@ function App() {
   const location = useLocation();
   const navigate = useNavigate();
   const direction = lang === "fa" ? "rtl" : "ltr";
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    document.documentElement.dir = direction;
+  }, [lang, direction]);
 
   const loadWorkspaces = useCallback(async () => {
     workspaceAbortRef.current?.abort();
@@ -216,7 +230,7 @@ function App() {
       <div className="sidebar-brand"><div className="brand-mark">N</div><div><b>NEXUS <span>OS</span></b><small>INTELLIGENCE TERMINAL</small></div><button className="icon-button mobile-close" onClick={()=>setMobileOpen(false)}><X size={18}/></button></div>
       <div className="workspace-box"><span>{t.workspace}</span><select aria-label={t.selectWorkspace} className="workspace-select" value={workspace?.id || ""} onChange={e=>setWorkspace(workspaces.find(w=>w.id===e.target.value)||null)}><option value="" disabled>{t.selectWorkspace}</option>{workspaces.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select><button className="workspace-create" onClick={()=>setCreateOpen(true)}><Plus size={13}/>{t.createWorkspace}</button></div>
       <nav className="side-nav">{navGroups.map(group=><div className="nav-group" key={group.title}><span className="nav-heading">{t[group.title as keyof typeof t]}</span>{group.items.filter(item=>item.key!=="approvals"||["owner","admin"].includes(overview?.role||"")).map(item=>{const Icon=item.icon;return <Link key={item.key} to={item.key==="overview"?"/":`/${item.key}`} onClick={()=>setMobileOpen(false)} className={currentKey===item.key?"nav-link active":"nav-link"}><Icon size={17}/><span>{t[item.label as keyof typeof t]}</span>{currentKey===item.key&&<i/>}</Link>;})}</div>)}</nav>
-      <div className="sidebar-bottom"><div className="profile-chip"><div className="avatar">{(session.user.email||"N").slice(0,1).toUpperCase()}</div><div><b>{session.user.email?.split("@")[0]}</b><small>{overview?.role || "authenticated"}</small></div></div><button className="nav-link logout" onClick={logout}><LogOut size={17}/><span>{t.signout}</span></button><div className="studio-credit">BY <b>PIXELVA WEB</b></div></div>
+      <div className="sidebar-bottom"><div className="profile-chip"><div className="avatar">{(session.user.email||"N").slice(0,1).toUpperCase()}</div><div><b>{session.user.email?.split("@")[0]}</b><small>{overview?.role || "authenticated"}</small></div></div><button className="nav-link logout" onClick={logout}><LogOut size={17}/><span>{t.signout}</span></button><div className="studio-credit"><PixelvaStudioMark/>BY <b>PIXELVA WEB</b></div></div>
     </aside>
     {mobileOpen && <button className="mobile-backdrop" aria-label="Close navigation" onClick={()=>setMobileOpen(false)}/>}
     <main className="main-area"><header className="topbar"><div className="topbar-left"><button className="icon-button mobile-menu" onClick={()=>setMobileOpen(true)}><Menu size={19}/></button><div className="breadcrumb"><span>NEXUS OS</span><i>/</i><b>{activeTitle}</b></div></div>
