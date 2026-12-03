@@ -53,6 +53,13 @@ jobs:
         run: npm run test:e2e
       - name: Production build
         working-directory: web
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_NEXUS_API_URL: ${{ vars.VITE_NEXUS_API_URL }}
+          VITE_NEXUS_INGEST_URL: ${{ vars.VITE_NEXUS_INGEST_URL }}
+          VITE_NEXUS_MARKET_URL: ${{ vars.VITE_NEXUS_MARKET_URL }}
+          VITE_DEEPNOTE_PROJECT_URL: ${{ vars.VITE_DEEPNOTE_PROJECT_URL }}
         run: npm run build
       - name: Validate static output and both application entry points
         run: |
