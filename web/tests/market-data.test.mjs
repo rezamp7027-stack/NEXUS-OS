@@ -41,6 +41,11 @@ test("RSI returns null before enough observations and 100 for a monotonic rise",
   assert.equal(calculateRSI([1,2,3,4,5],2),100);
 });
 
+test("RSI handles flat and monotonic falling markets without false overbought readings", () => {
+  assert.equal(calculateRSI([5,5,5,5,5],2),50);
+  assert.equal(calculateRSI([5,4,3,2,1],2),0);
+});
+
 test("10-minute bars aggregate two 5-minute OHLCV candles on UTC boundaries", () => {
   const result=aggregateCandles([
     {time:600,open:100,high:106,low:98,close:104,volume:2,quoteVolume:208},
@@ -57,4 +62,21 @@ test("market chart uses the Pixelva dark-violet visual system",()=>{
  assert.match(source,/upColor:"#34d399"/);
  assert.match(source,/color:"#a78bfa"/);
  assert.doesNotMatch(source,/background:\{type:lib\.ColorType\.Solid,color:"#ffffff"\}/);
+});
+
+test("React market terminal inherits the dark-violet application surface", async () => {
+  const css = readFileSync(new URL("../market.css", import.meta.url), "utf8");
+  assert.match(css, /\.app-shell \.market-terminal\{color:#f4f0fb\}/);
+  assert.match(css, /\.app-shell \.market-chart-panel[^}]*background:#171320/);
+});
+
+test("Lightweight Charts is bundled as an application dependency, not fetched from a runtime CDN",()=>{
+ assert.match(source,/import\("lightweight-charts"\)/);
+ assert.doesNotMatch(source,/https:\/\/cdn\.jsdelivr\.net\/npm\/lightweight-charts|https:\/\/esm\.sh\/lightweight-charts/);
+});
+
+test("market terminal requests workspace-persisted candles and labels history separately from exchange live feed",()=>{
+ assert.match(source,/options\.loadPersisted/);
+ assert.match(source,/Supabase history \+ /);
+ assert.match(source,/Supabase persisted · exchange unavailable/);
 });

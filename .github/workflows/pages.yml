@@ -1,11 +1,12 @@
-name: Test and deploy NEXUS OS web client
+name: NEXUS OS frontend quality and deployment
 
 on:
   push:
     branches: [main]
-    paths:
-      - "web/**"
-      - ".github/workflows/pages.yml"
+    paths: ["web/**", ".github/workflows/pages.yml"]
+  pull_request:
+    branches: [main]
+    paths: ["web/**", ".github/workflows/pages.yml"]
   workflow_dispatch:
 
 permissions:
@@ -14,7 +15,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: github-pages
+  group: nexus-pages-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -27,26 +28,42 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - name: Install browser test dependencies
+          cache: npm
+          cache-dependency-path: web/package.json
+      - name: Install frontend dependencies
         working-directory: web
         run: npm install --no-audit --no-fund
+      - name: TypeScript validation
+        working-directory: web
+        run: npm run typecheck
+      - name: ESLint
+        working-directory: web
+        run: npm run lint
+      - name: Legacy regression and contract tests
+        working-directory: web
+        run: npm test
+      - name: Backend integration contract tests
+        working-directory: web
+        run: npm run test:integration
       - name: Install Chromium
         working-directory: web
         run: npx playwright install chromium
-      - name: Check JavaScript syntax
-        working-directory: web
-        run: |
-          node --check app.js
-          node --check core.js
-          node --check market.js
-      - name: Run frontend regression tests
-        working-directory: web
-        run: npm test
-      - name: Run browser end-to-end tests
+      - name: Browser end-to-end tests
         working-directory: web
         run: npm run test:e2e
-      - name: Validate HTML application shell
+      - name: Production build
+        working-directory: web
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_NEXUS_API_URL: ${{ vars.VITE_NEXUS_API_URL }}
+          VITE_NEXUS_INGEST_URL: ${{ vars.VITE_NEXUS_INGEST_URL }}
+          VITE_NEXUS_MARKET_URL: ${{ vars.VITE_NEXUS_MARKET_URL }}
+          VITE_DEEPNOTE_PROJECT_URL: ${{ vars.VITE_DEEPNOTE_PROJECT_URL }}
+        run: npm run build
+      - name: Validate static output and both application entry points
         run: |
+          test -s web/dist/index.html
           python - <<'PY'
           from html.parser import HTMLParser
           from pathlib import Path
@@ -56,22 +73,24 @@ jobs:
                   self.ids = set()
                   self.duplicates = []
               def handle_starttag(self, tag, attrs):
-                  values = dict(attrs)
-                  value = values.get("id")
+                  value = dict(attrs).get("id")
                   if value:
-                      if value in self.ids:
-                          self.duplicates.append(value)
+                      if value in self.ids: self.duplicates.append(value)
                       self.ids.add(value)
-          parser = Checker()
-          parser.feed(Path("web/index.html").read_text(encoding="utf-8"))
+          react = Checker()
+          react.feed(Path("web/dist/index.html").read_text(encoding="utf-8"))
+          if "root" not in react.ids: raise SystemExit("React root missing from production HTML")
+          legacy = Checker()
+          legacy.feed(Path("web/legacy.html").read_text(encoding="utf-8"))
           required = {"auth-view", "app-view", "sidebar", "workspace-select", "global-search", "page-content", "detail-modal", "toast", "global-loader"}
-          missing = required - parser.ids
-          if missing or parser.duplicates:
-              raise SystemExit(f"HTML shell validation failed: missing={sorted(missing)}, duplicate_ids={parser.duplicates}")
-          print(f"HTML shell valid: {len(parser.ids)} unique IDs")
+          missing = required - legacy.ids
+          if missing or legacy.duplicates:
+              raise SystemExit(f"Legacy regression shell invalid: missing={sorted(missing)}, duplicate_ids={legacy.duplicates}")
+          print("React production entry and preserved legacy regression shell validated.")
           PY
 
   deploy:
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: quality
     environment:
       name: github-pages
@@ -82,13 +101,11 @@ jobs:
         uses: actions/checkout@v4
       - name: Configure Pages
         uses: actions/configure-pages@v5
-      - name: Upload static site
+      - name: Upload React production site
         uses: actions/upload-pages-artifact@v3
         with:
           name: github-pages-${{ github.run_id }}
-          path: web
-      - name: Wait for artifact indexing
-        run: sleep 30
+          path: web/dist
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v4

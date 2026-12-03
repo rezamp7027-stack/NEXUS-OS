@@ -7,6 +7,7 @@ const SYMBOLS = [
   ["NEARUSDT","NEAR Protocol","نیر"],["UNIUSDT","Uniswap","یونی‌سواپ"],["ETCUSDT","Ethereum Classic","اتریوم کلاسیک"],
   ["APTUSDT","Aptos","آپتوس"],["ATOMUSDT","Cosmos","کازماس"]
 ];
+export const SUPPORTED_SYMBOLS = SYMBOLS.map(item => item[0]);
 const INTERVALS = [{key:"1m",label:"1m",native:"1m"},{key:"5m",label:"5m",native:"5m"},{key:"10m",label:"10m",native:"5m"},{key:"30m",label:"30m",native:"30m"},{key:"1h",label:"1h",native:"1h"}];
 const BINANCE_HOSTS = ["https://data-api.binance.vision","https://api.binance.com","https://api1.binance.com","https://api2.binance.com","https://api3.binance.com"];
 const BINANCE_WS_HOSTS = ["wss://data-stream.binance.vision:443/ws/","wss://stream.binance.com:9443/ws/","wss://stream.binance.com:443/ws/"];
@@ -49,7 +50,9 @@ export function calculateRSI(closes, period = 14) {
   for (let i=1;i<=period;i++) { const d=closes[i]-closes[i-1]; if(d>0) gains+=d; else losses-=d; }
   let avgGain=gains/period, avgLoss=losses/period;
   for(let i=period+1;i<closes.length;i++){const d=closes[i]-closes[i-1];avgGain=(avgGain*(period-1)+Math.max(d,0))/period;avgLoss=(avgLoss*(period-1)+Math.max(-d,0))/period;}
+  if(avgGain===0 && avgLoss===0) return 50;
   if(avgLoss===0) return 100;
+  if(avgGain===0) return 0;
   return 100-(100/(1+avgGain/avgLoss));
 }
 function binanceCandle(row) {
@@ -123,9 +126,9 @@ function escapeText(value) {
 export function mountMarketTerminal(root, options = {}) {
   if(activeCleanup) activeCleanup();
   const lang=options.lang==="en"?"en":"fa", fa=lang==="fa";
-  let symbol="BTCUSDT", interval="5m", provider="Binance Spot", candles=[], rawCandles=[], chart=null,candleSeries=null,volumeSeries=null,ema20Series=null,ema50Series=null;
+  let symbol=SUPPORTED_SYMBOLS.includes(options.initialSymbol)?options.initialSymbol:"BTCUSDT", interval="5m", provider="Binance Spot", providerLabel="Binance Spot", candles=[], rawCandles=[], chart=null,candleSeries=null,volumeSeries=null,ema20Series=null,ema50Series=null;
   let socket=null,reconnectTimer=null,tickerTimer=null,socketPingTimer=null,resizeObserver=null,disposed=false,showEma20=true,showEma50=true,loading=false;
-  const text=fa?{title:"بازار زنده رمزارز",desc:"داده مستقیم بازار نقدی، کندل‌های تاریخی و جریان زنده قیمت",symbol:"نماد معاملاتی",interval:"تایم‌فریم",price:"آخرین قیمت",change:"تغییر ۲۴ ساعته",high:"بیشترین ۲۴ساعت",low:"کمترین ۲۴ساعت",volume:"حجم ۲۴ساعته",chart:"نمودار تکنیکال",watch:"فهرست بازار",source:"منبع داده",connecting:"در حال اتصال",live:"داده زنده",offline:"اتصال قطع است",loading:"در حال دریافت کندل‌ها…",error:"دریافت داده بازار ناموفق بود",retry:"تلاش مجدد",ema20:"EMA 20",ema50:"EMA 50",rsi:"RSI 14",macd:"MACD Histogram",open:"باز",highLabel:"بیشینه",lowLabel:"کمینه",close:"بسته",vol:"حجم",spot:"بازار نقدی · USDT",sync:"همگام‌سازی تاریخچه کل بازار",syncing:"در حال دریافت و ذخیره تاریخچه بازار…",synced:"کندل‌ها ذخیره شدند",syncFailed:"همگام‌سازی ناموفق بود",marketNote:"کندل ۱۰ دقیقه‌ای از تجمیع دو کندل پنج‌دقیقه‌ای ساخته می‌شود.",watchHint:"برای تغییر نماد انتخاب کنید",updated:"آخرین دریافت",noData:"داده‌ای موجود نیست"}:{title:"Live Crypto Markets",desc:"Direct spot-market data, historical candles and live price stream",symbol:"Trading pair",interval:"Timeframe",price:"Last price",change:"24h change",high:"24h high",low:"24h low",volume:"24h volume",chart:"Technical chart",watch:"Market watch",source:"Data source",connecting:"Connecting",live:"Live data",offline:"Connection lost",loading:"Loading candles…",error:"Market data request failed",retry:"Retry",ema20:"EMA 20",ema50:"EMA 50",rsi:"RSI 14",macd:"MACD Histogram",open:"Open",highLabel:"High",lowLabel:"Low",close:"Close",vol:"Volume",spot:"Spot market · USDT",sync:"Sync full market history",syncing:"Fetching and storing market history…",synced:"Candles persisted",syncFailed:"Market sync failed",marketNote:"The 10-minute candle is aggregated from two 5-minute candles.",watchHint:"Select a pair to switch the chart",updated:"Last received",noData:"No data available"};
+  const text=fa?{title:"بازار زنده رمزارز",desc:"داده مستقیم بازار نقدی، کندل‌های تاریخی و جریان زنده قیمت",symbol:"نماد معاملاتی",interval:"تایم‌فریم",price:"آخرین قیمت",change:"تغییر ۲۴ ساعته",high:"بیشترین ۲۴ساعت",low:"کمترین ۲۴ساعت",volume:"حجم ۲۴ساعته",chart:"نمودار تکنیکال",watch:"فهرست بازار",source:"منبع داده",connecting:"در حال اتصال",live:"داده زنده",offline:"اتصال قطع است",loading:"در حال دریافت کندل‌ها…",error:"دریافت داده بازار ناموفق بود",retry:"تلاش مجدد",ema20:"EMA 20",ema50:"EMA 50",rsi:"RSI 14",macd:"MACD Histogram",open:"باز",highLabel:"بیشینه",lowLabel:"کمینه",close:"بسته",vol:"حجم",spot:"بازار نقدی · USDT",sync:"همگام‌سازی تاریخچه کل بازار",syncing:"در حال دریافت و ذخیره تاریخچه بازار…",synced:"کندل‌ها ذخیره شدند",noPersistedHistory:"تاریخچه‌ای برای این نماد بازگردانده نشد",syncFailed:"همگام‌سازی ناموفق بود",marketNote:"کندل ۱۰ دقیقه‌ای از تجمیع دو کندل پنج‌دقیقه‌ای ساخته می‌شود.",watchHint:"برای تغییر نماد انتخاب کنید",updated:"زمان آخرین کندل",noData:"داده‌ای موجود نیست"}:{title:"Live Crypto Markets",desc:"Direct spot-market data, historical candles and live price stream",symbol:"Trading pair",interval:"Timeframe",price:"Last price",change:"24h change",high:"24h high",low:"24h low",volume:"24h volume",chart:"Technical chart",watch:"Market watch",source:"Data source",connecting:"Connecting",live:"Live data",offline:"Connection lost",loading:"Loading candles…",error:"Market data request failed",retry:"Retry",ema20:"EMA 20",ema50:"EMA 50",rsi:"RSI 14",macd:"MACD Histogram",open:"Open",highLabel:"High",lowLabel:"Low",close:"Close",vol:"Volume",spot:"Spot market · USDT",sync:"Sync full market history",syncing:"Fetching and storing market history…",synced:"Candles persisted",noPersistedHistory:"No persisted history returned for this pair",syncFailed:"Market sync failed",marketNote:"The 10-minute candle is aggregated from two 5-minute candles.",watchHint:"Select a pair to switch the chart",updated:"Last candle",noData:"No data available"};
   root.innerHTML='<section class="market-terminal" dir="'+(fa?"rtl":"ltr")+'">'+
     '<div class="market-terminal-head"><div><span class="market-kicker">NEXUS / DIGITAL ASSETS</span><h2>'+text.title+'</h2><p>'+text.desc+'</p></div><div class="market-feed-state" id="mkt-feed-state"><i></i><span>'+text.connecting+'</span></div></div>'+
     '<div class="market-controls">'+(options.canSync?'<button type="button" class="btn btn-primary" id="mkt-sync">'+text.sync+'</button>':'')+'<label>'+text.symbol+'<select id="mkt-symbol">'+SYMBOLS.map(x=>'<option value="'+x[0]+'">'+x[0].replace("USDT"," / USDT")+' · '+(fa?x[2]:x[1])+'</option>').join("")+'</select></label><div class="market-timeframes"><span>'+text.interval+'</span>'+INTERVALS.map(x=>'<button type="button" data-mkt-interval="'+x.key+'" class="'+(x.key===interval?"active":"")+'">'+x.label+'</button>').join("")+'</div><div class="market-source"><small>'+text.source+'</small><b id="mkt-provider">—</b></div></div>'+
@@ -135,7 +138,8 @@ export function mountMarketTerminal(root, options = {}) {
     '<div class="market-watch-panel"><div class="market-watch-head"><div><h3>'+text.watch+'</h3><p>'+text.watchHint+'</p></div><span>'+text.spot+'</span></div><div class="market-watch-grid" id="mkt-watch">'+SYMBOLS.map(x=>'<button type="button" class="market-watch-item '+(x[0]===symbol?"active":"")+'" data-mkt-symbol="'+x[0]+'"><b>'+x[0].replace("USDT","")+'</b><small>'+ (fa?x[2]:x[1])+'</small><strong>—</strong><em>—</em></button>').join("")+'</div></div>'+
   '</section>';
   const $=id=>root.querySelector("#"+id);
-  if($("mkt-sync"))$("mkt-sync").onclick=async()=>{const button=$("mkt-sync"),status=$("mkt-chart-status");button.disabled=true;button.textContent=text.syncing;status.textContent=text.syncing;try{const result=await options.onSync?.(symbol,interval);if(!result)throw new Error("Sync handler unavailable");if(Array.isArray(result.history)&&result.history.length){const stored=result.history.map(x=>({time:Math.floor(Date.parse(x.open_time)/1000),open:Number(x.open),high:Number(x.high),low:Number(x.low),close:Number(x.close),volume:Number(x.volume),quoteVolume:Number(x.quote_volume)}));$("mkt-provider").textContent="Supabase · "+(result.history.at(-1).source_key||"persisted");setChartData(stored);}status.textContent=text.synced+": "+Number(result.candles_upserted||0).toLocaleString()+" · "+Number(result.symbols_succeeded||0)+"/"+Number(result.symbols_requested||0)+" symbols";if(result.status!=="succeeded")status.textContent+=" · "+(result.failures||[]).length+" failures";}catch(error){status.textContent=text.syncFailed+": "+escapeText(error.message||"");}finally{button.disabled=false;button.textContent=text.sync;}};
+  $("mkt-symbol").value=symbol;
+  if($("mkt-sync"))$("mkt-sync").onclick=async()=>{const button=$("mkt-sync"),status=$("mkt-chart-status");button.disabled=true;button.textContent=text.syncing;status.textContent=text.syncing;try{const result=await options.onSync?.(symbol,interval);if(!result)throw new Error("Sync handler unavailable");if(Array.isArray(result.history)&&result.history.length){const stored=result.history.map(x=>({time:Math.floor(Date.parse(x.open_time)/1000),open:Number(x.open),high:Number(x.high),low:Number(x.low),close:Number(x.close),volume:Number(x.volume),quoteVolume:Number(x.quote_volume)}));$("mkt-provider").textContent="Supabase · "+(result.history.at(-1).source_key||"persisted");setChartData(stored);}const succeeded=Number(result.symbols_succeeded||0),requested=Number(result.symbols_requested||0),failures=Array.isArray(result.failures)?result.failures:[];status.textContent=(result.history?.length?text.synced:text.noPersistedHistory)+": "+Number(result.candles_upserted||0).toLocaleString()+" · "+succeeded+"/"+requested+" symbols";if(result.status!=="succeeded")status.textContent+=" · "+(fa?"ناموفق: ":"Failed: ")+failures.map(x=>x.symbol).join(", ");}catch(error){status.textContent=text.syncFailed+": "+escapeText(error.message||"");}finally{button.disabled=false;button.textContent=text.sync;}};
   function setFeed(ok,label) { const el=$("mkt-feed-state"); if(!el)return; el.classList.toggle("is-live",!!ok);el.classList.toggle("is-offline",!ok);el.querySelector("span").textContent=label; }
   function updateTickerUI(tickers) {
     const item=tickers.get(symbol); if(item){$("mkt-price").textContent=formatPrice(item.price);$("mkt-change").textContent=(item.change>=0?"+":"")+item.change.toFixed(2)+"%";$("mkt-change").className=item.change>=0?"positive":"negative";$("mkt-high").textContent=formatPrice(item.high);$("mkt-low").textContent=formatPrice(item.low);$("mkt-volume").textContent=formatVolume(item.quoteVolume);}
@@ -153,11 +157,11 @@ export function mountMarketTerminal(root, options = {}) {
     const rsi=calculateRSI(closes,14),macd=calcMacd(closes);
     $("mkt-rsi").textContent=rsi===null?"—":rsi.toFixed(2);
     $("mkt-macd").textContent=macd===null?"—":macd.toFixed(6);
-    $("mkt-updated").textContent=new Date().toLocaleTimeString(fa?"fa-IR":"en-GB");
+    $("mkt-updated").textContent=new Date(last.time*1000).toLocaleString(fa?"fa-IR":"en-GB");
   }
   async function ensureChart() {
     if(chart)return;
-    if(!chartLibraryPromise) chartLibraryPromise=import("https://cdn.jsdelivr.net/npm/lightweight-charts@5.0.8/+esm").catch(()=>import("https://esm.sh/lightweight-charts@5.0.8")).catch(error=>{chartLibraryPromise=null;throw error;});
+    if(!chartLibraryPromise) chartLibraryPromise=import("lightweight-charts").catch(error=>{chartLibraryPromise=null;throw error;});
     const lib=await chartLibraryPromise;
     if(disposed)return;
     const host=$("mkt-chart");
@@ -232,15 +236,38 @@ export function mountMarketTerminal(root, options = {}) {
   }
   async function loadChart() {
     loading=true;stopSocket();setFeed(false,text.loading);$("mkt-chart-status").textContent=text.loading;
-    try{
-      const data=await loadHistory(symbol,interval);if(disposed)return;
-      provider=data.provider;rawCandles=data.baseCandles;await ensureChart();if(disposed)return;
-      $("mkt-provider").textContent=provider;setChartData(data.candles);$("mkt-chart-status").textContent=data.candles.length+" candles · "+provider;
-      connectSocket();loading=false;
-    }catch(error){
-      if(disposed)return;loading=false;setFeed(false,text.offline);$("mkt-chart-status").innerHTML=escapeText(text.error)+ ' · <button type="button" id="mkt-retry">'+escapeText(text.retry)+'</button>';
+    const exchangeRequest=loadHistory(symbol,interval);
+    const persistedRequest=options.loadPersisted?options.loadPersisted(symbol,interval).catch(()=>[]):Promise.resolve([]);
+    const [exchangeResult,persistedResult]=await Promise.allSettled([exchangeRequest,persistedRequest]);
+    if(disposed)return;
+    const persistedRows=persistedResult.status==="fulfilled"&&Array.isArray(persistedResult.value)?persistedResult.value:[];
+    const persisted=persistedRows.map(row=>({time:Math.floor(Date.parse(row.open_time)/1000),open:Number(row.open),high:Number(row.high),low:Number(row.low),close:Number(row.close),volume:Number(row.volume),quoteVolume:Number(row.quote_volume)})).filter(c=>Number.isFinite(c.time)&&[c.open,c.high,c.low,c.close].every(Number.isFinite));
+    const exchangeAvailable=exchangeResult.status==="fulfilled";
+    let data;
+    if(exchangeAvailable)data=exchangeResult.value;
+    else if(persisted.length)data={candles:persisted,baseCandles:[],provider:"Binance Spot"};
+    else {
+      loading=false;setFeed(false,text.offline);$("mkt-chart-status").innerHTML=escapeText(text.error)+" · <button type=\"button\" id=\"mkt-retry\">"+escapeText(text.retry)+"</button>";
       $("mkt-retry").onclick=loadChart;
+      return;
     }
+    provider=data.provider;
+    rawCandles=data.baseCandles;
+    const merged=new Map();
+    for(const candle of persisted)merged.set(candle.time,candle);
+    for(const candle of data.candles)merged.set(candle.time,candle);
+    const combined=[...merged.values()].sort((a,b)=>a.time-b.time);
+    providerLabel=persisted.length?(exchangeAvailable?"Supabase history + "+provider+" REST":"Supabase persisted · exchange unavailable"):provider;
+    try{await ensureChart();}catch(error){
+      if(disposed)return;loading=false;setFeed(false,text.offline);$("mkt-chart-status").textContent=text.error+": "+escapeText(error.message||"");
+      return;
+    }
+    if(disposed)return;
+    $("mkt-provider").textContent=providerLabel;
+    setChartData(combined);
+    $("mkt-chart-status").textContent=combined.length+" candles · "+providerLabel;
+    if(exchangeAvailable)connectSocket();else setFeed(false,text.offline);
+    loading=false;
   }
   async function refreshTickers() {
     try { const map=await loadTickers();if(disposed)return;updateTickerUI(map); }

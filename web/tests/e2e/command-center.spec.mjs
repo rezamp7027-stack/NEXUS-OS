@@ -70,7 +70,7 @@ async function mockBackend(page) {
 }
 
 async function signIn(page) {
-  await page.goto("/");
+  await page.goto("/legacy.html");
   await expect(page.locator("#auth-view")).toBeVisible();
   await page.locator("#auth-email").fill("operator@nexus.test");
   await page.locator("#auth-password").fill("StrongPassword123");
@@ -115,7 +115,7 @@ test("first sign-in automatically provisions an owner workspace", async ({ page 
     }
     return route.fallback();
   });
-  await page.goto("/");
+  await page.goto("/legacy.html");
   await page.locator("#auth-email").fill("operator@nexus.test");
   await page.locator("#auth-password").fill("StrongPassword123");
   await page.locator("#auth-login").click();
@@ -194,7 +194,7 @@ test("mobile navigation opens without horizontal overflow", async ({ page }) => 
 });
 
 test("registration validates password confirmation and exposes confirmation guidance", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/legacy.html");
   await page.locator("#auth-signup").click();
   await expect(page.locator("#auth-confirm-password")).toBeVisible();
   await page.locator("#auth-email").fill("new-user@nexus.test");
@@ -209,7 +209,7 @@ test("registration validates password confirmation and exposes confirmation guid
 });
 
 test("password recovery requires matching confirmation before updating", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/legacy.html");
   await page.evaluate(() => globalThis.__nexusAuthCallback("PASSWORD_RECOVERY", null));
   await expect(page.locator("#auth-title")).toContainText("تنظیم رمز عبور جدید");
   await expect(page.locator("#auth-confirm-password")).toBeVisible();
@@ -224,7 +224,7 @@ test("password recovery requires matching confirmation before updating", async (
 });
 
 test("confirmation resend and password reset requests return inline status", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/legacy.html");
   await page.locator("#auth-email").fill("operator@nexus.test");
   await page.locator("#auth-resend").click();
   await expect(page.locator("#auth-feedback")).toContainText("لینک تازه ارسال می‌شود");
@@ -233,7 +233,7 @@ test("confirmation resend and password reset requests return inline status", asy
 });
 
 test("SMTP restrictions are explained instead of showing an opaque provider error", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/legacy.html");
   await page.locator("#auth-signup").click();
   await page.locator("#auth-email").fill("blocked@nexus.test");
   await page.locator("#auth-password").fill("StrongPassword123");
