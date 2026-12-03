@@ -7,8 +7,8 @@
 - Persistence: `market_intelligence_runs` and `market_fundamental_snapshots`.
 - Market candle source: Binance Spot public REST, with Bybit Spot fallback.
 - Derivatives: Binance Futures public funding, open-interest history, global long/short account ratio and taker buy/sell ratio.
-- Sentiment: Alternative.me Fear & Greed.
-- ETF flows and macro calendar are explicitly marked `not_configured` until a verified provider and credentials are configured. The engine does not synthesize missing values.
+- Sentiment: Alternative.me Fear & Greed.\n- Macro: FRED public CSV export for 2Y/10Y Treasury yields, VIX, Fed total assets, overnight reverse repo and financial stress. FRED attribution is displayed in the UI.
+- ETF flows and the macro release calendar are explicitly marked `not_configured` until a verified provider and credentials are configured. FRED daily/weekly macro observations are fetched separately from its public chart CSV export. The engine does not synthesize missing values.
 
 ## Refresh workflow
 
