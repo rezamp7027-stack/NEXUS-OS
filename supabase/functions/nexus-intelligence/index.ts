@@ -121,6 +121,25 @@ function forecast(rows:Candle[],ind:ReturnType<typeof indicators>){
 }
 
 type FundamentalResult={key:string;status:"available"|"unavailable"|"not_configured";observed_at:string;payload:any};
+async function getText(url:string,timeout=9000):Promise<string>{
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeout);
+  try{const r=await fetch(url,{signal:controller.signal,headers:{"Accept":"text/csv,text/plain","User-Agent":"NEXUS-OS/2.0"}});if(!r.ok)throw new Error("HTTP "+r.status);return await r.text();}
+  finally{clearTimeout(timer);}
+}
+async function loadFredMacro():Promise<FundamentalResult>{
+  const ids=["DGS2","DGS10","VIXCLS","WALCL","RRPONTSYD","STLFSI4"];
+  const series=await Promise.all(ids.map(async(id)=>{
+    try{
+      const csv=await getText("https://fred.stlouisfed.org/graph/fredgraph.csv?id="+id);
+      const lines=csv.trim().split(/\r?\n/),header=lines[0]?.split(",")??[],column=header.indexOf(id);
+      if(column<0)throw new Error("Series column missing");
+      for(let i=lines.length-1;i>0;i--){const cells=lines[i].split(","),value=Number(cells[column]);if(cells[column]&&cells[column]!=="."&&Number.isFinite(value))return {id,date:cells[0],value,status:"available"};}
+      throw new Error("No numeric observations");
+    }catch(e){return {id,date:null,value:null,status:"unavailable",reason:e instanceof Error?e.message:"Provider unavailable"};}
+  }));
+  return {key:"fred_macro",status:series.some(x=>x.status==="available")?"available":"unavailable",observed_at:new Date().toISOString(),payload:{provider:"FRED public chart CSV",series,attribution:"This product uses FRED data and is not endorsed or certified by the Federal Reserve Bank of St. Louis."}};
+}
+
 async function loadFundamentals(symbol:string):Promise<FundamentalResult[]>{
   const now=new Date().toISOString();
   const tasks:Array<[string,string]>=[
@@ -134,6 +153,7 @@ async function loadFundamentals(symbol:string):Promise<FundamentalResult[]>{
     try{return {key,status:"available",observed_at:now,payload:await getJson(url)};}
     catch(e){return {key,status:"unavailable",observed_at:now,payload:{reason:e instanceof Error?e.message:"Provider unavailable"}};}
   }));
+  results.push(await loadFredMacro());
   results.push({key:"etf_flows",status:"not_configured",observed_at:now,payload:{reason:"No verified ETF flow provider/API credential configured; no estimate is substituted."}});
   results.push({key:"macro_calendar",status:"not_configured",observed_at:now,payload:{reason:"No licensed macro calendar or FRED credential configured."}});
   return results;
@@ -194,12 +214,13 @@ Deno.serve(withSupabase({auth:"user"},async(req,ctx)=>{
   const ls=fundObj.raw.binance_global_long_short;if(Array.isArray(ls)&&ls.length){const v=Number(ls[ls.length-1].longShortRatio);if(Number.isFinite(v)){fundObj.globalLongShortRatio=v;fundObj.signals.push({key:"positioning",value:v,bias:v>1.8?"long_crowded":v<0.7?"short_crowded":"mixed"});}}
   const tk=fundObj.raw.binance_taker_flow;if(Array.isArray(tk)&&tk.length){const v=Number(tk[tk.length-1].buySellRatio);if(Number.isFinite(v)){fundObj.takerBuySellRatio=v;fundObj.signals.push({key:"taker_flow",value:v,bias:v>1.1?"buy_pressure":v<0.9?"sell_pressure":"balanced"});}}
   const fg=fundObj.raw.fear_greed,fgv=Number(fg?.data?.[0]?.value);if(Number.isFinite(fgv)){fundObj.fearGreed=fgv;fundObj.fearGreedLabel=fg.data[0].value_classification;fundObj.signals.push({key:"sentiment",value:fgv,bias:fgv<20?"extreme_fear":fgv>80?"extreme_greed":"neutral"});}
+  const macroSeries=fundObj.raw.fred_macro?.series??[];for(const x of macroSeries){if(x.status==="available")fundObj.signals.push({key:"macro_"+String(x.id).toLowerCase(),value:x.value,observationDate:x.date,bias:x.id==="VIXCLS"?(x.value>=30?"risk_off":x.value<=15?"risk_on":"neutral"):"informational"});}
   const now=new Date().toISOString();
   const snapshots=fundRows.map(x=>({workspace_id:workspaceId,symbol,source_key:x.key,observed_at:x.observed_at,retrieved_at:now,status:x.status,payload:x.payload,metadata:{engine:"nexus-intelligence",version:"1.0.0"}}));
   const {error:snapError}=await ctx.supabaseAdmin.from("market_fundamental_snapshots").insert(snapshots);
   if(snapError)warnings.push("Fundamental snapshot persistence failed.");
   const result={symbol,primary_timeframe:"1h",horizon_hours:72,status:quality.fresh?"completed":"partial",data_quality:quality,technical,priceSeries:rows.slice(-72).map(x=>({time:x.openTime,price:x.close})),forecast:forecastData,strategy_results:strategies,fundamental:fundObj,warnings,refresh:refreshInfo,execution:{durationMs:Date.now()-started,feePerSidePct:FEE*100,slippagePerSidePct:SLIPPAGE*100,createdAt:now}};
-  const {data:saved,error:saveError}=await ctx.supabaseAdmin.from("market_intelligence_runs").insert({workspace_id:workspaceId,symbol,primary_timeframe:"1h",horizon_hours:72,status:result.status,data_from:rows[0].openTime,data_to:last.closeTime,data_source:"Binance Spot OHLCV + Binance Futures + Alternative.me Fear & Greed",data_quality:quality,technical,strategy_results:strategies,forecast:forecastData,fundamental:fundObj,warnings,price_series:result.priceSeries,created_by:user.id}).select("id").single();
+  const {data:saved,error:saveError}=await ctx.supabaseAdmin.from("market_intelligence_runs").insert({workspace_id:workspaceId,symbol,primary_timeframe:"1h",horizon_hours:72,status:result.status,data_from:rows[0].openTime,data_to:last.closeTime,data_source:"Binance Spot OHLCV + Binance Futures + Alternative.me + FRED",data_quality:quality,technical,strategy_results:strategies,forecast:forecastData,fundamental:fundObj,warnings,price_series:result.priceSeries,created_by:user.id}).select("id").single();
   if(saveError)warnings.push("Analysis completed but could not be persisted.");
   return json({...result,runId:saved?.id??null});
 }));
