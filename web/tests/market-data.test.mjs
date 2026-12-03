@@ -64,6 +64,12 @@ test("market chart uses the Pixelva dark-violet visual system",()=>{
  assert.doesNotMatch(source,/background:\{type:lib\.ColorType\.Solid,color:"#ffffff"\}/);
 });
 
+test("React market terminal inherits the dark-violet application surface", async () => {
+  const css = readFileSync(new URL("../market.css", import.meta.url), "utf8");
+  assert.match(css, /\.app-shell \.market-terminal\{color:#f4f0fb\}/);
+  assert.match(css, /\.app-shell \.market-chart-panel[^}]*background:#171320/);
+});
+
 test("Lightweight Charts is bundled as an application dependency, not fetched from a runtime CDN",()=>{
  assert.match(source,/import\("lightweight-charts"\)/);
  assert.doesNotMatch(source,/https:\/\/cdn\.jsdelivr\.net\/npm\/lightweight-charts|https:\/\/esm\.sh\/lightweight-charts/);
