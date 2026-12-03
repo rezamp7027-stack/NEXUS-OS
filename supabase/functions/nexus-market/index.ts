@@ -30,7 +30,7 @@ async function loadInterval(symbol:string,interval:string):Promise<{candles:Cand
   let lastError:unknown;
   for(const host of BINANCE_HOSTS) {
     try {
-      const limit=interval==="5m"?1000:500;
+      const limit=(interval==="5m"||interval==="1h")?1000:500;
       const rows=await requestJson(host+"/api/v3/klines?symbol="+symbol+"&interval="+interval+"&limit="+limit);
       if(!Array.isArray(rows)||!rows.length)throw new Error("Empty Binance response");
       const now=Date.now();
@@ -69,7 +69,7 @@ function aggregate10m(input:Candle[]):Candle[] {
     return {...first,timeframe:"10m",open_time:new Date(bucket).toISOString(),close_time:new Date(bucket+599_999).toISOString(),
       high:String(high),low:String(low),close:last.close,volume:String(volume),quote_volume:String(quote),
       trade_count:rows.reduce((v,x)=>v+x.trade_count,0),is_closed:closed,
-      metadata:{...first.metadata,derived:true,aggregation:"UTC-aligned 10 x 1m OHLCV"}};
+      metadata:{...first.metadata,derived:true,aggregation:"UTC-aligned 2 x 5m OHLCV"}};
   });
 }
 async function mapLimit<T,R>(items:T[],limit:number,fn:(item:T)=>Promise<R>):Promise<R[]> {
@@ -96,9 +96,9 @@ Deno.serve(withSupabase({auth:"user"},async(req,ctx)=>{
   if(!membership)return json({error:"Workspace not found."},404);
   if(!["owner","admin","analyst"].includes(membership.role))return json({error:"Analyst permission is required to sync market data."},403);
 
-  const started=Date.now(),failures:{symbol:string;reason:string}[]=[],providers:Record<string,number>={},timeframes:Record<string,number>={};
+  const requested=(body as Record<string,unknown>).symbols;\n  const symbols=Array.isArray(requested)?[...new Set(requested.filter((x):x is string=>typeof x==="string").map(x=>x.toUpperCase()).filter(x=>/^[A-Z0-9]{2,20}USDT$/.test(x)))].slice(0,20):SYMBOLS;\n  if(!symbols.length)return json({error:"At least one valid USDT symbol is required."},422);\n  const started=Date.now(),failures:{symbol:string;reason:string}[]=[],providers:Record<string,number>={},timeframes:Record<string,number>={};
   let written=0;
-  const results=await mapLimit(SYMBOLS,4,async(symbol)=>{
+  const results=await mapLimit(symbols,4,async(symbol)=>{
     try{
       const fetched=await Promise.all(INTERVALS.map(tf=>loadInterval(symbol,tf)));
       const candles:Candle[]=fetched.flatMap(x=>x.candles);
@@ -118,7 +118,7 @@ Deno.serve(withSupabase({auth:"user"},async(req,ctx)=>{
   });
   written=results.reduce((a,b)=>a+b,0);
   const response={status:failures.length===0?"succeeded":written>0?"partial":"failed",
-    workspace_id:workspaceId,symbols_requested:SYMBOLS.length,symbols_succeeded:SYMBOLS.length-failures.length,
+    workspace_id:workspaceId,symbols_requested:symbols.length,symbols_succeeded:symbols.length-failures.length,
     symbols_failed:failures.length,candles_upserted:written,providers,timeframes,failures,
     duration_ms:Date.now()-started,completed_at:new Date().toISOString()};
   return json(response,200);
