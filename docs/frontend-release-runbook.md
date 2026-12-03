@@ -100,7 +100,7 @@ A successful pull-request workflow is a test result, not a production deployment
 
 ## 8. Backend and production limitations
 
-The current Supabase project is active and the `nexus-api`, `nexus-market` and `nexus-ingest` functions are active with JWT verification enabled. The API Edge Function source change that fixes latest-candle ordering must be deployed to Supabase after its Deno CI gate passes; GitHub Pages deployment does not deploy Edge Functions.
+The current Supabase project is active. `nexus-api` is deployed as version 15, and `nexus-market` and `nexus-ingest` are active; all three require JWT verification. Version 15 of `nexus-api` includes the latest-bounded-window candle query and returns candles in chronological order. GitHub Pages deployment does not deploy Edge Functions; deploy future Edge Function changes separately after their Deno CI gate passes.
 
 The current approval interface is read-only because the API exposes no review mutation. Do not treat this as an interactive approval workflow. Strategy and XAUUSD pages currently display persisted research runs and trade ledgers; they do not execute a browser-side backtest engine. Deepnote opens the existing research project but does not claim to run notebook cells from the frontend.
 
