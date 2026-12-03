@@ -119,6 +119,26 @@ function forecast(rows:Candle[],ind:ReturnType<typeof indicators>){
   const atrNow=ind.atr[last]??price*.02,lev=levels(rows,price);
   return {currentPrice:price,currentRegime:regime,atr14:atrNow,atrPct:atrNow/price*100,supportResistance:lev,horizons:{"24h":dist(24),"72h":dist(72)},scenarioBands:{"24h":{low:price*(1+(qtile(sample(24),.1)??(-2*atrNow/price))/100),median:price*(1+(qtile(sample(24),.5)??0)/100),high:price*(1+(qtile(sample(24),.9)??(2*atrNow/price))/100)},"72h":{low:price*(1+(qtile(sample(72),.1)??(-4*atrNow/price))/100),median:price*(1+(qtile(sample(72),.5)??0)/100),high:price*(1+(qtile(sample(72),.9)??(4*atrNow/price))/100)}}};
 }
+
+type FundamentalResult={key:string;status:"available"|"unavailable"|"not_configured";observed_at:string;payload:any};
+async function loadFundamentals(symbol:string):Promise<FundamentalResult[]>{
+  const now=new Date().toISOString();
+  const tasks:Array<[string,string]>=[
+    ["binance_funding","https://fapi.binance.com/fapi/v1/fundingRate?symbol="+symbol+"&limit=8"],
+    ["binance_open_interest","https://fapi.binance.com/futures/data/openInterestHist?symbol="+symbol+"&period=1h&limit=24"],
+    ["binance_global_long_short","https://fapi.binance.com/futures/data/globalLongShortAccountRatio?symbol="+symbol+"&period=1h&limit=24"],
+    ["binance_taker_flow","https://fapi.binance.com/futures/data/takerlongshortRatio?symbol="+symbol+"&period=1h&limit=24"],
+    ["fear_greed","https://api.alternative.me/fng/?limit=7&format=json"]
+  ];
+  const results:FundamentalResult[]=await Promise.all(tasks.map(async([key,url]):Promise<FundamentalResult>=>{
+    try{return {key,status:"available",observed_at:now,payload:await getJson(url)};}
+    catch(e){return {key,status:"unavailable",observed_at:now,payload:{reason:e instanceof Error?e.message:"Provider unavailable"}};}
+  }));
+  results.push({key:"etf_flows",status:"not_configured",observed_at:now,payload:{reason:"No verified ETF flow provider/API credential configured; no estimate is substituted."}});
+  results.push({key:"macro_calendar",status:"not_configured",observed_at:now,payload:{reason:"No licensed macro calendar or FRED credential configured."}});
+  return results;
+}
+
 function latestTechnical(rows:Candle[],ind:ReturnType<typeof indicators>){
   const i=rows.length-1,c=rows[i],get=(a:(number|null)[])=>a[i]??null;
   const e20=get(ind.e20),e50=get(ind.e50),e200=get(ind.e200),r=get(ind.rsi),h=get(ind.hist),atrNow=get(ind.atr);
@@ -166,7 +186,7 @@ Deno.serve(withSupabase({auth:"user"},async(req,ctx)=>{
   if(!quality.fresh)warnings.push("Hourly candle data is stale by "+Math.round(ageMin)+" minutes. Refresh succeeded status: "+refreshInfo.status+".");
   if(rows.length<400)warnings.push("Less than 400 hourly candles: long-horizon indicators and out-of-sample results have limited history.");
   const ind=indicators(rows),technical=latestTechnical(rows,ind),strategies=backtest(rows,ind),forecastData=forecast(rows,ind);
-  const fundRows=await fundamental(symbol),fundObj:any={sources:fundRows.map(x=>({source:x.key,status:x.status,observedAt:x.observed_at})),raw:{},signals:[],coverage:{available:0,unavailable:0,notConfigured:0}};
+  const fundRows=await loadFundamentals(symbol),fundObj:any={sources:fundRows.map(x=>({source:x.key,status:x.status,observedAt:x.observed_at})),raw:{},signals:[],coverage:{available:0,unavailable:0,notConfigured:0}};
   for(const x of fundRows){fundObj.raw[x.key]=x.payload;fundObj.coverage[x.status==="available"?"available":x.status==="not_configured"?"notConfigured":"unavailable"]++;}
   const lastVal=(x:any)=>Array.isArray(x)?x[x.length-1]:x;
   const fRate=Number(lastVal(fundObj.raw.binance_funding)?.fundingRate);if(Number.isFinite(fRate)){fundObj.fundingRate=fRate;fundObj.signals.push({key:"funding",value:fRate,bias:fRate< -0.0001?"short_crowded":fRate>0.0005?"long_crowded":"neutral"});}
