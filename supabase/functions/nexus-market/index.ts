@@ -96,7 +96,9 @@ Deno.serve(withSupabase({auth:"user"},async(req,ctx)=>{
   if(!membership)return json({error:"Workspace not found."},404);
   if(!["owner","admin","analyst"].includes(membership.role))return json({error:"Analyst permission is required to sync market data."},403);
 
-  const requested=(body as Record<string,unknown>).symbols;\n  const symbols=Array.isArray(requested)?[...new Set(requested.filter((x):x is string=>typeof x==="string").map(x=>x.toUpperCase()).filter(x=>/^[A-Z0-9]{2,20}USDT$/.test(x)))].slice(0,20):SYMBOLS;\n  if(!symbols.length)return json({error:"At least one valid USDT symbol is required."},422);\n  const started=Date.now(),failures:{symbol:string;reason:string}[]=[],providers:Record<string,number>={},timeframes:Record<string,number>={};
+  const requested=(body as Record<string,unknown>).symbols;
+  const symbols=Array.isArray(requested)?[...new Set(requested.filter((x):x is string=>typeof x==="string").map(x=>x.toUpperCase()).filter(x=>/^[A-Z0-9]{2,20}USDT$/.test(x)))].slice(0,20):SYMBOLS;
+  if(!symbols.length)return json({error:"At least one valid USDT symbol is required."},422);\n  const started=Date.now(),failures:{symbol:string;reason:string}[]=[],providers:Record<string,number>={},timeframes:Record<string,number>={};
   let written=0;
   const results=await mapLimit(symbols,4,async(symbol)=>{
     try{
