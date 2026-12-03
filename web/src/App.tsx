@@ -199,7 +199,7 @@ function App() {
     setCreateOpen(false);
   };
   const currentKey = location.pathname.split("/").filter(Boolean)[0] || "overview";
-  const activeTitle = (messages[lang] as Record<string,string>)[currentKey] || t.overview;
+  const activeTitle = (messages[lang] as Record<string,string>)[currentKey === "intelligence" ? "intelligenceEngine" : currentKey] || t.overview;
 
   if (!authReady && !recoveryPending) return <main className="auth-loading" aria-live="polite"><div className="brand-mark">N</div><span>NEXUS OS</span><small>{t.loading}</small></main>;
   const submitGlobalSearch = () => {
