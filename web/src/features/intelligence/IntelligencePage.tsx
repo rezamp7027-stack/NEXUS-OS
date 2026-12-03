@@ -66,7 +66,7 @@ export default function IntelligencePage({lang,workspace,role}:Props) {
   }),[fa]);
   const loadHistory=useCallback(async()=>{
     setHistoryBusy(true);
-    try{const rows=await nexusFetch<Analysis[]>("/history?workspace_id="+encodeURIComponent(workspace.id),{},INTELLIGENCE_URL);setHistory(rows);}
+    try{const rows=await nexusFetch<Analysis[]>("/history?workspace_id="+encodeURIComponent(workspace.id),{},INTELLIGENCE_URL);setHistory(rows);if(rows[0]){setResult(current=>current??{...rows[0],priceSeries:rows[0].priceSeries??rows[0].price_series??[]});setSelectedRun(current=>current||rows[0].id||rows[0].runId||"");}}
     catch(e){setError(e instanceof Error?e.message:"History request failed");}
     finally{setHistoryBusy(false);}
   },[workspace.id]);
