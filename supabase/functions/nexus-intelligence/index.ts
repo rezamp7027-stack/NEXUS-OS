@@ -138,7 +138,7 @@ Deno.serve(withSupabase({auth:"user"},async(req,ctx)=>{
   const {data:member,error:memberError}=await ctx.supabase.from("workspace_members").select("role").eq("workspace_id",workspaceId).eq("user_id",user.id).maybeSingle();
   if(memberError)return json({error:"Workspace authorization failed."},502);if(!member)return json({error:"Workspace not found."},404);
   if(req.method==="GET"&&route==="/history"){
-    const {data,error}=await ctx.supabase.from("market_intelligence_runs").select("id,symbol,primary_timeframe,horizon_hours,status,data_from,data_to,data_source,data_quality,technical,strategy_results,forecast,fundamental,warnings,created_at").eq("workspace_id",workspaceId).order("created_at",{ascending:false}).limit(20);
+    const {data,error}=await ctx.supabase.from("market_intelligence_runs").select("id,symbol,primary_timeframe,horizon_hours,status,data_from,data_to,data_source,data_quality,technical,strategy_results,forecast,fundamental,warnings,price_series,created_at").eq("workspace_id",workspaceId).order("created_at",{ascending:false}).limit(20);
     if(error)return json({error:"Analysis history unavailable."},502);return json(data??[]);
   }
   if(route!=="/analyze"||req.method!=="POST")return json({error:"Route not found."},404);
