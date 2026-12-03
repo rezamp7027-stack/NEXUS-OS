@@ -135,7 +135,6 @@ export default function IntelligencePage({lang,workspace,role}:Props) {
         <p className="intel-muted">{fa?"جریان ETF و تقویم اقتصاد کلان در صورت نبود ارائه‌دهنده معتبر یا کلید API به‌عنوان پیکربندی‌نشده نمایش داده می‌شوند؛ مقدار تخمینی ساخته نمی‌شود.":"ETF flow and macro calendar remain explicitly unconfigured without a verified provider/API key; no synthetic values are invented."}</p>
       </section>
       {(result.warnings??[]).length>0&&<section className="panel"><div className="panel-heading"><h3>{t.warnings}</h3><AlertTriangle size={17}/></div><ul className="intel-warning-list">{result.warnings.map((w,i)=><li key={i}>{w}</li>)}</ul></section>}
-      <p className="intel-footnote">{t.latest}: {date(result.execution?.createdAt??result.created_at)} · {t.duration}: {result.execution?.durationMs??"—"} ms · Data provider: {result.data_quality?.providerCounts?Object.keys(result.data_quality.providerCounts).join(", "):"—"}</p>
-    </>}
+      <p className="intel-footnote">{t.latest}: {date(result.execution?.createdAt??result.created_at)} · {t.duration}: {String(result.execution?.durationMs??"—")} ms · Data provider: {providerNames}</p>    </>}
   </div>;
 }
