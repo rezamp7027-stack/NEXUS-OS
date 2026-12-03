@@ -76,3 +76,48 @@ test("market terminal loads persisted history before marking exchange websocket 
  assert.match(marketClient,/Supabase history \+ /);
  assert.match(marketClient,/setFeed\(false,text\.offline\)/);
 });
+
+const intelligence = await readFile(new URL("../../../supabase/functions/nexus-intelligence/index.ts", import.meta.url), "utf8");
+const intelligencePage = await readFile(new URL("../../src/features/intelligence/IntelligencePage.tsx", import.meta.url), "utf8");
+const intelligenceMigration = await readFile(new URL("../../../database/migrations/20261203124921_market_intelligence_engine.sql", import.meta.url), "utf8");
+
+test("NEXUS Intelligence endpoint is authenticated, workspace-scoped and persists run history", () => {
+  assert.match(intelligence, /withSupabase\(\{auth:"user"\}/);
+  assert.match(intelligence, /workspace_members/);
+  assert.match(intelligence, /\["owner","admin","analyst"\]/);
+  assert.match(intelligence, /market_intelligence_runs/);
+  assert.match(intelligence, /market_fundamental_snapshots/);
+  assert.match(intelligence, /route==="\/history"/);
+  assert.match(intelligence, /route!=="\/analyze"/);
+  assert.match(intelligenceMigration, /enable row level security/i);
+  assert.match(intelligenceMigration, /market_intelligence_runs_select_member/);
+  assert.match(intelligenceMigration, /market_fundamental_snapshots_select_member/);
+});
+
+test("quant research uses next-bar entries, conservative stop handling, costs and chronological OOS split", () => {
+  assert.match(intelligence, /entryBar=i\+1,entry=rows\[entryBar\]\.open/);
+  assert.match(intelligence, /if\(hitStop\)/);
+  assert.match(intelligence, /if\(hitTarget\)/);
+  assert.match(intelligence, /stop first/);
+  assert.match(intelligence, /Math\.floor\(rows\.length\*0\.7\)/);
+  assert.match(intelligence, /const FEE = 0\.0005/);
+  assert.match(intelligence, /const SLIPPAGE = 0\.0002/);
+  assert.match(intelligence, /outOfSample/);
+});
+
+test("Intelligence UI is wired to authenticated backend and exposes live refresh, history, forecasts and research", () => {
+  assert.match(webApi, /INTELLIGENCE_URL/);
+  assert.match(app, /path="\/intelligence"/);
+  assert.match(intelligencePage, /run\(true\)/);
+  assert.match(intelligencePage, /\/history\?workspace_id=/);
+  assert.match(intelligencePage, /strategy_results/);
+  assert.match(intelligencePage, /scenarioBands/);
+  assert.match(intelligencePage, /fundamentals/);
+});
+
+test("fundamental feeds never fabricate missing ETF or macro-calendar values", () => {
+  assert.match(intelligence, /key:"etf_flows",status:"not_configured"/);
+  assert.match(intelligence, /key:"macro_calendar",status:"not_configured"/);
+  assert.match(intelligence, /key:"fred_macro"/);
+  assert.match(intelligence, /VIXCLS/);
+});
