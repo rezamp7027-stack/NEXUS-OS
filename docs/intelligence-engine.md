@@ -26,7 +26,7 @@ The market synchronizer can also accept a bounded `symbols` array (up to 20). Wi
 - Signals are evaluated at bar close; entries occur at the next bar open.
 - Simulation uses 1x exposure, 0.05% fee and 0.02% slippage per side, 2 ATR stop, 3 ATR target and a 24-bar time stop. If stop and target are both touched in one bar, stop is assumed first. Concurrent positions per strategy are disallowed.
 - Chronological 70/30 train / out-of-sample split. Metrics are shown separately; fewer than 10 OOS trades is flagged as a small sample.
-- Forecast bands are historical forward-return quantiles conditioned on the current EMA regime. The observations overlap, so the resulting percentages are descriptive frequencies, not calibrated probabilities or guaranteed forecasts.
+- Risk profile reports ATR percentage, 2 ATR stop distance, 3 ATR target distance and a volatility band. These are descriptive risk metrics, not personalized sizing or trade instructions.\n- Forecast bands are historical forward-return quantiles conditioned on the current EMA regime. The observations overlap, so the resulting percentages are descriptive frequencies, not calibrated probabilities or guaranteed forecasts.
 
 ## Data quality and operational limits
 
