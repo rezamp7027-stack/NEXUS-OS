@@ -13,7 +13,10 @@ type Analysis = {
 };
 type Props = { lang: Language; workspace: Workspace; role: string };
 const SYMBOLS = ["BTCUSDT","ETHUSDT","BNBUSDT","SOLUSDT","XRPUSDT","ADAUSDT","DOGEUSDT","TRXUSDT","TONUSDT","LINKUSDT","AVAXUSDT","DOTUSDT","LTCUSDT","BCHUSDT","XLMUSDT","NEARUSDT","UNIUSDT","ETCUSDT","APTUSDT","ATOMUSDT"];
-const asRecord=(v:unknown):AnyRow=>typeof v==="object"&&v!==null&&!Array.isArray(v)?v as AnyRow:{};\nconst asRecords=(v:unknown):AnyRow[]=>Array.isArray(v)?v.map(asRecord):[];\nconst asNumber=(v:unknown)=>typeof v==="number"&&Number.isFinite(v)?v:0;\nconst money = (v: unknown) => typeof v==="number"&&Number.isFinite(v) ? "$"+v.toLocaleString("en-US",{maximumFractionDigits:2}) : "—";
+const asRecord=(v:unknown):AnyRow=>typeof v==="object"&&v!==null&&!Array.isArray(v)?v as AnyRow:{};
+const asRecords=(v:unknown):AnyRow[]=>Array.isArray(v)?v.map(asRecord):[];
+const asNumber=(v:unknown)=>typeof v==="number"&&Number.isFinite(v)?v:0;
+const money = (v: unknown) => typeof v==="number"&&Number.isFinite(v) ? "$"+v.toLocaleString("en-US",{maximumFractionDigits:2}) : "—";
 const pct = (v: unknown) => typeof v==="number"&&Number.isFinite(v) ? (v>0?"+":"")+v.toFixed(2)+"%" : "—";
 const num = (v: unknown,d=2) => typeof v==="number"&&Number.isFinite(v)?v.toFixed(d):"—";
 const date = (v: unknown) => typeof v==="string"&&v ? new Date(v).toLocaleString() : "—";
@@ -87,7 +90,7 @@ export default function IntelligencePage({lang,workspace,role}:Props) {
   const sourceRows=Array.isArray(fund.sources)?fund.sources:[];
   const signals=Array.isArray(fund.signals)?fund.signals:[];
   const priceSeries=result?.priceSeries??[];
-  const support=forecast.supportResistance?.supports??[],resistance=forecast.supportResistance?.resistances??[];
+  const support=asRecords(forecast.supportResistance).supports as number[]??[],resistance=asRecords(forecast.supportResistance).resistances as number[]??[];
   const quality=asRecord(result?.data_quality);
   return <div className="page-wrap intelligence-page">
     <div className="page-header"><div><span className="eyebrow">NEXUS OS / QUANT INTELLIGENCE</span><h1>{t.title}</h1><p>{t.sub}</p></div><div className="intel-actions"><button className="button secondary" onClick={()=>void loadHistory()} disabled={historyBusy}><RefreshCw size={14}/>{t.refresh}</button></div></div>
