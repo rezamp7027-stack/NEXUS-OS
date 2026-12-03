@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Activity, AlertTriangle, BrainCircuit, Clock3, Database, RefreshCw, ShieldCheck, TrendingDown, TrendingUp } from "lucide-react";
+import { Activity, AlertTriangle, BrainCircuit, Database, RefreshCw, ShieldCheck } from "lucide-react";
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { INTELLIGENCE_URL, nexusFetch, type Workspace } from "../../lib/backend";
 import type { Language } from "../../lib/i18n";
 
 type AnyRow = Record<string, any>;
 type Analysis = {
-  runId?: string | null; symbol: string; status: string; created_at?: string;
+  id?: string; runId?: string | null; symbol: string; status: string; created_at?: string;
   data_quality: AnyRow; technical: AnyRow; priceSeries?: {time:string;price:number}[];
   price_series?: {time:string;price:number}[]; forecast: AnyRow; strategy_results: AnyRow[];
   fundamental: AnyRow; warnings: string[]; refresh?: AnyRow; execution?: AnyRow;
