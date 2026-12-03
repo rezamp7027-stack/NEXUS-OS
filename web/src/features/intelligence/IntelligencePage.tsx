@@ -85,12 +85,14 @@ export default function IntelligencePage({lang,workspace,role}:Props) {
     if(row)setResult({...row,runId:id,priceSeries:row.priceSeries??row.price_series??[]});
   };
   const forecast=asRecord(result?.forecast),horizons=asRecord(forecast.horizons),h24=asRecord(horizons["24h"]),h72=asRecord(horizons["72h"]),bands=asRecord(forecast.scenarioBands),band24=asRecord(bands["24h"]),band72=asRecord(bands["72h"]);
-  const technical=result?.technical??{},ind=technical.indicators??{},fund=result?.fundamental??{};
-  const strategies=result?.strategy_results??[];
-  const sourceRows=Array.isArray(fund.sources)?fund.sources:[];
-  const signals=Array.isArray(fund.signals)?fund.signals:[];
+  const technical=asRecord(result?.technical),ind=asRecord(technical.indicators),fund=asRecord(result?.fundamental);
+  const strategies=asRecords(result?.strategy_results);
+  const sourceRows=asRecords(fund.sources);
+  const signals=asRecords(fund.signals);
   const priceSeries=result?.priceSeries??[];
-  const support=asRecords(forecast.supportResistance).supports as number[]??[],resistance=asRecords(forecast.supportResistance).resistances as number[]??[];
+  const sr=asRecord(forecast.supportResistance);
+  const support=Array.isArray(sr.supports)?sr.supports as number[]:[];
+  const resistance=Array.isArray(sr.resistances)?sr.resistances as number[]:[];
   const quality=asRecord(result?.data_quality);
   return <div className="page-wrap intelligence-page">
     <div className="page-header"><div><span className="eyebrow">NEXUS OS / QUANT INTELLIGENCE</span><h1>{t.title}</h1><p>{t.sub}</p></div><div className="intel-actions"><button className="button secondary" onClick={()=>void loadHistory()} disabled={historyBusy}><RefreshCw size={14}/>{t.refresh}</button></div></div>
