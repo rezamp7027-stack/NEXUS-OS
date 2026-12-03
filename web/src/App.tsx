@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEven
 import { Link, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import {
-  Activity, AlertTriangle, ArrowDownToLine, ArrowLeftRight, Bell, CandlestickChart,
+  Activity, AlertTriangle, ArrowDownToLine, ArrowLeftRight, Bell, BrainCircuit, CandlestickChart,
   Database, FileUp, FlaskConical, Globe2, LayoutDashboard,
   LogOut, Menu, Plus, RefreshCw, Search, Settings2, ShieldCheck, Wallet, X
 } from "lucide-react";
@@ -13,6 +13,7 @@ import { parseCsvText } from "../core.js";
 const DashboardMarket = lazy(() => import("./features/dashboard/DashboardMarket"));
 const RecentActivity = lazy(() => import("./features/dashboard/RecentActivity"));
 const MarketsPage = lazy(() => import("./features/markets/MarketsPage"));
+const IntelligencePage = lazy(() => import("./features/intelligence/IntelligencePage"));
 import "../market.css";
 
 type Row = Record<string, unknown>;
@@ -20,7 +21,7 @@ type AuthMode = "login" | "signup" | "recovery" | "new-password";
 type Dictionary = { [K in keyof typeof messages.fa]: string };
 const navGroups = [
   { title: "command", items: [{ key: "overview", label: "overview", icon: LayoutDashboard }] },
-  { title: "intelligence", items: [{ key: "markets", label: "markets", icon: CandlestickChart }] },
+  { title: "intelligence", items: [{ key: "markets", label: "markets", icon: CandlestickChart }, { key: "intelligence", label: "intelligenceEngine", icon: BrainCircuit }] },
   { title: "research", items: [{ key: "strategy", label: "strategy", icon: FlaskConical }, { key: "backtests", label: "backtests", icon: Activity }] },
   { title: "operations", items: [{ key: "sources", label: "sources", icon: Database }, { key: "ingestion", label: "ingestion", icon: FileUp }, { key: "alerts", label: "alerts", icon: Bell }] },
   { title: "workspace", items: [{ key: "approvals", label: "approvals", icon: ShieldCheck }] },
@@ -240,6 +241,7 @@ function App() {
         {!workspace ? <EmptyWorkspace t={t} onCreate={()=>setCreateOpen(true)}/> : <Routes>
           <Route path="/" element={<OverviewPage t={t} overview={overview} workspace={workspace} loading={loading} apiHealth={apiHealth} lang={lang} onRefresh={()=>loadOverview(workspace.id)}/>} />
           <Route path="/markets" element={<Suspense fallback={<div className="loading-state">{t.loading}</div>}><MarketsPage lang={lang} workspace={workspace} role={overview?.role || "viewer"} /></Suspense>} />
+          <Route path="/intelligence" element={<Suspense fallback={<div className="loading-state">{t.loading}</div>}><IntelligencePage lang={lang} workspace={workspace} role={overview?.role || "viewer"} /></Suspense>} />
           <Route path="/strategy" element={<ResearchPage t={t} workspace={workspace} kind="strategy-lab-runs"/>} />
           <Route path="/backtests" element={<ResearchPage t={t} workspace={workspace} kind="strategy-backtests"/>} />
           <Route path="/sources" element={<ResourcePage t={t} workspace={workspace} resource="data-sources"/>} />
