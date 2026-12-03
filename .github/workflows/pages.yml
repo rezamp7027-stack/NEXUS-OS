@@ -88,6 +88,13 @@ jobs:
               raise SystemExit(f"Legacy regression shell invalid: missing={sorted(missing)}, duplicate_ids={legacy.duplicates}")
           print("React production entry and preserved legacy regression shell validated.")
           PY
+      - name: Upload verified production build
+        uses: actions/upload-artifact@v4
+        with:
+          name: nexus-dist-${{ github.run_id }}
+          path: web/dist
+          if-no-files-found: error
+          retention-days: 1
 
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
@@ -99,6 +106,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Download verified production build
+        uses: actions/download-artifact@v4
+        with:
+          name: nexus-dist-${{ github.run_id }}
+          path: web/dist
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload React production site
