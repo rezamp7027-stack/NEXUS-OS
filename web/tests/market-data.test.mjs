@@ -41,6 +41,11 @@ test("RSI returns null before enough observations and 100 for a monotonic rise",
   assert.equal(calculateRSI([1,2,3,4,5],2),100);
 });
 
+test("RSI handles flat and monotonic falling markets without false overbought readings", () => {
+  assert.equal(calculateRSI([5,5,5,5,5],2),50);
+  assert.equal(calculateRSI([5,4,3,2,1],2),0);
+});
+
 test("10-minute bars aggregate two 5-minute OHLCV candles on UTC boundaries", () => {
   const result=aggregateCandles([
     {time:600,open:100,high:106,low:98,close:104,volume:2,quoteVolume:208},
