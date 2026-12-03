@@ -109,8 +109,10 @@ Deno.serve(withSupabase({auth:"user"},async(req,ctx)=>{
    const limit=Math.min(1000,Math.max(1,Number(url.searchParams.get("limit")??"500")||500));
    const {data:m,error:me}=await ctx.supabase.from("workspace_members").select("role").eq("workspace_id",wid).eq("user_id",user.id).maybeSingle();
    if(me)return json({error:"Workspace access check failed."},502);if(!m)return json({error:"Workspace not found."},404);
-   const {data,error}=await ctx.supabase.from("market_candles").select("symbol,timeframe,open_time,close_time,open,high,low,close,volume,quote_volume,trade_count,source_key,is_closed,ingested_at,metadata").eq("workspace_id",wid).eq("symbol",symbol).eq("timeframe",timeframe).order("open_time",{ascending:true}).limit(limit);
-   if(error)return json({error:"Market candle history query failed."},502);return json(data??[]);
+   const {data,error}=await ctx.supabase.from("market_candles").select("symbol,timeframe,open_time,close_time,open,high,low,close,volume,quote_volume,trade_count,source_key,is_closed,ingested_at,metadata").eq("workspace_id",wid).eq("symbol",symbol).eq("timeframe",timeframe).order("open_time",{ascending:false}).limit(limit);
+   if(error)return json({error:"Market candle history query failed."},502);
+   // Fetch the newest bounded window, then restore chronological order for chart consumers.
+   return json((data??[]).reverse());
   }
   if(req.method==="GET"&&p.length===3&&p[0]==="workspaces"&&UUID.test(p[1])){
    const wid=p[1],resource=p[2];
