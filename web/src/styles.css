@@ -33,3 +33,8 @@
 .deepnote-actions{display:flex;flex-wrap:wrap;gap:8px}
 
 .market-data-foot.is-stale{color:#d8b46b}.market-data-foot.is-stale strong{font-size:9px;color:#fbbf24;font-weight:600}
+
+/* Studio attribution uses the supplied Pixelva mark; NEXUS OS remains the product brand. */
+.pixelva-studio-mark{display:inline-block;width:17px;height:17px;flex:0 0 17px;vertical-align:middle}
+.auth-credit{display:flex;align-items:center;gap:7px}
+.studio-credit{display:flex;align-items:center;justify-content:center;gap:6px}
