@@ -5,7 +5,7 @@ const SYMBOL = /^[A-Z0-9]{2,20}USDT$/;
 const BINANCE = ["https://data-api.binance.vision", "https://api.binance.com", "https://api1.binance.com"];
 const FEE = 0.0005;
 const SLIPPAGE = 0.0002;
-type Candle = { time:number; open:number; high:number; low:number; close:number; volume:number; source:string; openTime:string; closeTime:string; closed:boolean };
+type Candle = { time:number; open:number; high:number; low:number; close:number; volume:number; quoteVolume:number; tradeCount:number; source:string; openTime:string; closeTime:string; closed:boolean };
 type Metric = { totalTrades:number; winRate:number|null; profitFactor:number|null; netReturnPct:number|null; maxDrawdownPct:number|null; expectancyPct:number|null; avgTradePct:number|null; sharpePerTrade:number|null; };
 const json = (body:unknown,status=200) => Response.json(body,{status,headers:{"Cache-Control":"no-store"}});
 const finite = (n:unknown) => typeof n==="number" && Number.isFinite(n);
@@ -20,22 +20,22 @@ async function fetchKlines(symbol:string,interval:string,limit:number):Promise<C
     try{
       const rows=await getJson(host+"/api/v3/klines?symbol="+symbol+"&interval="+interval+"&limit="+limit);
       if(!Array.isArray(rows)||!rows.length)throw new Error("Empty kline response");
-      return rows.map((r:any)=>({time:Number(r[0]),open:Number(r[1]),high:Number(r[2]),low:Number(r[3]),close:Number(r[4]),volume:Number(r[5]),source:"binance-spot",openTime:new Date(Number(r[0])).toISOString(),closeTime:new Date(Number(r[6])).toISOString(),closed:Number(r[6])<Date.now()}));
+      return rows.map((r:any)=>({time:Number(r[0]),open:Number(r[1]),high:Number(r[2]),low:Number(r[3]),close:Number(r[4]),volume:Number(r[5]),quoteVolume:Number(r[7]),tradeCount:Number(r[8])||0,source:"binance-spot",openTime:new Date(Number(r[0])).toISOString(),closeTime:new Date(Number(r[6])).toISOString(),closed:Number(r[6])<Date.now()}));
     }catch(e){last=e;}
   }
   const bybitInterval:Record<string,string>={"1m":"1","5m":"5","30m":"30","1h":"60"};
   const r=await getJson("https://api.bybit.com/v5/market/kline?category=spot&symbol="+symbol+"&interval="+bybitInterval[interval]+"&limit="+limit);
   if(r.retCode!==0||!Array.isArray(r.result?.list)||!r.result.list.length)throw last??new Error("Both candle providers failed");
   const duration=Number(bybitInterval[interval])*60000;
-  return r.result.list.slice().reverse().map((x:any)=>({time:Number(x[0]),open:Number(x[1]),high:Number(x[2]),low:Number(x[3]),close:Number(x[4]),volume:Number(x[5]),source:"bybit-spot",openTime:new Date(Number(x[0])).toISOString(),closeTime:new Date(Number(x[0])+duration-1).toISOString(),closed:Number(x[0])+duration-1<Date.now()}));
+  return r.result.list.slice().reverse().map((x:any)=>({time:Number(x[0]),open:Number(x[1]),high:Number(x[2]),low:Number(x[3]),close:Number(x[4]),volume:Number(x[5]),quoteVolume:Number(x[6]),tradeCount:0,source:"bybit-spot",openTime:new Date(Number(x[0])).toISOString(),closeTime:new Date(Number(x[0])+duration-1).toISOString(),closed:Number(x[0])+duration-1<Date.now()}));
 }
 function aggregate(input:Candle[],minutes:number):Candle[]{
   const width=minutes*60000,buckets=new Map<number,Candle[]>();
   for(const c of input){const k=Math.floor(c.time/width)*width,a=buckets.get(k)??[];a.push(c);buckets.set(k,a);}
-  return [...buckets.entries()].sort((a,b)=>a[0]-b[0]).map(([t,a])=>{a.sort((x,y)=>x.time-y.time);const f=a[0],l=a[a.length-1];return {time:t,open:f.open,high:Math.max(...a.map(x=>x.high)),low:Math.min(...a.map(x=>x.low)),close:l.close,volume:a.reduce((s,x)=>s+x.volume,0),source:f.source,openTime:new Date(t).toISOString(),closeTime:new Date(t+width-1).toISOString(),closed:l.closed&&a.length>=minutes/5};});
+  return [...buckets.entries()].sort((a,b)=>a[0]-b[0]).map(([t,a])=>{a.sort((x,y)=>x.time-y.time);const f=a[0],l=a[a.length-1];return {time:t,open:f.open,high:Math.max(...a.map(x=>x.high)),low:Math.min(...a.map(x=>x.low)),close:l.close,volume:a.reduce((s,x)=>s+x.volume,0),quoteVolume:a.reduce((s,x)=>s+x.quoteVolume,0),tradeCount:a.reduce((s,x)=>s+x.tradeCount,0),source:f.source,openTime:new Date(t).toISOString(),closeTime:new Date(t+width-1).toISOString(),closed:l.closed&&a.length>=minutes/5};});
 }
 function toDb(symbol:string,tf:string,rows:Candle[]){
-  return rows.map(c=>({symbol,timeframe:tf,open_time:c.openTime,close_time:c.closeTime,open:String(c.open),high:String(c.high),low:String(c.low),close:String(c.close),volume:String(c.volume),quote_volume:"0",trade_count:0,source_key:c.source,is_closed:c.closed,metadata:{provider:c.source==="binance-spot"?"Binance Spot":"Bybit Spot",engine:"nexus-intelligence",interval:tf}}));
+  return rows.map(c=>({symbol,timeframe:tf,open_time:c.openTime,close_time:c.closeTime,open:String(c.open),high:String(c.high),low:String(c.low),close:String(c.close),volume:String(c.volume),quote_volume:String(c.quoteVolume),trade_count:c.tradeCount,source_key:c.source,is_closed:c.closed,metadata:{provider:c.source==="binance-spot"?"Binance Spot":"Bybit Spot",engine:"nexus-intelligence",interval:tf}}));
 }
 function ema(values:number[],period:number):(number|null)[]{const out:(number|null)[]=Array(values.length).fill(null);if(values.length<period)return out;let s=0;for(let i=0;i<period;i++)s+=values[i];let e=s/period;out[period-1]=e;const k=2/(period+1);for(let i=period;i<values.length;i++){e=values[i]*k+e*(1-k);out[i]=e;}return out;}
 function sma(values:number[],period:number):(number|null)[]{return values.map((_,i)=>i+1<period?null:values.slice(i-period+1,i+1).reduce((a,b)=>a+b,0)/period);}
