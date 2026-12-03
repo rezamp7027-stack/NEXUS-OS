@@ -64,6 +64,11 @@ test("market chart uses the Pixelva dark-violet visual system",()=>{
  assert.doesNotMatch(source,/background:\{type:lib\.ColorType\.Solid,color:"#ffffff"\}/);
 });
 
+test("market sync control uses the React button component styles", () => {
+  assert.match(source, /class="button primary" id="mkt-sync"/);
+  assert.doesNotMatch(source, /class="btn btn-primary" id="mkt-sync"/);
+});
+
 test("React market terminal inherits the dark-violet application surface", async () => {
   const css = readFileSync(new URL("../market.css", import.meta.url), "utf8");
   assert.match(css, /\.app-shell \.market-terminal\{color:#f4f0fb\}/);
