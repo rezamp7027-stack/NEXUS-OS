@@ -28,6 +28,11 @@ test("market candle history contract validates symbols, all five timeframes and 
   assert.match(webApi, /Authorization/);
 });
 
+test("market candle history returns the newest bounded window in chronological order", () => {
+  assert.match(api, /order\("open_time",\{ascending:false\}\)\.limit\(limit\)/);
+  assert.match(api, /return json\(\(data\?\?\[\]\)\.reverse\(\)\)/);
+});
+
 test("market synchronization is authenticated, workspace-role checked and persists provider results", () => {
   assert.match(market, /withSupabase\(\{auth:"user"\}/);
   assert.match(market, /\["owner","admin","analyst"\]/);
