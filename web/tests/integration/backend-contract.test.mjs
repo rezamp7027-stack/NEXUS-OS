@@ -58,6 +58,13 @@ test("strategy and XAUUSD backtest history and trade ledgers use the existing AP
   assert.match(api, /XAUUSD.*5m.*1h.*bid_ask/);
 });
 
+test("authenticated API client retries POST and other requests after one successful token refresh", () => {
+  assert.match(webApi, /if \(response\.status === 401\)/);
+  assert.match(webApi, /if \(refreshed\.data\.session\)/);
+  assert.doesNotMatch(webApi, /options\.method !== "POST"/);
+  assert.match(webApi, /retryHeaders\.set\("Authorization", `Bearer \$\{refreshed\.data\.session\.access_token\}`\)/);
+});
+
 test("frontend never puts privileged Supabase credentials in browser configuration", () => {
   assert.doesNotMatch(webApi, /service_role|SUPABASE_SERVICE_ROLE_KEY|postgres(?:ql)?:\/\//i);
 });
