@@ -13,8 +13,8 @@ NEXUS OS is a bilingual (Persian/English) intelligence and operations platform. 
 
 ## Verified state — 2026-12-08
 
-- GitHub repository: [rezamp7027-stack/NEXUS-OS](https://github.com/rezamp7027-stack/NEXUS-OS), default branch `main`. Latest observed main commit: `663af762420fc43443cbf7e54c7b16eb1359ede0`.
-- Latest observed GitHub CI run [47111610530](https://github.com/rezamp7027-stack/NEXUS-OS/actions/runs/47111610530) completed successfully. The latest observed Pages workflow [47111573553](https://github.com/rezamp7027-stack/NEXUS-OS/actions/runs/47111573553) also completed successfully.
+- GitHub repository: [rezamp7027-stack/NEXUS-OS](https://github.com/rezamp7027-stack/NEXUS-OS), default branch `main`. Latest observed main commit: `66dd0184cc2ef29be02cb136f4348eb1cc9c2dbd`.
+- Latest observed GitHub CI run [48049778010](https://github.com/rezamp7027-stack/NEXUS-OS/actions/runs/48049778010) completed successfully after PR #18 was merged. The latest observed Pages workflow [47111573553](https://github.com/rezamp7027-stack/NEXUS-OS/actions/runs/47111573553) also completed successfully.
 - Supabase project `zdztrcblgsfkhroupetd` is ACTIVE in `eu-west-1`, PostgreSQL 17.12.
 - The live database has **27 public tables; all 27 have RLS enabled**. It contains 19 applied migrations as of this audit and two workspace records belonging to the single confirmed Auth user.
 - Active JWT-protected Edge Functions: `nexus-api` v15, `nexus-ingest` v8, `nexus-market` v5 and `nexus-intelligence` v7.

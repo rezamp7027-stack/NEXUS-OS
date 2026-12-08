@@ -2,7 +2,7 @@
 
 **Audit date:** 2026-12-08  
 **Repository:** `rezamp7027-stack/NEXUS-OS`  
-**Observed main commit:** `663af762420fc43443cbf7e54c7b16eb1359ede0`  
+**Observed main commit after audit merge:** `66dd0184cc2ef29be02cb136f4348eb1cc9c2dbd`  
 **Supabase project:** `zdztrcblgsfkhroupetd` (`eu-west-1`, PostgreSQL 17.12)  
 **Deepnote research project:** `20741ccb-845a-4f42-b2a9-89f9c1a99a71`
 
@@ -21,7 +21,8 @@ The master specification is materially broader than the currently implemented pr
 - Supabase Edge Function source for `nexus-api`, `nexus-ingest`, `nexus-market` and `nexus-intelligence`.
 - Versioned database migrations and SQL tests.
 - CI for Python 3.11/3.13 and Deno Edge Functions; Pages/browser workflow.
-- Latest observed main CI run [47111610530](https://github.com/rezamp7027-stack/NEXUS-OS/actions/runs/47111610530) succeeded. Latest observed Pages workflow [47111573553](https://github.com/rezamp7027-stack/NEXUS-OS/actions/runs/47111573553) succeeded.
+- Pull request [#18](https://github.com/rezamp7027-stack/NEXUS-OS/pull/18) was merged to `main` as `66dd0184cc2ef29be02cb136f4348eb1cc9c2dbd`.
+- The merged main CI run [48049778010](https://github.com/rezamp7027-stack/NEXUS-OS/actions/runs/48049778010) passed. The latest observed Pages workflow [47111573553](https://github.com/rezamp7027-stack/NEXUS-OS/actions/runs/47111573553) also passed.
 
 ### INCOMPLETE
 - FastAPI is a local/self-hosted implementation with a small route set, not the deployed production Core API.
