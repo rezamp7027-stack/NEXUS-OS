@@ -1,89 +1,97 @@
 # NEXUS OS API
 
-NEXUS OS exposes three Supabase Edge Functions as its initial hosted API. A FastAPI implementation is also maintained for local development or a future self-hosted runtime.
+**Supabase project:** `zdztrcblgsfkhroupetd`  
+**Current hosted API model:** authenticated Supabase Edge Functions.  
+**FastAPI:** maintained for local/self-hosted development; it is not currently deployed as the production Core API.
 
-## Hosted API
+All user-facing functions below require a valid Supabase access token. Gateway JWT verification is enabled.
 
-Function: `nexus-api`  
-Project: `zdztrcblgsfkhroupetd`  
+## 1. `nexus-api`
+
 Base URL: `https://zdztrcblgsfkhroupetd.supabase.co/functions/v1/nexus-api`  
-Deployment: ACTIVE, version 13  
-Gateway: JWT verification enabled (`verify_jwt=true`)  
-Runtime middleware: `@supabase/server` with `auth: "user"`.
+Observed deployment: ACTIVE, version 15.
 
-Routes (all require a valid Supabase user access token):
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/health` | Authenticated service health |
+| GET | `/me` | Verified caller identity |
+| GET | `/workspaces` | Workspaces visible through RLS |
+| POST | `/workspaces` | Provision workspace through authenticated RPC |
+| GET | `/workspaces/{workspace_id}/overview` | Workspace-scoped operational counts |
+| GET | `/workspaces/{workspace_id}/strategy-backtests` | Saved backtest history |
+| GET | `/workspaces/{workspace_id}/strategy-backtests/{run_id}/trades` | Backtest trade ledger |
+| POST | `/workspaces/{workspace_id}/strategy-backtests` | Persist validated XAUUSD M5/H1 BID/ASK backtest |
+| GET | `/workspaces/{workspace_id}/strategy-lab-runs` | Strategy Lab run history |
+| GET | `/workspaces/{workspace_id}/strategy-lab-runs/{run_id}/trades` | Strategy Lab trade ledger |
+| POST | `/workspaces/{workspace_id}/strategy-lab-runs` | Persist Strategy Lab run and trades atomically |
+| GET | `/workspaces/{workspace_id}/market-candles?symbol=BTCUSDT&timeframe=5m&limit=500` | Workspace-authorized OHLCV history |
+| GET | `/workspaces/{workspace_id}/data-sources` | Registered data sources |
+| GET | `/workspaces/{workspace_id}/ingestion-runs` | Ingestion history |
+| GET | `/workspaces/{workspace_id}/market-observations` | Normalized market observations |
+| GET | `/workspaces/{workspace_id}/alerts` | Workspace alerts |
+| GET | `/workspaces/{workspace_id}/approvals` | Owner/admin approval queue |
 
-- `GET /health`: authenticated service health.
-- `GET /me`: verified caller identity.
-- `GET /workspaces`: workspaces visible through RLS.
-- `POST /workspaces`: create workspace through the authenticated `public.create_workspace(p_name,p_slug)` RPC.
-- `GET /workspaces/{workspace_id}/overview`: RLS-filtered operational counts.
-- `GET /workspaces/{workspace_id}/market-candles?symbol=BTCUSDT&timeframe=5m&limit=500`: workspace-authorized OHLCV history, ordered oldest to newest; allowed intervals are 1m, 5m, 10m, 30m and 1h. The response is limited to 1,000 rows.
+Market-candle timeframes are `1m`, `5m`, `10m`, `30m`, and `1h`; response size is capped. Resource reads require workspace membership; approvals are restricted to owners/admins.
 
-## Market-data ingestion
+## 2. `nexus-ingest`
 
-Function: `nexus-ingest`  
 Base URL: `https://zdztrcblgsfkhroupetd.supabase.co/functions/v1/nexus-ingest`  
-Deployment: ACTIVE, version 8  
-Gateway: JWT verification enabled (`verify_jwt=true`).
+Observed deployment: ACTIVE, version 8.
 
-It accepts `POST /workspaces/{workspace_id}/market-observations` for batches of 1–1,000 validated market observations. It verifies the caller and workspace membership with the user JWT, allows only owner/admin/analyst roles, and then performs narrowly scoped writes through the SDK's server-only `ctx.supabaseAdmin` client. It creates/updates a `data_sources` record and `ingestion_runs` audit record, upserts assets and observations idempotently, preserves source provenance, and records failed runs. The service-role key is never sent to the client.
+- `POST /workspaces/{workspace_id}/market-observations`
+- Accepts batches of 1–1,000 validated observations.
+- Verifies user identity and workspace membership; only owner/admin/analyst may ingest.
+- Uses a server-only admin client only after authorization, with atomic/idempotent persistence and source/ingestion provenance.
+- Never exposes the service-role/secret key to the caller.
 
-Example request:
+## 3. `nexus-market`
 
-```bash
-curl \
-  -H "apikey: $SUPABASE_PUBLISHABLE_KEY" \
-  -H "Authorization: Bearer $SUPABASE_USER_ACCESS_TOKEN" \
-  "https://zdztrcblgsfkhroupetd.supabase.co/functions/v1/nexus-api/workspaces"
-```
-
-The `nexus-api` function uses `ctx.supabase` and the caller's verified identity; tenant reads and workspace provisioning remain subject to database RLS. The `nexus-ingest` function uses `ctx.supabaseAdmin` only after a user-scoped membership check. The `@supabase/server` middleware validates the user token and handles CORS. Restrict allowed origins before public browser deployment.
-
-## Durable crypto OHLCV sync
-
-Function: `nexus-market`  
 Base URL: `https://zdztrcblgsfkhroupetd.supabase.co/functions/v1/nexus-market`  
-Deployment: ACTIVE, version 4  
-Gateway: JWT verification enabled (`verify_jwt=true`).
+Observed deployment: ACTIVE, version 5.
 
-It accepts `POST /` with `{"workspace_id":"<uuid>"}`. Only authenticated owner/admin/analyst members can start a full-universe sync. It fetches 20 USDT spot pairs from Binance Spot REST, falling back to Bybit Spot V5 per symbol/interval. It stores 1m, 5m, 30m and 1h bars, derives 10m bars from two 5m candles, and upserts each symbol's batch atomically through `nexus_upsert_market_candles`. The current history request is capped at 500 1m, 500 30m, 500 1h, 1,000 5m source candles and up to 500 derived 10m candles per symbol. Partial failures are returned explicitly rather than represented as full success.
+- `POST /` with `{"workspace_id":"<uuid>"}` starts the authorized market sync.
+- Supports 20 USDT spot pairs.
+- Binance Spot is primary; Bybit Spot V5 is fallback.
+- Persists 1m, 5m, 30m and 1h candles; 10m is derived from UTC-aligned 5m bars.
+- Uses service-only atomic upsert after checking the caller's workspace role.
+- Does not support futures, XAUUSD, FX, order placement or scheduled always-on refresh.
 
-The service-only RPC writes to `public.market_candles`. RLS permits authenticated workspace members to read their own workspace's candles; browser-side writes and authenticated RPC execution are denied. Each per-symbol sync creates an `ingestion_runs` record associated with the NEXUS multi-exchange source. The UI refreshes the selected chart from persisted Supabase history after the sync completes.
+## 4. `nexus-intelligence`
 
-Live chart WebSocket updates are still browser-session scoped. The full-universe historical sync is user-triggered; scheduled background refresh and retention/monitoring policies are not yet enabled. See [market-data operations](market-data.md).
+Base URL: `https://zdztrcblgsfkhroupetd.supabase.co/functions/v1/nexus-intelligence`  
+Observed deployment: ACTIVE, version 7.
 
-## Streamlit Command Center
+- `GET /health`
+- `GET /history?workspace_id=<uuid>&symbol=BTCUSDT`
+- `POST /analyze` with a workspace and supported crypto symbol.
+- Runs the currently deployed crypto-market technical/fundamental analysis workflow. It is not the shared provider-independent AI Orchestrator specified for the final ecosystem.
 
-The bilingual Streamlit UI supports email/password sign-in, sign-up, token refresh, sign-out, workspace listing/creation and role-aware workspace summaries through the hosted Edge Function. It stores access/refresh tokens only in Streamlit's per-session server-side state and never displays them.
+## Authentication and security
 
-Configure `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `NEXUS_API_URL` in the runtime environment, then run:
+- Browser clients use only the Supabase publishable key plus the user's access token.
+- Workspace membership is checked from `workspace_members`; editable profile metadata is not an authorization source.
+- Tenant reads are enforced by RLS.
+- Market ingestion and candle persistence use narrowly scoped server-only privileges after role checks.
+- Strategy Lab persistence now runs as SECURITY INVOKER with INSERT permissions constrained by explicit RLS policies. The policy admits only authenticated owner/admin/analyst members and requires the run creator to equal `auth.uid()`.
+- Do not place access tokens, secret keys or database passwords in notebooks, logs, GitHub or this documentation.
 
-```bash
-pip install -e ".[ui]"
-streamlit run apps/command_center.py
-```
+## FastAPI local runtime
 
-The Supabase Auth project may require email confirmation and a production SMTP provider. Keep email confirmation, redirect URLs and SMTP settings aligned with the deployed GitHub Pages origin.
-
-## Local FastAPI runtime
-
-Run locally with:
+FastAPI routes currently cover health, current user, workspace list/create/overview, strategy-backtest history/trades/persistence and Strategy Lab persistence. Run locally:
 
 ```bash
 pip install -e ".[api,dev]"
 uvicorn nexus.api.main:app --reload
 ```
 
-Required server environment variables:
+Required environment:
+- `SUPABASE_URL`
+- `SUPABASE_PUBLISHABLE_KEY`
+- `ENVIRONMENT`
+- `NEXUS_CORS_ORIGINS`
 
-- `SUPABASE_URL`: project API URL.
-- `SUPABASE_PUBLISHABLE_KEY`: publishable key used as the API key header.
-- `ENVIRONMENT`: set to `production` to disable interactive API docs.
-- `NEXUS_CORS_ORIGINS`: comma-separated exact browser origins.
+FastAPI verifies access tokens through Supabase Auth and forwards the user's token to PostgREST. The central Operations, Mission, Decision, Telegram-linking and shared AI APIs are not implemented yet.
 
-The FastAPI API also avoids the service-role key. It verifies caller access tokens through Supabase Auth and forwards the same token to PostgREST.
+## Deployment and verification
 
-## Deployment and verification gates
-
-All three Edge Functions are deployed from the corresponding GitHub source and are ACTIVE with Gateway JWT verification enabled. The OHLCV RPC and its workspace/RLS grants have been smoke-tested transactionally. A real authenticated full-universe sync and browser-origin REST/WebSocket verification remain release gates. Do not send a real user token to logs, notebooks, GitHub or this chat.
+All four Edge Functions are currently ACTIVE with JWT verification enabled. Latest observed main CI and Pages workflows succeeded on 2026-12-03. The Strategy Lab RLS migration was applied and smoke-tested in a rolled-back authenticated transaction on 2026-12-08. A real authenticated browser sync, two-user cross-tenant test and production FastAPI/worker deployment remain release gates.
