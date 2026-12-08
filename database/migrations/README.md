@@ -1,11 +1,39 @@
 # Database migrations
 
-SQL migrations in this directory are the version-controlled schema history.
+SQL migrations are the version-controlled schema history for the dedicated NEXUS-OS Supabase project.
 
-Apply them only after verifying the exact Supabase project reference and environment. Do not target the legacy `Crash` project. Review RLS and grants before exposing tables through the Data API.
+Apply migrations only after verifying the exact project reference and environment. Do not target the legacy `Crash` project. Review RLS and grants before exposing tables through the Data API.
 
-- `0007_strategy_backtest_persistence.sql` — tenant-scoped XAUUSD backtest persistence and atomic SECURITY INVOKER RPC. Existing strategy tables are reconciled idempotently; new backtest runs and trade legs are written in one transaction.
+## Important migrations
 
-- `0008_strategy_backtest_fk_index.sql` — index on `strategy_backtest_runs.created_by` to cover the creator foreign key.
+- `0001_nexus_foundation.sql` — initial workspace and tenant foundation.
+- `0002_platform_core.sql` — core operational, data and agent tables.
+- `0003_security_and_indexes.sql` — baseline RLS and indexes.
+- `0004_tenant_integrity_and_sensitive_rls.sql` — composite tenant integrity and sensitive-table access.
+- `0006_atomic_market_ingestion.sql` — transactional source/asset/observation ingestion.
+- `0007_strategy_backtest_persistence.sql` and `0008_strategy_backtest_fk_index.sql` — XAUUSD backtest run/trade persistence and supporting index.
+- `0009_xauusd_strategy_lab.sql` — Strategy Lab run/trade schema.
+- `0010_strategy_lab_atomic_persistence.sql` — authenticated atomic Strategy Lab persistence RPC.
+- `0011_strategy_lab_rls_and_index_tuning.sql` — RLS initplan optimization and creator index.
+- `20261202111534_market_candles_ohlcv_storage.sql` through `20261202112046_market_candle_validation_and_source_state.sql` — workspace-scoped OHLCV storage, provenance and validation.
+- `20261203124921_market_intelligence_engine.sql` through `20261203125320_market_intelligence_permissions.sql` — persisted market intelligence and permissions.
+- `20261208111717_strategy_lab_invoker_security.sql` — moves Strategy Lab persistence to SECURITY INVOKER and constrains writes with RLS policies.
 
-- `0011_strategy_lab_rls_and_index_tuning.sql` — wraps auth identity lookups in scalar subqueries for efficient RLS evaluation and indexes the strategy-lab creator foreign key.
+## Migration discipline
+
+1. Preserve the exact timestamp/version used in the live Supabase migration history.
+2. Never create a numeric-only migration after timestamped migrations; timestamped versions must sort after the latest applied migration.
+3. Keep the GitHub migration file and the applied Supabase migration identical.
+4. Use `apply_migration` for DDL and record the result.
+5. Verify the migration list, table schema, RLS policies, grants and Supabase Advisors after changes.
+6. Prefer additive migrations; do not drop or rewrite live data without a reviewed backup and explicit approval.
+7. Test security-sensitive RPCs as the intended database role with realistic JWT claims, then roll back test data.
+
+## Current live state — 2026-12-08
+
+- Supabase project: `zdztrcblgsfkhroupetd`.
+- PostgreSQL 17.12; project status ACTIVE.
+- 19 migrations recorded.
+- 27 public tables; all 27 have RLS enabled.
+- Strategy Lab invoker security migration applied and smoke-tested.
+- Supabase Security Advisor currently reports leaked-password protection disabled; resolve this in Supabase Auth settings.
