@@ -10,7 +10,7 @@
 - 27 public tables exist and all 27 have RLS enabled.
 - Current seed state: one confirmed Auth user, two workspaces and two workspace-membership rows. No second-tenant isolation test has been completed.
 - Active JWT-protected Edge Functions: `nexus-api` v15, `nexus-ingest` v8, `nexus-market` v5 and `nexus-intelligence` v7.
-- Latest observed main-branch CI run [47111610530](https://github.com/rezamp7027-stack/NEXUS-OS/actions/runs/47111610530) succeeded. Latest observed Pages workflow [47111573553](https://github.com/rezamp7027-stack/NEXUS-OS/actions/runs/47111573553) succeeded.
+- Latest observed main-branch CI run [48049778010](https://github.com/rezamp7027-stack/NEXUS-OS/actions/runs/48049778010) succeeded after the security/audit merge. Latest observed Pages workflow [47111573553](https://github.com/rezamp7027-stack/NEXUS-OS/actions/runs/47111573553) succeeded.
 - React/Vite frontend, Python FastAPI local runtime, Streamlit Command Center source, Supabase schema and research code exist. The production API today is Edge Functions; FastAPI is not deployed as a hosted central API.
 - Deepnote research project `NEXUS OS` is connected to Supabase through a PostgreSQL integration named `NEXUS-SUPABASE`. Its latest observed notebook run on 2026-12-01 succeeded.
 - The Streamlit Command Center project exists but its machine is STOPPED and its app is unavailable. Starting it consumes machine time; do not start it without an explicit cost decision.
