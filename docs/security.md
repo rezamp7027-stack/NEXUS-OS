@@ -1,20 +1,45 @@
 # Security Baseline
 
-- Keep the GitHub repository free of credentials and personal data.
-- Use environment-managed secrets; never place service-role or secret keys in browser code or notebook literals.
+- Keep GitHub free of credentials, tokens, database passwords and personal data.
+- Browser code may contain only the Supabase publishable key.
+- Keep service-role/secret keys and provider credentials in server-side secret storage.
 - Enable RLS on every exposed application table.
-- Grant only minimum table and function privileges required.
-- Do not trust user-editable metadata for authorization.
+- Grant only the minimum table and function privileges required.
+- Use trusted `workspace_members` records for authorization; never trust editable profile metadata.
 - Require explicit approval for destructive, financial or externally visible actions.
-- Audit privileged changes and agent actions.
+- Audit privileged changes and agent actions without logging secrets or unnecessary content.
 - Rotate any credential accidentally committed; deleting the file alone is insufficient.
-- Keep production and development projects separate.
+- Keep production, staging and development projects separate.
 
+## Authenticated user boundary
 
-## Privileged ingestion boundary
+Supabase Auth is the source of user identity. Browser requests use the publishable key and the signed-in user's access token. Edge Functions validate the token and check workspace membership before any privileged action. Telegram IDs are not an authentication substitute; account linking must use short-lived, one-time tokens whose hashes are stored server-side.
 
-The `nexus-ingest` Edge Function is the only current user-facing ingestion writer. It first validates the Supabase access token, then checks the caller's `workspace_members` row and allows only `owner`, `admin`, or `analyst`. Only after this check does it use the SDK-provided server-side `ctx.supabaseAdmin` client to upsert source, ingestion-run, asset and observation rows. The SDK manages the new Supabase secret-key model; the key is not read directly in application code. The key is never returned to the browser, Streamlit session, notebook, logs or GitHub. Do not copy this pattern into a client application.
+## Strategy Lab persistence
 
-## Deepnote database integration
+Migration `20261208111717_strategy_lab_invoker_security.sql` hardens `public.create_strategy_lab_run(uuid,jsonb,jsonb)`:
 
-The research Notebook project retains a privileged SQL integration that authenticates as the database `postgres` user; it bypasses normal tenant RLS expectations and must remain restricted to trusted maintainers and read-only analysis. The separate Deepnote-hosted Command Center app project has this SQL integration detached and uses only Supabase Auth, the publishable key and user-scoped Edge APIs. Do not attach the privileged SQL integration to the customer-facing app.
+- The RPC is `SECURITY INVOKER`, not `SECURITY DEFINER`.
+- Its `search_path` is empty; application objects are schema-qualified.
+- `authenticated` receives INSERT only on the two Strategy Lab tables; RLS policies enforce owner/admin/analyst membership and require `created_by = auth.uid()` for the run row.
+- `anon` has no INSERT grants and no RPC execute grant.
+- A manual SQL assertion script is available at `database/tests/strategy_lab_rpc_security.sql`; the Python CI suite also checks the migration contract.
+- An authenticated owner-role smoke test passed inside a transaction that was rolled back.
+
+## Market ingestion boundary
+
+The `nexus-ingest` Edge Function verifies the user's token, checks workspace membership and allows only owner/admin/analyst. Only after that does it use the SDK-provided server-side admin client for the narrowly scoped atomic ingestion RPC. The service key is never sent to the browser, Streamlit session or notebook.
+
+The `nexus-market` function follows the same membership-first pattern for OHLCV writes. Its database upsert RPC is restricted to `service_role`; authenticated clients cannot write candle rows directly.
+
+## Deepnote integration
+
+The NEXUS research project has a PostgreSQL integration named `NEXUS-SUPABASE`. It is documented as using the PostgreSQL `postgres` account and therefore bypasses ordinary tenant RLS expectations. Keep access restricted to trusted maintainers and use read-only queries only. Before production analytics, replace it with a dedicated read-only role. Do not attach this privileged integration to the customer-facing Streamlit app.
+
+## Remaining security gates
+
+- Supabase Auth leaked-password protection is currently disabled; enable it in Auth password security settings.
+- Configure custom SMTP and exact redirect URLs before public registration/recovery.
+- Create a second test user and verify cross-tenant read/write denial.
+- Provision private Storage buckets and workspace-scoped storage policies if file artifacts are enabled.
+- Add rate limiting, abuse controls, backup/restore verification, monitoring and incident procedures.
