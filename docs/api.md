@@ -122,6 +122,6 @@ The queue lifecycle API is documented in [queue-worker.md](./queue-worker.md). A
 - `GET /workspaces/{workspace_id}/jobs`
 - `GET /workspaces/{workspace_id}/jobs/{job_id}`
 - `GET /workspaces/{workspace_id}/jobs/{job_id}/events`
-- `POST /workspaces/{workspace_id}/jobs/{job_id}/cancel`
+- `POST /workspaces/{workspace_id}/jobs/{job_id}/cancel`\n- `POST /workspaces/{workspace_id}/jobs/{job_id}/retry`
 
-The database worker processes registered database-mode jobs; the external Python worker consumes external-mode jobs. The latter is packaged in `Dockerfile.worker` and requires a trusted container host plus server-side Supabase credentials.
+The database worker processes `nexus_jobs`; the scheduled Supabase Edge Worker consumes `nexus_external_jobs` every 10 seconds through `pg_net` and Vault-backed authentication. The optional Python worker image in `Dockerfile.worker` is reserved for future heavier workloads and is not required for the currently deployed Edge Worker.
