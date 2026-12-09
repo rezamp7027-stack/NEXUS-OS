@@ -1,12 +1,12 @@
 # Production readiness gates
 
-**Audit date:** 2026-12-08  
+**Audit date:** 2026-12-09  
 **Status:** MVP foundation active; not production-certified; BLACKOPPS not started.
 
 ## Verified infrastructure
 
 - Supabase project `zdztrcblgsfkhroupetd` is ACTIVE in `eu-west-1`, PostgreSQL 17.12.
-- 19 migrations are recorded in the live project.
+- 20 migrations are recorded in the live project, including private workspace-scoped Storage.
 - 27 public tables exist and all 27 have RLS enabled.
 - Current seed state: one confirmed Auth user, two workspaces and two workspace-membership rows. No second-tenant isolation test has been completed.
 - Active JWT-protected Edge Functions: `nexus-api` v15, `nexus-ingest` v8, `nexus-market` v5 and `nexus-intelligence` v7.
@@ -23,7 +23,7 @@
 - Custom SMTP, production redirect allow-lists and complete password-recovery flows are not verified.
 - The Deepnote research integration is documented as using the PostgreSQL `postgres` account. Replace it with a dedicated read-only role before using it for routine production analytics. Do not attach this privileged integration to the customer-facing Streamlit project.
 - `pgvector` is available in the extension catalog but is not installed in the current database; semantic embedding storage is not implemented.
-- Private Storage buckets and workspace-scoped object policies are not configured.
+- Three private Storage buckets are configured (`nexus-private`, `nexus-knowledge`, `nexus-exports`). Object policies require workspace membership for reads and owner/admin/analyst membership for writes. Storage isolation test script: `database/tests/workspace_storage_security.sql`.
 - No service-role key was found in the inspected Deepnote Streamlit secrets file; it contained only public runtime configuration. Continue to keep all server secrets out of notebook content and Git.
 
 ## Functional gaps
@@ -54,7 +54,7 @@
 4. Decide and provision production hosting for FastAPI, Redis and workers, or formally revise the architecture to an Edge/pgmq-based execution model.
 5. Implement Telegram linking, operations, mission/decision APIs, AI orchestration and scoped memory before building BLACKOPPS handlers.
 6. Install pgvector only with a defined embedding model/dimension and migration; implement embedding lifecycle and access filtering.
-7. Configure private Storage buckets and RLS/storage policies if file artifacts are in scope.
+7. Verify Storage upload/download through the Supabase Storage API using the workspace UUID path convention; buckets and object policies are provisioned.
 8. Select a licensed, instrument-matched XAUUSD provider; document quote side, contract type, timezone, spread, retention and redistribution rights.
 9. Complete clean migration rebuild, end-to-end browser tests, positive ingestion/idempotency tests, backup/restore rehearsal, monitoring and rollback drills.
 10. Start the hosted Streamlit Command Center only after approving its machine-time cost and confirming the app is still required.
