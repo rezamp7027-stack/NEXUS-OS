@@ -7,6 +7,7 @@ workspace provisioning execute with the caller's JWT and database RLS.
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 from contextlib import asynccontextmanager
 from datetime import datetime
@@ -426,7 +427,7 @@ async def enqueue_workspace_job(
     idempotency_header: str | None = Header(default=None, alias="Idempotency-Key"),
     request_id: UUID | None = Header(default=None, alias="X-Request-ID"),
 ) -> dict[str, Any]:
-    payload_size = len(__import__("json").dumps(body.payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8"))
+    payload_size = len(json.dumps(body.payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8"))
     if payload_size > 65536:
         raise HTTPException(status_code=413, detail="Job payload exceeds the 64 KiB limit.")
     idempotency_key = idempotency_header or body.idempotency_key
