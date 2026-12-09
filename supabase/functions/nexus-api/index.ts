@@ -83,6 +83,17 @@ Deno.serve(withSupabase({auth:"user"},async(req,ctx)=>{
    const row=job as Record<string,unknown>;
    return respond({id:row.id,status:row.status,job_type:row.job_type,created_at:row.created_at,request_id:row.request_id},202);
   }
+  if(req.method==="POST"&&p.length===5&&p[0]==="workspaces"&&UUID.test(p[1])&&p[2]==="jobs"&&UUID.test(p[3])&&p[4]==="retry"){
+   const {data,error}=await ctx.supabase.rpc("nexus_retry_job",{p_job_id:p[3]});
+   if(error){
+    const status=error.code==="42501"?403:error.code==="P0002"?404:error.code==="55000"?409:error.code==="22023"?422:502;
+    return respond({error:"Job retry was rejected."},status);
+   }
+   const job=Array.isArray(data)?data[0]:data;
+   if(!job||typeof job!=="object"||(job as Record<string,unknown>).workspace_id!==p[1])return respond({error:"Job not found."},404);
+   const row=job as Record<string,unknown>;
+   return respond({id:row.id,status:row.status,attempts:row.attempts,available_at:row.available_at},202);
+  }
   if(req.method==="GET"&&p.length===4&&p[0]==="workspaces"&&UUID.test(p[1])&&p[2]==="jobs"&&UUID.test(p[3])){
    const resolved=await resolveWorkspaceContext(ctx.supabase,user.id,p[1]);
    if(!resolved.ok&&resolved.reason==="lookup_failed")return respond({error:"Workspace access check failed."},502);
