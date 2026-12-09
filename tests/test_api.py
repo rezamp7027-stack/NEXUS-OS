@@ -117,8 +117,8 @@ def test_job_enqueue_route_uses_user_jwt_and_returns_accepted(
         captured["authorization"] = request.headers["authorization"]
         captured["apikey"] = request.headers["apikey"]
         captured["path"] = request.url.path
-        captured["idempotency"] = request.headers.get("idempotency-key", "")
         payload = json.loads(request.content)
+        captured["idempotency"] = payload["p_idempotency_key"]
         captured["job_type"] = payload["p_job_type"]
         captured["workspace_id"] = payload["p_workspace_id"]
         return httpx.Response(200, json=[{
