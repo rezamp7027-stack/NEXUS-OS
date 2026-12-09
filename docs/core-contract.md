@@ -74,3 +74,16 @@ The currently deployed `nexus-api` exposes authenticated identity, workspace, ov
 - Existing success response shapes remain unchanged.
 - Error envelope and `X-Request-ID` are additive metadata changes. Consumers should parse `error.code` and `error.message` rather than depending on legacy top-level string `error`.
 - Versioned breaking changes require a new `/api/v2` contract and a documented migration window.
+
+
+## Workspace context endpoint
+
+`GET /workspaces/{workspace_id}/context` resolves membership from the authenticated Supabase session and returns the trusted database role plus server-derived scopes. A caller-supplied role or scope is never accepted. Missing membership returns 404; membership lookup failures fail closed with 502.
+
+Canonical roles are `owner`, `admin`, `analyst`, and `viewer`. Scopes are:
+
+- owner/admin: `workspace:read`, `workspace:write`, `workspace:admin`, `audit:read`, `approvals:read`, `research:write`, `financial:backtest`
+- analyst: `workspace:read`, `research:write`, `financial:backtest`
+- viewer: `workspace:read`
+
+Scopes are an API policy contract; PostgreSQL RLS and explicit route-level checks remain the enforcement boundary.
