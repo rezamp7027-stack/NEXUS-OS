@@ -183,7 +183,9 @@ def test_job_retry_route_calls_authorized_retry_rpc(monkeypatch: pytest.MonkeyPa
         app.state.http = httpx.AsyncClient(transport=httpx.MockTransport(handler))
         try:
             transport = httpx.ASGITransport(app=app)
-            async with httpx.AsyncClient(transport=transport, base_url="http://nexus.test") as client:
+            async with httpx.AsyncClient(
+                transport=transport, base_url="http://nexus.test"
+            ) as client:
                 return await client.post(
                     "/api/v1/workspaces/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/jobs/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb/retry"
                 )
