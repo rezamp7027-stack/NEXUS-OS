@@ -28,7 +28,7 @@ Enqueue is transactional: the job row, PGMQ message and initial event commit tog
 - Retry backoff is exponential: 5, 10, 20, 40… seconds, capped at 3,600 seconds.
 - PGMQ visibility timeout prevents another consumer from claiming a live lease.
 - External workers must acknowledge/fail using the matching worker ID and an unexpired lease.
-- Lease renewal is available for long-running handlers. Expired leases are returned to retry or Dead Letter by the reaper.
+- Lease renewal extends both the database lease and the PGMQ visibility timeout. Expired leases are returned to retry or Dead Letter by the reaper.
 - Payloads and results are JSON objects capped at 64 KiB; error metadata is capped at 8 KiB.
 - Idempotency keys are unique per workspace and requesting user. Concurrent duplicate submissions return the same job.
 - Cancellation is allowed only before execution starts, by the requester or a workspace owner/admin.
@@ -54,6 +54,7 @@ All routes require a valid Supabase user JWT and workspace membership.
 - `GET /workspaces/{workspace_id}/jobs/{job_id}` — detail. Payload is returned only to the requester or owner/admin.
 - `GET /workspaces/{workspace_id}/jobs/{job_id}/events` — lifecycle history.
 - `POST /workspaces/{workspace_id}/jobs/{job_id}/cancel` — cancel queued/retry-waiting work.
+- `POST /workspaces/{workspace_id}/jobs/{job_id}/retry` — owner/admin or original requester requeues a terminal failed/dead-lettered job with a new queue message.
 
 FastAPI local adapter mirrors the same contract under `/api/v1`.
 
