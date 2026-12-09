@@ -85,7 +85,7 @@ end $$;
 set local role authenticated;
 select public.nexus_retry_job((select job_id from nexus_worker_test_ids where label='terminal'));
 reset role;
-do $
+do $nexus_retry_test$
 declare v_status text;v_attempts integer;v_new_message bigint;
 begin
  select status,attempts,queue_message_id into v_status,v_attempts,v_new_message
@@ -93,6 +93,6 @@ begin
  if v_status<>'queued' or v_attempts<>0 or v_new_message is null then
   raise exception 'manual retry did not requeue the dead-lettered job';
  end if;
-end $;
+end $nexus_retry_test$;
 
 rollback;
