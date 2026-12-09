@@ -41,7 +41,7 @@ Enqueue is transactional: the job row, PGMQ message and initial event commit tog
 | `system.echo` | database | Contract/integration test handler |
 | `system.worker_health` | external | Checks the separately deployed Python worker |
 
-Domain handlers for Research, AI Orchestrator, Operations and Financial Intelligence are intentionally registered in their respective later Phase 2 subphases. The queue itself does not invent placeholder execution for unfinished engines.
+Domain handlers for Research, AI Orchestrator, Operations and Financial Intelligence are intentionally registered in their respective later Phase 2 subphases. The queue itself does not invent placeholder execution for unfinished engines. Public lifecycle RPCs are invoker wrappers; privileged implementations and the job-type registry live in the non-exposed `private` schema. Authenticated users receive only the minimal schema usage and EXECUTE grants required by those wrappers.
 
 ## API
 
@@ -93,6 +93,7 @@ Environment:
 - `20261209184202_nexus_external_worker_contract.sql`
 - `20261209184405_nexus_worker_lease_guard.sql`
 - `20261209184513_nexus_worker_visibility_and_manual_retry.sql`
+- `20261209184751_nexus_private_job_rpc_wrappers.sql`
 
 SQL contract tests:
 - `database/tests/queue_worker_contract.sql`
