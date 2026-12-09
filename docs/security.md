@@ -41,5 +41,6 @@ The NEXUS research project has a PostgreSQL integration named `NEXUS-SUPABASE`. 
 - Supabase Auth leaked-password protection is currently disabled; enable it in Auth password security settings.
 - Configure custom SMTP and exact redirect URLs before public registration/recovery.
 - Create a second test user and verify cross-tenant read/write denial.
-- Provision private Storage buckets and workspace-scoped storage policies if file artifacts are enabled.
+- Three private Storage buckets are provisioned: `nexus-private` (50 MiB), `nexus-knowledge` (100 MiB), and `nexus-exports` (100 MiB). Object paths must begin with the workspace UUID followed by `/`.
+- Storage SELECT requires workspace membership; INSERT/UPDATE/DELETE require owner/admin/analyst membership. Migration and transactional two-user test: `database/migrations/20261209162058_workspace_private_storage.sql` and `database/tests/workspace_storage_security.sql`.
 - Add rate limiting, abuse controls, backup/restore verification, monitoring and incident procedures.
