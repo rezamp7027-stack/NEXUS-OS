@@ -36,7 +36,6 @@ A route must not use a workspace context until the membership query succeeds. RL
 | owner | yes | yes | yes |
 | admin | yes | yes | yes |
 | analyst | yes | yes | no |
-| member | yes | no by default | no |
 | viewer | yes | no | no |
 
 Sensitive, irreversible, external-publication, permission-changing, and financial actions require an explicit human approval even for owner/admin callers. Read-only actions do not.
@@ -72,7 +71,7 @@ The currently deployed `nexus-api` exposes authenticated identity, workspace, ov
 
 - API base path remains the existing Supabase function URL; resource paths are not renamed in this subphase.
 - Existing success response shapes remain unchanged.
-- Error envelope and `X-Request-ID` are additive metadata changes. Consumers should parse `error.code` and `error.message` rather than depending on legacy top-level string `error`.
+- Error envelope and `X-Request-ID` are additive metadata changes. Consumers should parse the stable top-level `code` and `request_id`; the legacy top-level string `error` remains unchanged for compatibility.
 - Versioned breaking changes require a new `/api/v2` contract and a documented migration window.
 
 
@@ -87,3 +86,8 @@ Canonical roles are `owner`, `admin`, `analyst`, and `viewer`. Scopes are:
 - viewer: `workspace:read`
 
 Scopes are an API policy contract; PostgreSQL RLS and explicit route-level checks remain the enforcement boundary.
+
+
+## Audit history endpoint
+
+`GET /workspaces/{workspace_id}/audit-events` is available only to workspace owners and admins. It returns the newest 200 append-only audit events. The database trigger rejects UPDATE and DELETE for every application role, including privileged application roles. Workspace membership and the role are resolved from the authenticated database membership row.
