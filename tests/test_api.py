@@ -96,7 +96,9 @@ def test_job_enqueue_model_rejects_untrusted_fields_and_bad_types() -> None:
         JobEnqueueInput(job_type="system.echo", payload=[], extra="forbidden")
 
 
-def test_job_enqueue_route_uses_user_jwt_and_returns_accepted(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_job_enqueue_route_uses_user_jwt_and_returns_accepted(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     monkeypatch.setattr(settings, "supabase_url", "https://supabase.example.test")
     monkeypatch.setattr(settings, "supabase_publishable_key", "publishable-test-key")
     monkeypatch.setitem(
@@ -131,7 +133,9 @@ def test_job_enqueue_route_uses_user_jwt_and_returns_accepted(monkeypatch: pytes
         app.state.http = httpx.AsyncClient(transport=httpx.MockTransport(handler))
         try:
             transport = httpx.ASGITransport(app=app)
-            async with httpx.AsyncClient(transport=transport, base_url="http://nexus.test") as client:
+            async with httpx.AsyncClient(
+                transport=transport, base_url="http://nexus.test"
+            ) as client:
                 return await client.post(
                     "/api/v1/workspaces/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/jobs",
                     headers={"Idempotency-Key": "nexus-test-key"},
@@ -152,7 +156,11 @@ def test_job_enqueue_route_uses_user_jwt_and_returns_accepted(monkeypatch: pytes
 def test_job_retry_route_calls_authorized_retry_rpc(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "supabase_url", "https://supabase.example.test")
     monkeypatch.setattr(settings, "supabase_publishable_key", "publishable-test-key")
-    monkeypatch.setitem(app.dependency_overrides, get_access_token, lambda: "verified-user-access-token")
+    monkeypatch.setitem(
+        app.dependency_overrides,
+        get_access_token,
+        lambda: "verified-user-access-token",
+    )
     monkeypatch.setitem(
         app.dependency_overrides,
         get_current_user,
