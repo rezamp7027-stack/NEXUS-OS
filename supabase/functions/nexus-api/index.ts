@@ -1,5 +1,5 @@
 import { withSupabase } from "npm:@supabase/server@1.9.2";
-import { coreResponse, resolveRequestId } from "../_shared/core.ts";
+import { coreResponse, resolveRequestId, resolveWorkspaceContext } from "../_shared/core.ts";
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const SLUG=/^[a-z0-9][a-z0-9-]{1,62}$/;
 const count=(rows:unknown,key:string)=>{const out:Record<string,number>={};if(Array.isArray(rows))for(const r of rows){const v=String((r as Record<string,unknown>)[key]??"unknown");out[v]=(out[v]??0)+1;}return out;};
@@ -30,6 +30,12 @@ Deno.serve(withSupabase({auth:"user"},async(req,ctx)=>{
    const {data,error}=await ctx.supabase.rpc("create_workspace",{p_name:name,p_slug:slug});
    if(error||typeof data!=="string"||!UUID.test(data))return respond({error:"Workspace provisioning failed."},502);
    return respond({id:data,status:"created"},201);
+  }
+  if(req.method==="GET"&&p.length===3&&p[0]==="workspaces"&&UUID.test(p[1])&&p[2]==="context"){
+   const resolved=await resolveWorkspaceContext(ctx.supabase,user.id,p[1]);
+   if(!resolved.ok&&resolved.reason==="lookup_failed")return respond({error:"Workspace context lookup failed."},502);
+   if(!resolved.ok)return respond({error:"Workspace not found."},404);
+   return respond(resolved.context);
   }
   if(req.method==="GET"&&p.length===3&&p[0]==="workspaces"&&UUID.test(p[1])&&p[2]==="overview"){
    const wid=p[1],{data:m,error:me}=await ctx.supabase.from("workspace_members").select("role").eq("workspace_id",wid).eq("user_id",user.id).maybeSingle();
@@ -66,7 +72,7 @@ Deno.serve(withSupabase({auth:"user"},async(req,ctx)=>{
    if(!body||typeof body!=="object"||Array.isArray(body))return respond({error:"Backtest payload is invalid."},422);
    const value=body as Record<string,unknown>,run=value.run,trades=value.trades;
    if(!run||typeof run!=="object"||Array.isArray(run)||!Array.isArray(trades)||trades.length>10000)return respond({error:"Backtest metadata or trade ledger is invalid."},422);
-   const {data:m,error:me}=await ctx.supabase.from("workspace_members").select("role").eq("workspace_id",wid).eq("user_id",user.id).maybeSingle();
+   const resolved=await resolveWorkspaceContext(ctx.supabase,user.id,wid);const m=resolved.ok?{role:resolved.context.role}:null;const me=!resolved.ok&&resolved.reason==="lookup_failed"?true:null;
    if(me)return respond({error:"Workspace access check failed."},502);if(!m)return respond({error:"Workspace not found."},404);
    if(!["owner","admin","analyst"].includes(m.role))return respond({error:"Analyst permission is required to save backtests."},403);
    const runData=run as Record<string,unknown>;
@@ -95,7 +101,7 @@ Deno.serve(withSupabase({auth:"user"},async(req,ctx)=>{
    if(!body||typeof body!=="object"||Array.isArray(body))return respond({error:"Strategy lab payload is invalid."},422);
    const value=body as Record<string,unknown>,run=value.run,trades=value.trades;
    if(!run||typeof run!=="object"||Array.isArray(run)||!Array.isArray(trades)||trades.length>20000)return respond({error:"Strategy lab metadata or trade ledger is invalid."},422);
-   const {data:m,error:me}=await ctx.supabase.from("workspace_members").select("role").eq("workspace_id",wid).eq("user_id",user.id).maybeSingle();
+   const resolved=await resolveWorkspaceContext(ctx.supabase,user.id,wid);const m=resolved.ok?{role:resolved.context.role}:null;const me=!resolved.ok&&resolved.reason==="lookup_failed"?true:null;
    if(me)return respond({error:"Workspace access check failed."},502);if(!m)return respond({error:"Workspace not found."},404);
    if(!["owner","admin","analyst"].includes(m.role))return respond({error:"Analyst permission is required to save strategy lab runs."},403);
    const runData=run as Record<string,unknown>;
@@ -109,7 +115,7 @@ Deno.serve(withSupabase({auth:"user"},async(req,ctx)=>{
    const allowedTimeframes=["1m","5m","10m","30m","1h"];
    if(!/^[A-Z0-9]{2,20}USDT$/.test(symbol)||!allowedTimeframes.includes(timeframe))return respond({error:"Symbol or timeframe is invalid."},422);
    const limit=Math.min(1000,Math.max(1,Number(url.searchParams.get("limit")??"500")||500));
-   const {data:m,error:me}=await ctx.supabase.from("workspace_members").select("role").eq("workspace_id",wid).eq("user_id",user.id).maybeSingle();
+   const resolved=await resolveWorkspaceContext(ctx.supabase,user.id,wid);const m=resolved.ok?{role:resolved.context.role}:null;const me=!resolved.ok&&resolved.reason==="lookup_failed"?true:null;
    if(me)return respond({error:"Workspace access check failed."},502);if(!m)return respond({error:"Workspace not found."},404);
    const {data,error}=await ctx.supabase.from("market_candles").select("symbol,timeframe,open_time,close_time,open,high,low,close,volume,quote_volume,trade_count,source_key,is_closed,ingested_at,metadata").eq("workspace_id",wid).eq("symbol",symbol).eq("timeframe",timeframe).order("open_time",{ascending:false}).limit(limit);
    if(error)return respond({error:"Market candle history query failed."},502);
@@ -127,7 +133,7 @@ Deno.serve(withSupabase({auth:"user"},async(req,ctx)=>{
    };
    const spec=specs[resource];
    if(!spec)return respond({error:"Route not found."},404);
-   const {data:m,error:me}=await ctx.supabase.from("workspace_members").select("role").eq("workspace_id",wid).eq("user_id",user.id).maybeSingle();
+   const resolved=await resolveWorkspaceContext(ctx.supabase,user.id,wid);const m=resolved.ok?{role:resolved.context.role}:null;const me=!resolved.ok&&resolved.reason==="lookup_failed"?true:null;
    if(me)return respond({error:"Workspace access check failed."},502);if(!m)return respond({error:"Workspace not found."},404);
    if(resource==="approvals"&&!["owner","admin"].includes(m.role))return respond({error:"Approvals are available to workspace owners and admins."},403);
    const db:any=ctx.supabase;
