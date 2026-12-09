@@ -36,7 +36,11 @@ test("frontend never includes privileged Supabase credentials",()=>{
 test("authentication UI includes complete sign-up, confirmation and recovery flows",()=>{
  for(const id of ["auth-confirm-password","auth-feedback","auth-resend"]) assert.ok(html.includes('id="'+id+'"'),"Missing auth control "+id);
  for(const fn of ["authSignup","authResend","authReset","authRedirectUrl","validEmail"]) assert.ok(app.includes(fn),"Missing auth workflow "+fn);
- assert.match(app,/emailRedirectTo:authRedirectUrl\(\)/);\n assert.match(app,/function authRedirectUrl\(\)\\{return "https:\/\/rezamp7027-stack\\.github\\.io\/NEXUS-OS\/";\\}/);\n assert.doesNotMatch(app,/new URL\\("\\.\/",location\\.href\\)/);\n const reactApp=await readFile(new URL("../src/App.tsx",import.meta.url),"utf8");\n assert.match(reactApp,/const redirect = \\(\\) => "https:\/\/rezamp7027-stack\\.github\\.io\/NEXUS-OS\/"/);
+ assert.match(app,/emailRedirectTo:authRedirectUrl\(\)/);
+ assert.ok(app.includes('function authRedirectUrl(){return "https://rezamp7027-stack.github.io/NEXUS-OS/";}'));
+ assert.doesNotMatch(app,/new URL/);
+ const reactApp=await readFile(new URL("../src/App.tsx",import.meta.url),"utf8");
+ assert.ok(reactApp.includes('const redirect = () => "https://rezamp7027-stack.github.io/NEXUS-OS/";'));
  assert.match(app,/PASSWORD_RECOVERY/);
 });
 
