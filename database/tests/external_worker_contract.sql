@@ -37,7 +37,7 @@ do $lease_visibility_test$
 declare v_vt timestamptz;v_message_id bigint;
 begin
  select queue_message_id into v_message_id from public.nexus_jobs where id=(select job_id from nexus_worker_test_ids where label='external');
- select vt into v_vt from pgmq.q_nexus_jobs where msg_id=v_message_id;
+ select vt into v_vt from pgmq.q_nexus_external_jobs where msg_id=v_message_id;
  if v_vt < now()+interval '150 seconds' then raise exception 'lease renewal did not extend PGMQ visibility'; end if;
 end $lease_visibility_test$;
 
