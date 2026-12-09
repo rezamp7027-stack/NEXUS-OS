@@ -34,7 +34,8 @@ end $$;
 select public.nexus_renew_job_lease((select job_id from nexus_worker_test_ids where label='external'),'test-worker-01',180);
 select public.nexus_complete_job((select job_id from nexus_worker_test_ids where label='external'),'test-worker-01','{"status":"ok","worker":"test-worker-01"}'::jsonb);
 
--- Database-mode job remains eligible for the database cron worker.
+-- Release the short visibility hold placed by the external poller; the cron worker then claims it.
+select pgmq.set_vt('nexus_jobs',(select queue_message_id from public.nexus_jobs where id=(select job_id from nexus_worker_test_ids where label='database')),0);
 select private.nexus_process_queue(10);
 
 do $$
