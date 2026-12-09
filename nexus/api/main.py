@@ -11,10 +11,10 @@ import os
 from contextlib import asynccontextmanager
 from datetime import datetime
 from typing import Annotated, Any, Literal
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import httpx
-from fastapi import Depends, FastAPI, HTTPException, Request, status
+from fastapi import Depends, FastAPI, Header, HTTPException, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
@@ -179,6 +179,13 @@ class StrategyLabCreateInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
     run: StrategyLabRunInput
     trades: list[StrategyLabTradeInput] = Field(max_length=20000)
+
+
+class JobEnqueueInput(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    job_type: str = Field(pattern=r"^[a-z][a-z0-9_.-]{2,100}$")
+    payload: dict[str, Any] = Field(default_factory=dict)
+    idempotency_key: str | None = Field(default=None, min_length=1, max_length=128)
 
 
 @asynccontextmanager
@@ -375,6 +382,155 @@ async def create_workspace(
             status_code=502,
             detail="Workspace provisioning returned an invalid identifier.",
         ) from exc
+
+
+
+
+@app.get("/api/v1/workspaces/{workspace_id}/jobs", tags=["operations"])
+async def list_workspace_jobs(
+    workspace_id: UUID,
+    request: Request,
+    user: CurrentUser,
+    token: AccessToken,
+    job_status: str | None = None,
+    limit: int = 50,
+) -> list[dict[str, Any]]:
+    allowed_statuses = {"queued", "running", "retry_wait", "succeeded", "failed", "cancelled", "dead_letter"}
+    if job_status is not None and job_status not in allowed_statuses:
+        raise HTTPException(status_code=422, detail="Invalid job status filter.")
+    membership = await _rest(
+        request, token, "workspace_members",
+        params={"workspace_id": f"eq.{workspace_id}", "user_id": f"eq.{user.id}", "select": "role"},
+    )
+    if not isinstance(membership, list) or not membership:
+        raise HTTPException(status_code=404, detail="Workspace not found.")
+    params = {
+        "workspace_id": f"eq.{workspace_id}",
+        "select": "id,job_type,status,priority,attempts,max_attempts,error,result,request_id,created_at,updated_at,started_at,finished_at,available_at,requested_by",
+        "order": "created_at.desc",
+        "limit": str(min(100, max(1, limit))),
+    }
+    if job_status:
+        params["status"] = f"eq.{job_status}"
+    rows = await _rest(request, token, "nexus_jobs", params=params)
+    return rows if isinstance(rows, list) else []
+
+
+@app.post("/api/v1/workspaces/{workspace_id}/jobs", status_code=202, tags=["operations"])
+async def enqueue_workspace_job(
+    workspace_id: UUID,
+    body: JobEnqueueInput,
+    request: Request,
+    user: CurrentUser,
+    token: AccessToken,
+    idempotency_header: str | None = Header(default=None, alias="Idempotency-Key"),
+    request_id: UUID | None = Header(default=None, alias="X-Request-ID"),
+) -> dict[str, Any]:
+    payload_size = len(__import__("json").dumps(body.payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8"))
+    if payload_size > 65536:
+        raise HTTPException(status_code=413, detail="Job payload exceeds the 64 KiB limit.")
+    idempotency_key = idempotency_header or body.idempotency_key
+    if idempotency_key is not None and not 1 <= len(idempotency_key) <= 128:
+        raise HTTPException(status_code=422, detail="Invalid Idempotency-Key.")
+    row = await _rest(
+        request, token, "rpc/nexus_enqueue_job", method="POST",
+        payload={
+            "p_workspace_id": str(workspace_id),
+            "p_job_type": body.job_type,
+            "p_payload": body.payload,
+            "p_idempotency_key": idempotency_key,
+            "p_request_id": str(request_id or uuid4()),
+        },
+    )
+    if isinstance(row, list):
+        row = row[0] if row else None
+    if not isinstance(row, dict):
+        raise HTTPException(status_code=502, detail="Job enqueue returned an invalid response.")
+    try:
+        job_id = str(UUID(str(row["id"])))
+    except (KeyError, ValueError) as exc:
+        raise HTTPException(status_code=502, detail="Job enqueue returned an invalid identifier.") from exc
+    return {
+        "id": job_id,
+        "status": row.get("status", "queued"),
+        "job_type": row.get("job_type", body.job_type),
+        "created_at": row.get("created_at"),
+        "request_id": row.get("request_id"),
+    }
+
+
+@app.get("/api/v1/workspaces/{workspace_id}/jobs/{job_id}", tags=["operations"])
+async def get_workspace_job(
+    workspace_id: UUID,
+    job_id: UUID,
+    request: Request,
+    user: CurrentUser,
+    token: AccessToken,
+) -> dict[str, Any]:
+    membership = await _rest(
+        request, token, "workspace_members",
+        params={"workspace_id": f"eq.{workspace_id}", "user_id": f"eq.{user.id}", "select": "role"},
+    )
+    if not isinstance(membership, list) or not membership:
+        raise HTTPException(status_code=404, detail="Workspace not found.")
+    rows = await _rest(
+        request, token, "nexus_jobs",
+        params={
+            "workspace_id": f"eq.{workspace_id}", "id": f"eq.{job_id}",
+            "select": "id,workspace_id,requested_by,job_type,status,priority,payload,result,error,request_id,attempts,max_attempts,available_at,created_at,updated_at,started_at,finished_at,cancelled_at,duration_ms",
+            "limit": "1",
+        },
+    )
+    if not isinstance(rows, list) or not rows:
+        raise HTTPException(status_code=404, detail="Job not found.")
+    row = rows[0]
+    if row.get("requested_by") != str(user.id) and membership[0].get("role") not in {"owner", "admin"}:
+        row = {key: value for key, value in row.items() if key != "payload"}
+    return row
+
+
+@app.get("/api/v1/workspaces/{workspace_id}/jobs/{job_id}/events", tags=["operations"])
+async def list_workspace_job_events(
+    workspace_id: UUID,
+    job_id: UUID,
+    request: Request,
+    user: CurrentUser,
+    token: AccessToken,
+) -> list[dict[str, Any]]:
+    membership = await _rest(
+        request, token, "workspace_members",
+        params={"workspace_id": f"eq.{workspace_id}", "user_id": f"eq.{user.id}", "select": "role"},
+    )
+    if not isinstance(membership, list) or not membership:
+        raise HTTPException(status_code=404, detail="Workspace not found.")
+    rows = await _rest(
+        request, token, "nexus_job_events",
+        params={
+            "workspace_id": f"eq.{workspace_id}", "job_id": f"eq.{job_id}",
+            "select": "id,event_type,from_status,to_status,details,created_at",
+            "order": "created_at.asc", "limit": "200",
+        },
+    )
+    return rows if isinstance(rows, list) else []
+
+
+@app.post("/api/v1/workspaces/{workspace_id}/jobs/{job_id}/cancel", tags=["operations"])
+async def cancel_workspace_job(
+    workspace_id: UUID,
+    job_id: UUID,
+    request: Request,
+    user: CurrentUser,
+    token: AccessToken,
+) -> dict[str, Any]:
+    row = await _rest(
+        request, token, "rpc/nexus_cancel_job", method="POST",
+        payload={"p_job_id": str(job_id)},
+    )
+    if isinstance(row, list):
+        row = row[0] if row else None
+    if not isinstance(row, dict) or row.get("workspace_id") != str(workspace_id):
+        raise HTTPException(status_code=404, detail="Job not found.")
+    return {"id": row.get("id"), "status": row.get("status"), "cancelled_at": row.get("cancelled_at")}
 
 
 @app.get("/api/v1/workspaces/{workspace_id}/overview", tags=["workspaces"])
