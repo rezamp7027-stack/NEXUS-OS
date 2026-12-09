@@ -1,0 +1,15 @@
+FROM python:3.13-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1
+
+WORKDIR /app
+
+RUN addgroup --system nexus && adduser --system --ingroup nexus nexus
+COPY pyproject.toml README.md ./
+COPY nexus ./nexus
+RUN pip install --no-cache-dir .[worker]
+
+USER nexus
+CMD ["python", "-m", "nexus.worker"]
