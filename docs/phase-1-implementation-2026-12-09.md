@@ -34,7 +34,7 @@ Object key convention: `<workspace-uuid>/<resource-path>`. All three buckets are
 The migration is committed at:
 `database/migrations/20261209162058_workspace_private_storage.sql`
 
-A transactional two-user Storage isolation test was added:
+A transactional two-user Storage isolation test was added and executed successfully:
 `database/tests/workspace_storage_security.sql`
 
 ### GitHub
@@ -57,13 +57,18 @@ The frontend workflow already includes TypeScript validation, ESLint, unit/regre
 - Supabase Security Advisor reports one security warning: leaked-password protection is disabled.
 - Performance Advisor reports 27 unused indexes. They were not dropped: low observed usage in a young project is not sufficient evidence that they are safe to remove.
 - Health Advisor returned no findings.
-- The initial Storage policy smoke test ran in a transaction and rolled back. The committed SQL test is the repeatable verification artifact.
+- Storage isolation test passed: workspace owner upload succeeds; a different user cannot read the object's path or upload into that workspace. All synthetic rows and objects were rolled back.
+- Existing `database/tests/rls_tenant_isolation.sql` passed with expected values `1, 0, 1, 0`.
+- Existing `database/tests/strategy_lab_rpc_security.sql` and `database/tests/atomic_market_ingestion.sql` both completed without assertion failures.
+- Public schema inspection found no views/materialized views. The only SECURITY DEFINER functions are the authenticated workspace-creation helper (fixed empty search_path and auth.uid ownership), two market write RPCs restricted to `service_role`, and the RLS auto-enable event trigger restricted to the database owner.
 
 ## GitHub CI and source checks
 
 The repository has two relevant workflows:
 - `.github/workflows/ci.yml`: Python 3.11/3.13 compile, Ruff, pytest, Deno type checks and Edge Function tests.
 - `.github/workflows/pages.yml`: frontend TypeScript, lint, unit/integration tests, Playwright and production build.
+
+Latest main CI run after the phase-one changes: [48348599309](https://github.com/rezamp7027-stack/NEXUS-OS/actions/runs/48348599309) — **success** (Python 3.11, Python 3.13 and Edge Functions jobs). `supabase/config.toml` now explicitly sets `verify_jwt = true` for all four Edge Functions; live Supabase confirms all four are ACTIVE with JWT verification enabled.
 
 The frontend workflow is already comprehensive. A lockfile is absent, so dependency installation is not fully reproducible yet. This is a concrete repository-quality item still to close.
 
