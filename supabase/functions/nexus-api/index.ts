@@ -46,6 +46,73 @@ Deno.serve(withSupabase({auth:"user"},async(req,ctx)=>{
    if(error)return respond({error:"Audit history query failed."},502);
    return respond(data??[]);
   }
+  if(req.method==="GET"&&p.length===3&&p[0]==="workspaces"&&UUID.test(p[1])&&p[2]==="jobs"){
+   const statusFilter=url.searchParams.get("status");
+   const allowedStatuses=["queued","running","retry_wait","succeeded","failed","cancelled","dead_letter"];
+   if(statusFilter&&!allowedStatuses.includes(statusFilter))return respond({error:"Job status filter is invalid."},422);
+   const limit=Math.min(100,Math.max(1,Number(url.searchParams.get("limit")??"50")||50));
+   const resolved=await resolveWorkspaceContext(ctx.supabase,user.id,p[1]);
+   if(!resolved.ok&&resolved.reason==="lookup_failed")return respond({error:"Workspace access check failed."},502);
+   if(!resolved.ok)return respond({error:"Workspace not found."},404);
+   let query=ctx.supabase.from("nexus_jobs").select("id,job_type,status,priority,attempts,max_attempts,error,result,request_id,created_at,updated_at,started_at,finished_at,available_at,requested_by").eq("workspace_id",p[1]).order("created_at",{ascending:false}).limit(limit);
+   if(statusFilter)query=query.eq("status",statusFilter);
+   const {data,error}=await query;
+   if(error)return respond({error:"Job history query failed."},502);
+   return respond(data??[]);
+  }
+  if(req.method==="POST"&&p.length===3&&p[0]==="workspaces"&&UUID.test(p[1])&&p[2]==="jobs"){
+   const length=Number(req.headers.get("content-length")??"0");
+   if(length>96*1024)return respond({error:"Job request exceeds the 96 KiB limit."},413);
+   let body:unknown;try{body=await req.json();}catch{return respond({error:"A valid JSON body is required."},400);}
+   if(!body||typeof body!=="object"||Array.isArray(body))return respond({error:"Job request must be a JSON object."},422);
+   const value=body as Record<string,unknown>,jobType=typeof value.job_type==="string"?value.job_type:"",payload=value.payload??{};
+   if(!/^[a-z][a-z0-9_.-]{2,100}$/.test(jobType)||!payload||typeof payload!=="object"||Array.isArray(payload))return respond({error:"Job type or payload is invalid."},422);
+   if(new TextEncoder().encode(JSON.stringify(payload)).length>65536)return respond({error:"Job payload exceeds the 64 KiB limit."},413);
+   const idempotencyHeader=req.headers.get("idempotency-key");
+   const idempotencyKey=idempotencyHeader??(typeof value.idempotency_key==="string"?value.idempotency_key:null);
+   if(idempotencyKey!==null&&(idempotencyKey.length<1||idempotencyKey.length>128))return respond({error:"Idempotency-Key must be between 1 and 128 characters."},422);
+   const {data,error}=await ctx.supabase.rpc("nexus_enqueue_job",{
+    p_workspace_id:p[1],p_job_type:jobType,p_payload:payload,p_idempotency_key:idempotencyKey,p_request_id:requestId
+   });
+   if(error){
+    const status=error.code==="42501"?403:error.code==="28000"?401:error.code==="22023"?422:error.code==="23505"?409:502;
+    return respond({error:"Job enqueue was rejected by the workspace policy or database."},status);
+   }
+   const job=Array.isArray(data)?data[0]:data;
+   if(!job||typeof job!=="object"||!UUID.test(String((job as Record<string,unknown>).id??"")))return respond({error:"Job enqueue returned an invalid result."},502);
+   const row=job as Record<string,unknown>;
+   return respond({id:row.id,status:row.status,job_type:row.job_type,created_at:row.created_at,request_id:row.request_id},202);
+  }
+  if(req.method==="GET"&&p.length===4&&p[0]==="workspaces"&&UUID.test(p[1])&&p[2]==="jobs"&&UUID.test(p[3])){
+   const resolved=await resolveWorkspaceContext(ctx.supabase,user.id,p[1]);
+   if(!resolved.ok&&resolved.reason==="lookup_failed")return respond({error:"Workspace access check failed."},502);
+   if(!resolved.ok)return respond({error:"Workspace not found."},404);
+   const {data,error}=await ctx.supabase.from("nexus_jobs").select("id,workspace_id,requested_by,job_type,status,priority,payload,result,error,request_id,attempts,max_attempts,available_at,created_at,updated_at,started_at,finished_at,cancelled_at,duration_ms").eq("workspace_id",p[1]).eq("id",p[3]).maybeSingle();
+   if(error)return respond({error:"Job detail query failed."},502);
+   if(!data)return respond({error:"Job not found."},404);
+   const isPrivileged=["owner","admin"].includes(resolved.context.role);
+   const {payload,...safeData}=data as Record<string,unknown>;
+   return respond({...safeData,...(isPrivileged||data.requested_by===user.id?{payload}: {})});
+  }
+  if(req.method==="GET"&&p.length===5&&p[0]==="workspaces"&&UUID.test(p[1])&&p[2]==="jobs"&&UUID.test(p[3])&&p[4]==="events"){
+   const resolved=await resolveWorkspaceContext(ctx.supabase,user.id,p[1]);
+   if(!resolved.ok&&resolved.reason==="lookup_failed")return respond({error:"Workspace access check failed."},502);
+   if(!resolved.ok)return respond({error:"Workspace not found."},404);
+   const {data,error}=await ctx.supabase.from("nexus_job_events").select("id,event_type,from_status,to_status,details,created_at").eq("workspace_id",p[1]).eq("job_id",p[3]).order("created_at",{ascending:true}).limit(200);
+   if(error)return respond({error:"Job event history query failed."},502);
+   return respond(data??[]);
+  }
+  if(req.method==="POST"&&p.length===5&&p[0]==="workspaces"&&UUID.test(p[1])&&p[2]==="jobs"&&UUID.test(p[3])&&p[4]==="cancel"){
+   const {data,error}=await ctx.supabase.rpc("nexus_cancel_job",{p_job_id:p[3]});
+   if(error){
+    const status=error.code==="42501"?403:error.code==="P0002"?404:error.code==="55000"?409:502;
+    return respond({error:"Job cancellation was rejected."},status);
+   }
+   const job=Array.isArray(data)?data[0]:data;
+   if(!job||typeof job!=="object"||(job as Record<string,unknown>).workspace_id!==p[1])return respond({error:"Job not found."},404);
+   const row=job as Record<string,unknown>;
+   return respond({id:row.id,status:row.status,cancelled_at:row.cancelled_at});
+  }
   if(req.method==="GET"&&p.length===3&&p[0]==="workspaces"&&UUID.test(p[1])&&p[2]==="overview"){
    const wid=p[1],resolved=await resolveWorkspaceContext(ctx.supabase,user.id,p[1]),m=resolved.ok?{role:resolved.context.role}:null,me=!resolved.ok&&resolved.reason==="lookup_failed"?true:null;
    if(me)return respond({error:"Workspace access check failed."},502);if(!m)return respond({error:"Workspace not found."},404);
