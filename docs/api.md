@@ -113,3 +113,15 @@ All four Edge Functions are ACTIVE with gateway JWT verification enabled (live p
 - `GET /workspaces/{workspace_id}/audit-events` — latest 200 audit records; owner/admin only.
 - Workspace membership is resolved centrally from `workspace_members`; all other routes fail closed on lookup errors and non-membership.
 - All error responses include stable `code`, `request_id`, and the backward-compatible `error` string. Every response includes `X-Request-ID`.
+
+
+## 5. Queue & Worker
+
+The queue lifecycle API is documented in [queue-worker.md](./queue-worker.md). Authenticated workspace routes:
+- `POST /workspaces/{workspace_id}/jobs`
+- `GET /workspaces/{workspace_id}/jobs`
+- `GET /workspaces/{workspace_id}/jobs/{job_id}`
+- `GET /workspaces/{workspace_id}/jobs/{job_id}/events`
+- `POST /workspaces/{workspace_id}/jobs/{job_id}/cancel`
+
+The database worker processes registered database-mode jobs; the external Python worker consumes external-mode jobs. The latter is packaged in `Dockerfile.worker` and requires a trusted container host plus server-side Supabase credentials.
