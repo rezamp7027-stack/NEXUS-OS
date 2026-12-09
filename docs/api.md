@@ -75,6 +75,10 @@ Observed deployment: ACTIVE, version 7.
 - Strategy Lab persistence now runs as SECURITY INVOKER with INSERT permissions constrained by explicit RLS policies. The policy admits only authenticated owner/admin/analyst members and requires the run creator to equal `auth.uid()`.
 - Do not place access tokens, secret keys or database passwords in notebooks, logs, GitHub or this documentation.
 
+## Private workspace file storage
+
+Three private buckets are provisioned: `nexus-private` (50 MiB/object), `nexus-knowledge` (100 MiB/object) and `nexus-exports` (100 MiB/object). Object keys must use `<workspace-uuid>/<resource-path>`. Reads require workspace membership; uploads, updates and deletes require owner/admin/analyst membership. The policy migration is `database/migrations/20261209162058_workspace_private_storage.sql`; the two-user transactional policy test is `database/tests/workspace_storage_security.sql`.
+
 ## FastAPI local runtime
 
 FastAPI routes currently cover health, current user, workspace list/create/overview, strategy-backtest history/trades/persistence and Strategy Lab persistence. Run locally:
@@ -94,4 +98,4 @@ FastAPI verifies access tokens through Supabase Auth and forwards the user's tok
 
 ## Deployment and verification
 
-All four Edge Functions are currently ACTIVE with JWT verification enabled. Latest observed main CI and Pages workflows succeeded on 2026-12-03. The Strategy Lab RLS migration was applied and smoke-tested in a rolled-back authenticated transaction on 2026-12-08. A real authenticated browser sync, two-user cross-tenant test and production FastAPI/worker deployment remain release gates.
+All four Edge Functions are ACTIVE with gateway JWT verification enabled (live project inspection, 2026-12-09). The main CI workflow passed on 2026-12-09: [run 48348599309](https://github.com/rezamp7027-stack/NEXUS-OS/actions/runs/48348599309). The frontend Pages workflow includes TypeScript, lint, unit/integration, Playwright and production-build checks; its latest observed successful run is [47111573553](https://github.com/rezamp7027-stack/NEXUS-OS/actions/runs/47111573553). Strategy Lab and tenant-isolation SQL tests passed. A synthetic two-user test confirms cross-workspace isolation; a real second Auth account and browser JWT E2E test remain release gates.
