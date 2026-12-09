@@ -84,7 +84,7 @@ It requires a trusted container host and secret-manager injection of `SUPABASE_U
 - `20261209184751_nexus_private_job_rpc_wrappers.sql`
 - `20261209185203_nexus_split_execution_queues.sql`
 - `20261209185257_nexus_external_edge_worker_scheduler.sql`
-- `20261209190000_nexus_move_pg_net_to_extensions.sql`
+- `20261209191114_nexus_move_pg_net_to_extensions.sql`
 
 SQL contract tests:
 - `database/tests/queue_worker_contract.sql`
