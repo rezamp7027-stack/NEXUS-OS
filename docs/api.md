@@ -104,3 +104,12 @@ All four Edge Functions are ACTIVE with gateway JWT verification enabled (live p
 ### Workspace context
 
 `GET /workspaces/{workspace_id}/context` returns the authenticated user's workspace role and server-derived scopes. The role is read from `workspace_members`; request body, user metadata, and client-provided scopes are never authorization inputs. Unknown roles, invalid identifiers, and membership query errors fail closed.
+
+
+### Core identity and audit routes
+
+- `GET /me` — verified Supabase Auth identity.
+- `GET /workspaces/{workspace_id}/context` — trusted workspace role and server-derived scopes.
+- `GET /workspaces/{workspace_id}/audit-events` — latest 200 audit records; owner/admin only.
+- Workspace membership is resolved centrally from `workspace_members`; all other routes fail closed on lookup errors and non-membership.
+- All error responses include stable `code`, `request_id`, and the backward-compatible `error` string. Every response includes `X-Request-ID`.
