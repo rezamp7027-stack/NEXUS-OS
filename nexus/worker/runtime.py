@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import argparse
 import logging
+import signal
 import os
 import signal
 import socket
 import threading
 import time
+from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any, Callable
 from uuid import uuid4
@@ -50,6 +52,29 @@ def _create_client(url: str, key: str) -> Any:
         raise RuntimeError('Install the worker extra with: pip install -e ".[worker]"') from exc
     return create_client(url, key)
 
+
+
+@contextmanager
+def _job_deadline(timeout_seconds: int):
+    """Interrupt a synchronous handler at its configured wall-clock deadline."""
+    if not hasattr(signal, "setitimer") or threading.current_thread() is not threading.main_thread():
+        yield
+        return
+    previous_handler = signal.getsignal(signal.SIGALRM)
+
+    def deadline_handler(_signum: int, _frame: Any) -> None:
+        raise TimeoutError("Job exceeded its configured wall-clock timeout")
+
+    previous_timer = signal.getitimer(signal.ITIMER_REAL)
+    signal.signal(signal.SIGALRM, deadline_handler)
+    signal.setitimer(signal.ITIMER_REAL, max(1, timeout_seconds))
+    try:
+        yield
+    finally:
+        signal.setitimer(signal.ITIMER_REAL, 0)
+        signal.signal(signal.SIGALRM, previous_handler)
+        if previous_timer[0] > 0:
+            signal.setitimer(signal.ITIMER_REAL, previous_timer[0], previous_timer[1])
 
 class LeaseKeeper(threading.Thread):
     """Renews one claimed job lease while its handler is running."""
@@ -127,7 +152,8 @@ class JobWorker:
                 attempt=int(job["attempts"]),
                 timeout_seconds=int(job.get("timeout_seconds", 120)),
             )
-            result = handler(job.get("payload") or {}, context)
+            with _job_deadline(context.timeout_seconds):
+                result = handler(job.get("payload") or {}, context)
             if keeper.lost.is_set():
                 raise RetryableJobError("Worker lease was lost before acknowledgement")
             self.client.rpc(
