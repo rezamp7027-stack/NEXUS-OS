@@ -69,7 +69,7 @@ Deno.serve(withSupabase({auth:"user"},async(req,ctx)=>{
    if(error)return respond({error:"Backtest history query failed."},502);return respond(data??[]);
   }
   if(req.method==="GET"&&p.length===5&&p[0]==="workspaces"&&UUID.test(p[1])&&p[2]==="strategy-backtests"&&UUID.test(p[3])&&p[4]==="trades"){
-   const wid=p[1],runId=p[3],{data:m,error:me}=await ctx.supabase.from("workspace_members").select("role").eq("workspace_id",wid).eq("user_id",user.id).maybeSingle();
+   const wid=p[1],runId=p[3],resolved=await resolveWorkspaceContext(ctx.supabase,user.id,wid),m=resolved.ok?{role:resolved.context.role}:null,me=!resolved.ok&&resolved.reason==="lookup_failed"?true:null;
    if(me)return respond({error:"Workspace access check failed."},502);if(!m)return respond({error:"Workspace not found."},404);
    const {data,error}=await ctx.supabase.from("strategy_backtest_trades").select("setup_id,side,leg,signal_time,entry_time,exit_time,entry_price,stop_price,target_price,exit_price,result_r,result_price,exit_reason,sweep_level,pinbar_time,confirmation_time").eq("workspace_id",wid).eq("backtest_run_id",runId).order("entry_time",{ascending:true}).limit(10000);
    if(error)return respond({error:"Backtest trade query failed."},502);return respond(data??[]);
@@ -98,7 +98,7 @@ Deno.serve(withSupabase({auth:"user"},async(req,ctx)=>{
    if(error)return respond({error:"Strategy lab history query failed."},502);return respond(data??[]);
   }
   if(req.method==="GET"&&p.length===5&&p[0]==="workspaces"&&UUID.test(p[1])&&p[2]==="strategy-lab-runs"&&UUID.test(p[3])&&p[4]==="trades"){
-   const wid=p[1],runId=p[3],{data:m,error:me}=await ctx.supabase.from("workspace_members").select("role").eq("workspace_id",wid).eq("user_id",user.id).maybeSingle();
+   const wid=p[1],runId=p[3],resolved=await resolveWorkspaceContext(ctx.supabase,user.id,wid),m=resolved.ok?{role:resolved.context.role}:null,me=!resolved.ok&&resolved.reason==="lookup_failed"?true:null;
    if(me)return respond({error:"Workspace access check failed."},502);if(!m)return respond({error:"Workspace not found."},404);
    const {data,error}=await ctx.supabase.from("strategy_lab_trades").select("strategy_key,side,regime,signal_time,entry_time,exit_time,entry_price,stop_price,target_price,exit_price,result_r,exit_reason").eq("workspace_id",wid).eq("run_id",runId).order("entry_time",{ascending:true}).limit(20000);
    if(error)return respond({error:"Strategy lab trade query failed."},502);return respond(data??[]);
