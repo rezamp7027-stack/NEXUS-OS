@@ -47,11 +47,8 @@ All non-2xx responses from the Core gateway use:
 
 ```json
 {
-  "error": {
-    "code": "not_found",
-    "message": "Workspace not found.",
-    "request_id": "a4a9b15a-10a7-4e8d-92d2-bf4b51d3a8c1"
-  },
+  "error": "Workspace not found.",
+  "code": "not_found",
   "request_id": "a4a9b15a-10a7-4e8d-92d2-bf4b51d3a8c1"
 }
 ```
