@@ -19,7 +19,7 @@ Apply migrations only after verifying the exact project reference and environmen
 - `20261203124921_market_intelligence_engine.sql` through `20261203125320_market_intelligence_permissions.sql` — persisted market intelligence and permissions.
 - `20261208111717_strategy_lab_invoker_security.sql` — moves Strategy Lab persistence to SECURITY INVOKER and constrains writes with RLS policies.
 - `20261209162058_workspace_private_storage.sql` — creates private workspace-scoped Storage buckets and member/analyst object policies.
-- `20261209183803_nexus_queue_worker.sql` through `20261209190000_nexus_move_pg_net_to_extensions.sql` — durable split PGMQ queues, workspace-scoped job registry, append-only job events, idempotent enqueue, database and Edge workers, lease/retry/dead-letter handling, Vault-backed scheduler and hardened extension placement.
+- `20261209183803_nexus_queue_worker.sql` through `20261209191114_nexus_move_pg_net_to_extensions.sql` — durable split PGMQ queues, workspace-scoped job registry, append-only job events, idempotent enqueue, database and Edge workers, lease/retry/dead-letter handling, Vault-backed scheduler and hardened extension placement.
 
 ## Migration discipline
 
