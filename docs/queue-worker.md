@@ -92,6 +92,7 @@ Environment:
 - `20261209183857_nexus_queue_idempotency_hardening.sql`
 - `20261209184202_nexus_external_worker_contract.sql`
 - `20261209184405_nexus_worker_lease_guard.sql`
+- `20261209184513_nexus_worker_visibility_and_manual_retry.sql`
 
 SQL contract tests:
 - `database/tests/queue_worker_contract.sql`
