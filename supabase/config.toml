@@ -13,3 +13,7 @@ verify_jwt = true
 
 [functions.nexus-intelligence]
 verify_jwt = true
+
+[functions.nexus-worker]
+# The worker authenticates with a Vault-backed shared secret in addition to the publishable key.
+verify_jwt = false
