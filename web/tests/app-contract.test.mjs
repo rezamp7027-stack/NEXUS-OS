@@ -33,7 +33,7 @@ test("frontend never includes privileged Supabase credentials",()=>{
  assert.doesNotMatch(app,/service_role|SUPABASE_SERVICE_ROLE_KEY|postgres(?:ql)?:\/\//i);
 });
 
-test("authentication UI includes complete sign-up, confirmation and recovery flows",()=>{
+test("authentication UI includes complete sign-up, confirmation and recovery flows",async()=>{
  for(const id of ["auth-confirm-password","auth-feedback","auth-resend"]) assert.ok(html.includes('id="'+id+'"'),"Missing auth control "+id);
  for(const fn of ["authSignup","authResend","authReset","authRedirectUrl","validEmail"]) assert.ok(app.includes(fn),"Missing auth workflow "+fn);
  assert.match(app,/emailRedirectTo:authRedirectUrl\(\)/);
