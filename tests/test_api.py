@@ -148,3 +148,42 @@ def test_job_enqueue_route_uses_user_jwt_and_returns_accepted(monkeypatch: pytes
     assert captured["path"] == "/rest/v1/rpc/nexus_enqueue_job"
     assert captured["idempotency"] == "nexus-test-key"
     assert captured["job_type"] == "system.health_check"
+
+def test_job_retry_route_calls_authorized_retry_rpc(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "supabase_url", "https://supabase.example.test")
+    monkeypatch.setattr(settings, "supabase_publishable_key", "publishable-test-key")
+    monkeypatch.setitem(app.dependency_overrides, get_access_token, lambda: "verified-user-access-token")
+    monkeypatch.setitem(
+        app.dependency_overrides,
+        get_current_user,
+        lambda: UserContext(id=UUID("aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa")),
+    )
+    captured: dict[str, str] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured["path"] = request.url.path
+        captured["authorization"] = request.headers["authorization"]
+        return httpx.Response(200, json=[{
+            "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+            "workspace_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+            "status": "queued",
+            "attempts": 0,
+            "available_at": "2026-12-09T19:00:00+00:00",
+        }])
+
+    async def exercise_request() -> httpx.Response:
+        app.state.http = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+        try:
+            transport = httpx.ASGITransport(app=app)
+            async with httpx.AsyncClient(transport=transport, base_url="http://nexus.test") as client:
+                return await client.post(
+                    "/api/v1/workspaces/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa/jobs/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb/retry"
+                )
+        finally:
+            await app.state.http.aclose()
+
+    response = asyncio.run(exercise_request())
+    assert response.status_code == 202
+    assert response.json()["attempts"] == 0
+    assert captured["path"] == "/rest/v1/rpc/nexus_retry_job"
+    assert captured["authorization"] == "Bearer verified-user-access-token"
