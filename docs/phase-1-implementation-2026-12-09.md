@@ -60,6 +60,7 @@ The frontend workflow already includes TypeScript validation, ESLint, unit/regre
 - Storage isolation test passed: workspace owner upload succeeds; a different user cannot read the object's path or upload into that workspace. All synthetic rows and objects were rolled back.
 - Existing `database/tests/rls_tenant_isolation.sql` passed with expected values `1, 0, 1, 0`.
 - Existing `database/tests/strategy_lab_rpc_security.sql` and `database/tests/atomic_market_ingestion.sql` both completed without assertion failures.
+- A separate negative authorization test passed: a non-member could not execute either `create_strategy_lab_run` or `create_strategy_backtest` against another workspace.
 - Public schema inspection found no views/materialized views. The only SECURITY DEFINER functions are the authenticated workspace-creation helper (fixed empty search_path and auth.uid ownership), two market write RPCs restricted to `service_role`, and the RLS auto-enable event trigger restricted to the database owner.
 
 ## GitHub CI and source checks
