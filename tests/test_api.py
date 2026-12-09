@@ -1,4 +1,5 @@
 import asyncio
+import json
 from uuid import UUID
 
 import httpx
@@ -115,7 +116,7 @@ def test_job_enqueue_route_uses_user_jwt_and_returns_accepted(monkeypatch: pytes
         captured["apikey"] = request.headers["apikey"]
         captured["path"] = request.url.path
         captured["idempotency"] = request.headers.get("idempotency-key", "")
-        payload = __import__("json").loads(request.content)
+        payload = json.loads(request.content)
         captured["job_type"] = payload["p_job_type"]
         captured["workspace_id"] = payload["p_workspace_id"]
         return httpx.Response(200, json=[{
