@@ -23,7 +23,7 @@ Deno.serve(withSupabase({auth:"user"},async(req,ctx)=>{
    if(error)return respond({error:"Workspace query failed."},502);return respond(data??[]);
   }
   if(req.method==="POST"&&route==="/workspaces"){
-   let b:unknown;try{b=await req.respond();}catch{return respond({error:"A valid JSON body is required."},400);}
+   let b:unknown;try{b=await req.json();}catch{return respond({error:"A valid JSON body is required."},400);}
    if(!b||typeof b!=="object"||Array.isArray(b))return respond({error:"Workspace name or slug is invalid."},422);
    const v=b as Record<string,unknown>,name=typeof v.name==="string"?v.name.trim():"",slug=typeof v.slug==="string"?v.slug:"";
    if(!name||name.length>120||!SLUG.test(slug))return respond({error:"Workspace name or slug is invalid."},422);
@@ -62,7 +62,7 @@ Deno.serve(withSupabase({auth:"user"},async(req,ctx)=>{
   if(req.method==="POST"&&p.length===3&&p[0]==="workspaces"&&UUID.test(p[1])&&p[2]==="strategy-backtests"){
    const wid=p[1],contentLength=Number(req.headers.get("content-length")??"0");
    if(contentLength>8*1024*1024)return respond({error:"Backtest payload exceeds the 8 MB limit."},413);
-   let body:unknown;try{body=await req.respond();}catch{return respond({error:"A valid JSON body is required."},400);}
+   let body:unknown;try{body=await req.json();}catch{return respond({error:"A valid JSON body is required."},400);}
    if(!body||typeof body!=="object"||Array.isArray(body))return respond({error:"Backtest payload is invalid."},422);
    const value=body as Record<string,unknown>,run=value.run,trades=value.trades;
    if(!run||typeof run!=="object"||Array.isArray(run)||!Array.isArray(trades)||trades.length>10000)return respond({error:"Backtest metadata or trade ledger is invalid."},422);
@@ -91,7 +91,7 @@ Deno.serve(withSupabase({auth:"user"},async(req,ctx)=>{
   if(req.method==="POST"&&p.length===3&&p[0]==="workspaces"&&UUID.test(p[1])&&p[2]==="strategy-lab-runs"){
    const wid=p[1],contentLength=Number(req.headers.get("content-length")??"0");
    if(contentLength>8*1024*1024)return respond({error:"Strategy lab payload exceeds the 8 MB limit."},413);
-   let body:unknown;try{body=await req.respond();}catch{return respond({error:"A valid JSON body is required."},400);}
+   let body:unknown;try{body=await req.json();}catch{return respond({error:"A valid JSON body is required."},400);}
    if(!body||typeof body!=="object"||Array.isArray(body))return respond({error:"Strategy lab payload is invalid."},422);
    const value=body as Record<string,unknown>,run=value.run,trades=value.trades;
    if(!run||typeof run!=="object"||Array.isArray(run)||!Array.isArray(trades)||trades.length>20000)return respond({error:"Strategy lab metadata or trade ledger is invalid."},422);
