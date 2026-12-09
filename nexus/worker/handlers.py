@@ -5,7 +5,7 @@ from __future__ import annotations
 import platform
 import socket
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 
@@ -30,7 +30,7 @@ def system_worker_health(payload: dict[str, Any], context: JobContext) -> dict[s
         "job_id": context.job_id,
         "workspace_id": context.workspace_id,
         "attempt": context.attempt,
-        "checked_at": datetime.now(timezone.utc).isoformat(),
+        "checked_at": datetime.now(UTC).isoformat(),
         "payload_keys": sorted(payload.keys())[:32],
     }
 
