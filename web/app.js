@@ -171,7 +171,7 @@ async function createWorkspace(){
  const name=$("#workspace-name").value.trim(),slug=$("#workspace-slug").value.trim().toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");if(!name||!/^[a-z0-9][a-z0-9-]{1,62}$/.test(slug)){toast(t().invalidCsv,"error");return;}
  try{const created=await api("/workspaces","POST",{name,slug});toast(t().workspaceCreated,"success");if(created?.id)S.workspace={id:created.id,name,slug};S.page="overview";await loadWorkspaces();}catch(e){toast(e.message,"error");}
 }
-function authRedirectUrl(){return new URL("./",location.href).href;}
+function authRedirectUrl(){return "https://rezamp7027-stack.github.io/NEXUS-OS/";}
 function authFeedback(message,type="info"){
  const el=$("#auth-feedback");if(!el)return;el.textContent=message||"";el.dataset.type=type;el.classList.toggle("hidden",!message);
 }
