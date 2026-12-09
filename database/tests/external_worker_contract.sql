@@ -32,6 +32,15 @@ end $$;
 
 -- Lease renewal and successful acknowledgement.
 select public.nexus_renew_job_lease((select job_id from nexus_worker_test_ids where label='external'),'test-worker-01',180);
+
+do $lease_visibility_test$
+declare v_vt timestamptz;v_message_id bigint;
+begin
+ select queue_message_id into v_message_id from public.nexus_jobs where id=(select job_id from nexus_worker_test_ids where label='external');
+ select vt into v_vt from pgmq.q_nexus_jobs where msg_id=v_message_id;
+ if v_vt < now()+interval '150 seconds' then raise exception 'lease renewal did not extend PGMQ visibility'; end if;
+end $lease_visibility_test$;
+
 select public.nexus_complete_job((select job_id from nexus_worker_test_ids where label='external'),'test-worker-01','{"status":"ok","worker":"test-worker-01"}'::jsonb);
 
 -- Release the short visibility hold placed by the external poller; the cron worker then claims it.
