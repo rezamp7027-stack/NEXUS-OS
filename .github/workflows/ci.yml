@@ -48,3 +48,11 @@ jobs:
           deno check --frozen --config supabase/functions/nexus-intelligence/deno.json supabase/functions/nexus-intelligence/index.ts
           deno test --frozen --config supabase/functions/nexus-ingest/deno.json supabase/functions/nexus-ingest/validation_test.ts supabase/functions/nexus-ingest/route_test.ts
           deno test --frozen --config supabase/functions/nexus-api/deno.json supabase/functions/_shared/core_test.ts
+
+  worker-container:
+    name: worker-container
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build non-root worker image
+        run: docker build --pull -f Dockerfile.worker -t nexus-worker:ci .

@@ -98,7 +98,7 @@ FastAPI verifies access tokens through Supabase Auth and forwards the user's tok
 
 ## Deployment and verification
 
-All four Edge Functions are ACTIVE with gateway JWT verification enabled (live project inspection, 2026-12-09). The main CI workflow passed on 2026-12-09: [run 48348599309](https://github.com/rezamp7027-stack/NEXUS-OS/actions/runs/48348599309). The frontend Pages workflow includes TypeScript, lint, unit/integration, Playwright and production-build checks; its latest observed successful run is [47111573553](https://github.com/rezamp7027-stack/NEXUS-OS/actions/runs/47111573553). Strategy Lab and tenant-isolation SQL tests passed. A synthetic two-user test confirms cross-workspace isolation; a real second Auth account and browser JWT E2E test remain release gates.
+Four user-facing Edge Functions are ACTIVE with gateway JWT verification enabled; `nexus-worker` is ACTIVE with gateway JWT verification disabled because it performs its own Vault-backed shared-secret authentication before privileged RPC access (live project inspection, 2026-12-09). The main CI workflow passed on 2026-12-09: [run 48348599309](https://github.com/rezamp7027-stack/NEXUS-OS/actions/runs/48348599309). The frontend Pages workflow includes TypeScript, lint, unit/integration, Playwright and production-build checks; its latest observed successful run is [47111573553](https://github.com/rezamp7027-stack/NEXUS-OS/actions/runs/47111573553). Strategy Lab and tenant-isolation SQL tests passed. A synthetic two-user test confirms cross-workspace isolation; a real second Auth account and browser JWT E2E test remain release gates.
 
 
 ### Workspace context
@@ -113,3 +113,15 @@ All four Edge Functions are ACTIVE with gateway JWT verification enabled (live p
 - `GET /workspaces/{workspace_id}/audit-events` — latest 200 audit records; owner/admin only.
 - Workspace membership is resolved centrally from `workspace_members`; all other routes fail closed on lookup errors and non-membership.
 - All error responses include stable `code`, `request_id`, and the backward-compatible `error` string. Every response includes `X-Request-ID`.
+
+
+## 5. Queue & Worker
+
+The queue lifecycle API is documented in [queue-worker.md](./queue-worker.md). Authenticated workspace routes:
+- `POST /workspaces/{workspace_id}/jobs`
+- `GET /workspaces/{workspace_id}/jobs`
+- `GET /workspaces/{workspace_id}/jobs/{job_id}`
+- `GET /workspaces/{workspace_id}/jobs/{job_id}/events`
+- `POST /workspaces/{workspace_id}/jobs/{job_id}/cancel`\n- `POST /workspaces/{workspace_id}/jobs/{job_id}/retry`
+
+The database worker processes `nexus_jobs`; the scheduled Supabase Edge Worker consumes `nexus_external_jobs` every 10 seconds through `pg_net` and Vault-backed authentication. The optional Python worker image in `Dockerfile.worker` is reserved for future heavier workloads and is not required for the currently deployed Edge Worker.
