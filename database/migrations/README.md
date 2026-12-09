@@ -19,6 +19,7 @@ Apply migrations only after verifying the exact project reference and environmen
 - `20261203124921_market_intelligence_engine.sql` through `20261203125320_market_intelligence_permissions.sql` — persisted market intelligence and permissions.
 - `20261208111717_strategy_lab_invoker_security.sql` — moves Strategy Lab persistence to SECURITY INVOKER and constrains writes with RLS policies.
 - `20261209162058_workspace_private_storage.sql` — creates private workspace-scoped Storage buckets and member/analyst object policies.
+- `20261209183803_nexus_queue_worker.sql` through `20261209184405_nexus_worker_lease_guard.sql` — durable PGMQ queues, workspace-scoped job registry, append-only job events, transactional idempotent enqueue, database worker, external worker claim/ack/fail/lease contract, exponential retry, dead-letter routing and lease recovery.
 
 ## Migration discipline
 
@@ -34,7 +35,7 @@ Apply migrations only after verifying the exact project reference and environmen
 
 - Supabase project: `zdztrcblgsfkhroupetd`.
 - PostgreSQL 17.12; project status ACTIVE.
-- 20 migrations recorded (including workspace-scoped private Storage).
+- 25 migrations recorded (including workspace-scoped private Storage and the NEXUS Queue & Worker subsystem).
 - 27 public tables; all 27 have RLS enabled.
 - Strategy Lab invoker security migration applied and smoke-tested.
 - Three private Storage buckets created; object reads require workspace membership and writes require owner/admin/analyst membership.
