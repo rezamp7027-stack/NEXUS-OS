@@ -396,7 +396,9 @@ async def list_workspace_jobs(
     job_status: str | None = None,
     limit: int = 50,
 ) -> list[dict[str, Any]]:
-    allowed_statuses = {"queued", "running", "retry_wait", "succeeded", "failed", "cancelled", "dead_letter"}
+    allowed_statuses = {
+        "queued", "running", "retry_wait", "succeeded", "failed", "cancelled", "dead_letter"
+    }
     if job_status is not None and job_status not in allowed_statuses:
         raise HTTPException(status_code=422, detail="Invalid job status filter.")
     membership = await _rest(
@@ -407,7 +409,10 @@ async def list_workspace_jobs(
         raise HTTPException(status_code=404, detail="Workspace not found.")
     params = {
         "workspace_id": f"eq.{workspace_id}",
-        "select": "id,job_type,status,priority,attempts,max_attempts,error,result,request_id,created_at,updated_at,started_at,finished_at,available_at,requested_by",
+        "select": (
+            "id,job_type,status,priority,attempts,max_attempts,error,result,request_id,"
+            "created_at,updated_at,started_at,finished_at,available_at,requested_by"
+        ),
         "order": "created_at.desc",
         "limit": str(min(100, max(1, limit))),
     }
@@ -424,10 +429,12 @@ async def enqueue_workspace_job(
     request: Request,
     user: CurrentUser,
     token: AccessToken,
-    idempotency_header: str | None = Header(default=None, alias="Idempotency-Key"),
-    request_id: UUID | None = Header(default=None, alias="X-Request-ID"),
+    idempotency_header: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
+    request_id: Annotated[UUID | None, Header(alias="X-Request-ID")] = None,
 ) -> dict[str, Any]:
-    payload_size = len(json.dumps(body.payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8"))
+    payload_size = len(
+        json.dumps(body.payload, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    )
     if payload_size > 65536:
         raise HTTPException(status_code=413, detail="Job payload exceeds the 64 KiB limit.")
     idempotency_key = idempotency_header or body.idempotency_key
@@ -450,7 +457,9 @@ async def enqueue_workspace_job(
     try:
         job_id = str(UUID(str(row["id"])))
     except (KeyError, ValueError) as exc:
-        raise HTTPException(status_code=502, detail="Job enqueue returned an invalid identifier.") from exc
+        raise HTTPException(
+            status_code=502, detail="Job enqueue returned an invalid identifier."
+        ) from exc
     return {
         "id": job_id,
         "status": row.get("status", "queued"),
@@ -478,14 +487,21 @@ async def get_workspace_job(
         request, token, "nexus_jobs",
         params={
             "workspace_id": f"eq.{workspace_id}", "id": f"eq.{job_id}",
-            "select": "id,workspace_id,requested_by,job_type,status,priority,payload,result,error,request_id,attempts,max_attempts,available_at,created_at,updated_at,started_at,finished_at,cancelled_at,duration_ms",
+            "select": (
+                "id,workspace_id,requested_by,job_type,status,priority,payload,result,error,"
+                "request_id,attempts,max_attempts,available_at,created_at,updated_at,"
+                "started_at,finished_at,cancelled_at,duration_ms"
+            ),
             "limit": "1",
         },
     )
     if not isinstance(rows, list) or not rows:
         raise HTTPException(status_code=404, detail="Job not found.")
     row = rows[0]
-    if row.get("requested_by") != str(user.id) and membership[0].get("role") not in {"owner", "admin"}:
+    if (
+        row.get("requested_by") != str(user.id)
+        and membership[0].get("role") not in {"owner", "admin"}
+    ):
         row = {key: value for key, value in row.items() if key != "payload"}
     return row
 
@@ -531,7 +547,11 @@ async def cancel_workspace_job(
         row = row[0] if row else None
     if not isinstance(row, dict) or row.get("workspace_id") != str(workspace_id):
         raise HTTPException(status_code=404, detail="Job not found.")
-    return {"id": row.get("id"), "status": row.get("status"), "cancelled_at": row.get("cancelled_at")}
+    return {
+        "id": row.get("id"),
+        "status": row.get("status"),
+        "cancelled_at": row.get("cancelled_at"),
+    }
 
 
 
