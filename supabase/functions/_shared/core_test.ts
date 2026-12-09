@@ -24,8 +24,8 @@ Deno.test("returns a stable error envelope and correlation header", async () => 
   const payload = await response.json();
   assert(response.status === 404, "status must be preserved");
   assert(response.headers.get("x-request-id") === id, "correlation header must be present");
-  assert(payload.error.code === "not_found", "stable error code must be present");
-  assert(payload.error.message === "Workspace not found.", "safe message must be preserved");
+  assert(payload.code === "not_found", "stable error code must be present");
+  assert(payload.error === "Workspace not found.", "safe message must be preserved");
   assert(payload.request_id === id, "request id must be present in payload");
 });
 
