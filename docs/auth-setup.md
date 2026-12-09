@@ -1,19 +1,19 @@
 # Supabase Auth setup
 
-The Command Center is hosted at:
+## Production application URL
 
-`https://deepnote.com/streamlit-apps/17410473-9366-47be-aecc-d4eb08f12de9`
+The NEXUS OS web client is hosted at:
 
-## Redirect URLs
+`https://rezamp7027-stack.github.io/NEXUS-OS/`
 
 In Supabase Dashboard → Authentication → URL Configuration:
 
-1. Set the Site URL to the hosted Command Center URL above.
-2. Add the exact hosted URL to Additional Redirect URLs.
-3. For local development, also add `http://localhost:8501`.
-4. Set `NEXUS_APP_URL` to the URL used by the current deployment.
+1. Set **Site URL** to `https://rezamp7027-stack.github.io/NEXUS-OS/`.
+2. Add the exact same URL to **Redirect URLs**.
+3. Do not use a localhost URL as the production Site URL.
+4. Local development redirects should be added separately only when needed; the deployed application explicitly sends the production URL for sign-up, confirmation, resend, and password recovery flows.
 
-The Streamlit sign-up flow sends this redirect URL to Supabase Auth. The app handles the returned `token_hash` and `type` parameters through the Auth `verify` endpoint before creating a local session.
+The browser client uses this production URL as `emailRedirectTo`. Supabase only accepts redirect destinations that match the Site URL or an allowed Redirect URL. Save the dashboard configuration before testing confirmation emails.
 
 ## Email delivery
 
