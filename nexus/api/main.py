@@ -534,6 +534,32 @@ async def cancel_workspace_job(
     return {"id": row.get("id"), "status": row.get("status"), "cancelled_at": row.get("cancelled_at")}
 
 
+
+
+@app.post("/api/v1/workspaces/{workspace_id}/jobs/{job_id}/retry", status_code=202, tags=["operations"])
+async def retry_workspace_job(
+    workspace_id: UUID,
+    job_id: UUID,
+    request: Request,
+    user: CurrentUser,
+    token: AccessToken,
+) -> dict[str, Any]:
+    row = await _rest(
+        request, token, "rpc/nexus_retry_job", method="POST",
+        payload={"p_job_id": str(job_id)},
+    )
+    if isinstance(row, list):
+        row = row[0] if row else None
+    if not isinstance(row, dict) or row.get("workspace_id") != str(workspace_id):
+        raise HTTPException(status_code=404, detail="Job not found.")
+    return {
+        "id": row.get("id"),
+        "status": row.get("status"),
+        "attempts": row.get("attempts"),
+        "available_at": row.get("available_at"),
+    }
+
+
 @app.get("/api/v1/workspaces/{workspace_id}/overview", tags=["workspaces"])
 async def workspace_overview(
     workspace_id: UUID,
