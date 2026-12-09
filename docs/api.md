@@ -99,3 +99,17 @@ FastAPI verifies access tokens through Supabase Auth and forwards the user's tok
 ## Deployment and verification
 
 All four Edge Functions are ACTIVE with gateway JWT verification enabled (live project inspection, 2026-12-09). The main CI workflow passed on 2026-12-09: [run 48348599309](https://github.com/rezamp7027-stack/NEXUS-OS/actions/runs/48348599309). The frontend Pages workflow includes TypeScript, lint, unit/integration, Playwright and production-build checks; its latest observed successful run is [47111573553](https://github.com/rezamp7027-stack/NEXUS-OS/actions/runs/47111573553). Strategy Lab and tenant-isolation SQL tests passed. A synthetic two-user test confirms cross-workspace isolation; a real second Auth account and browser JWT E2E test remain release gates.
+
+
+### Workspace context
+
+`GET /workspaces/{workspace_id}/context` returns the authenticated user's workspace role and server-derived scopes. The role is read from `workspace_members`; request body, user metadata, and client-provided scopes are never authorization inputs. Unknown roles, invalid identifiers, and membership query errors fail closed.
+
+
+### Core identity and audit routes
+
+- `GET /me` — verified Supabase Auth identity.
+- `GET /workspaces/{workspace_id}/context` — trusted workspace role and server-derived scopes.
+- `GET /workspaces/{workspace_id}/audit-events` — latest 200 audit records; owner/admin only.
+- Workspace membership is resolved centrally from `workspace_members`; all other routes fail closed on lookup errors and non-membership.
+- All error responses include stable `code`, `request_id`, and the backward-compatible `error` string. Every response includes `X-Request-ID`.
