@@ -4,15 +4,14 @@ from __future__ import annotations
 
 import argparse
 import logging
-import signal
 import os
 import signal
 import socket
 import threading
-import time
+from collections.abc import Callable
 from contextlib import contextmanager
 from dataclasses import dataclass
-from typing import Any, Callable
+from typing import Any
 from uuid import uuid4
 
 from nexus.worker.exceptions import NonRetryableJobError, RetryableJobError
@@ -57,7 +56,10 @@ def _create_client(url: str, key: str) -> Any:
 @contextmanager
 def _job_deadline(timeout_seconds: int):
     """Interrupt a synchronous handler at its configured wall-clock deadline."""
-    if not hasattr(signal, "setitimer") or threading.current_thread() is not threading.main_thread():
+    if (
+        not hasattr(signal, "setitimer")
+        or threading.current_thread() is not threading.main_thread()
+    ):
         yield
         return
     previous_handler = signal.getsignal(signal.SIGALRM)
