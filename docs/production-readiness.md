@@ -8,9 +8,9 @@
 - Supabase project `zdztrcblgsfkhroupetd` is ACTIVE in `eu-west-1`, PostgreSQL 17.12.
 - 20 migrations are recorded in the live project, including private workspace-scoped Storage.
 - 27 public tables exist and all 27 have RLS enabled.
-- Current seed state: one confirmed Auth user, two workspaces and two workspace-membership rows. No second-tenant isolation test has been completed.
+- Current seed state: one confirmed Auth user, two workspaces and two workspace-membership rows. The synthetic two-user tenant-isolation SQL test passed (`1, 0, 1, 0`); a real second Auth account and JWT/browser E2E test remain outstanding.
 - Active JWT-protected Edge Functions: `nexus-api` v15, `nexus-ingest` v8, `nexus-market` v5 and `nexus-intelligence` v7.
-- Latest observed main-branch CI run [48049778010](https://github.com/rezamp7027-stack/NEXUS-OS/actions/runs/48049778010) succeeded after the security/audit merge. Latest observed Pages workflow [47111573553](https://github.com/rezamp7027-stack/NEXUS-OS/actions/runs/47111573553) succeeded.
+- Latest phase-one CI run [48348599309](https://github.com/rezamp7027-stack/NEXUS-OS/actions/runs/48348599309) succeeded (Python 3.11, Python 3.13 and Edge Functions). Latest observed Pages workflow [47111573553](https://github.com/rezamp7027-stack/NEXUS-OS/actions/runs/47111573553) succeeded.
 - React/Vite frontend, Python FastAPI local runtime, Streamlit Command Center source, Supabase schema and research code exist. The production API today is Edge Functions; FastAPI is not deployed as a hosted central API.
 - Deepnote research project `NEXUS OS` is connected to Supabase through a PostgreSQL integration named `NEXUS-SUPABASE`. Its latest observed notebook run on 2026-12-01 succeeded.
 - The Streamlit Command Center project exists but its machine is STOPPED and its app is unavailable. Starting it consumes machine time; do not start it without an explicit cost decision.
@@ -23,7 +23,7 @@
 - Custom SMTP, production redirect allow-lists and complete password-recovery flows are not verified.
 - The Deepnote research integration is documented as using the PostgreSQL `postgres` account. Replace it with a dedicated read-only role before using it for routine production analytics. Do not attach this privileged integration to the customer-facing Streamlit project.
 - `pgvector` is available in the extension catalog but is not installed in the current database; semantic embedding storage is not implemented.
-- Three private Storage buckets are configured (`nexus-private`, `nexus-knowledge`, `nexus-exports`). Object policies require workspace membership for reads and owner/admin/analyst membership for writes. Storage isolation test script: `database/tests/workspace_storage_security.sql`.
+- Three private Storage buckets are configured (`nexus-private`, `nexus-knowledge`, `nexus-exports`). Object policies require workspace membership for reads and owner/admin/analyst membership for writes. Storage isolation test passed using synthetic users; script: `database/tests/workspace_storage_security.sql`.
 - No service-role key was found in the inspected Deepnote Streamlit secrets file; it contained only public runtime configuration. Continue to keep all server secrets out of notebook content and Git.
 
 ## Functional gaps
