@@ -556,7 +556,11 @@ async def cancel_workspace_job(
 
 
 
-@app.post("/api/v1/workspaces/{workspace_id}/jobs/{job_id}/retry", status_code=202, tags=["operations"])
+@app.post(
+    "/api/v1/workspaces/{workspace_id}/jobs/{job_id}/retry",
+    status_code=202,
+    tags=["operations"],
+)
 async def retry_workspace_job(
     workspace_id: UUID,
     job_id: UUID,
