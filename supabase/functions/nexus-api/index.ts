@@ -37,8 +37,17 @@ Deno.serve(withSupabase({auth:"user"},async(req,ctx)=>{
    if(!resolved.ok)return respond({error:"Workspace not found."},404);
    return respond(resolved.context);
   }
+  if(req.method==="GET"&&p.length===3&&p[0]==="workspaces"&&UUID.test(p[1])&&p[2]==="audit-events"){
+   const resolved=await resolveWorkspaceContext(ctx.supabase,user.id,p[1]);
+   if(!resolved.ok&&resolved.reason==="lookup_failed")return respond({error:"Workspace context lookup failed."},502);
+   if(!resolved.ok)return respond({error:"Workspace not found."},404);
+   if(!["owner","admin"].includes(resolved.context.role))return respond({error:"Audit history is restricted to workspace owners and admins."},403);
+   const {data,error}=await ctx.supabase.from("audit_events").select("id,actor_user_id,event_type,resource_type,resource_id,event_payload,created_at").eq("workspace_id",p[1]).order("created_at",{ascending:false}).limit(200);
+   if(error)return respond({error:"Audit history query failed."},502);
+   return respond(data??[]);
+  }
   if(req.method==="GET"&&p.length===3&&p[0]==="workspaces"&&UUID.test(p[1])&&p[2]==="overview"){
-   const wid=p[1],{data:m,error:me}=await ctx.supabase.from("workspace_members").select("role").eq("workspace_id",wid).eq("user_id",user.id).maybeSingle();
+   const wid=p[1],resolved=await resolveWorkspaceContext(ctx.supabase,user.id,p[1]),m=resolved.ok?{role:resolved.context.role}:null,me=!resolved.ok&&resolved.reason==="lookup_failed"?true:null;
    if(me)return respond({error:"Workspace access check failed."},502);if(!m)return respond({error:"Workspace not found."},404);
    const [s,r,a,strategies,backtests,observations]=await Promise.all([
      ctx.supabase.from("data_sources").select("id,status").eq("workspace_id",wid),
@@ -54,7 +63,7 @@ Deno.serve(withSupabase({auth:"user"},async(req,ctx)=>{
   }
 
   if(req.method==="GET"&&p.length===3&&p[0]==="workspaces"&&UUID.test(p[1])&&p[2]==="strategy-backtests"){
-   const wid=p[1],{data:m,error:me}=await ctx.supabase.from("workspace_members").select("role").eq("workspace_id",wid).eq("user_id",user.id).maybeSingle();
+   const wid=p[1],resolved=await resolveWorkspaceContext(ctx.supabase,user.id,p[1]),m=resolved.ok?{role:resolved.context.role}:null,me=!resolved.ok&&resolved.reason==="lookup_failed"?true:null;
    if(me)return respond({error:"Workspace access check failed."},502);if(!m)return respond({error:"Workspace not found."},404);
    const {data,error}=await ctx.supabase.from("strategy_backtest_runs").select("id,strategy_key,symbol,entry_timeframe,structure_timeframe,data_source,quote_basis,data_from,data_to,metrics,status,created_at").eq("workspace_id",wid).order("created_at",{ascending:false}).limit(50);
    if(error)return respond({error:"Backtest history query failed."},502);return respond(data??[]);
@@ -83,7 +92,7 @@ Deno.serve(withSupabase({auth:"user"},async(req,ctx)=>{
   }
 
   if(req.method==="GET"&&p.length===3&&p[0]==="workspaces"&&UUID.test(p[1])&&p[2]==="strategy-lab-runs"){
-   const wid=p[1],{data:m,error:me}=await ctx.supabase.from("workspace_members").select("role").eq("workspace_id",wid).eq("user_id",user.id).maybeSingle();
+   const wid=p[1],resolved=await resolveWorkspaceContext(ctx.supabase,user.id,p[1]),m=resolved.ok?{role:resolved.context.role}:null,me=!resolved.ok&&resolved.reason==="lookup_failed"?true:null;
    if(me)return respond({error:"Workspace access check failed."},502);if(!m)return respond({error:"Workspace not found."},404);
    const {data,error}=await ctx.supabase.from("strategy_lab_runs").select("id,strategy_key,symbol,entry_timeframe,structure_timeframe,data_from,data_to,data_source,quote_basis,parameters,metrics,status,created_at").eq("workspace_id",wid).order("created_at",{ascending:false}).limit(50);
    if(error)return respond({error:"Strategy lab history query failed."},502);return respond(data??[]);
