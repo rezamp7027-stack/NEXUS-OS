@@ -30,8 +30,10 @@ export function coreResponse(
         typeof (body as { error?: unknown }).error === "string"
         ? (body as { error: string }).error
         : "The request could not be completed.";
+    // Preserve the existing top-level string error field for current clients.
     payload = {
-      error: { code: errorCode(status), message, request_id: requestId },
+      error: message,
+      code: errorCode(status),
       request_id: requestId,
     };
   }
