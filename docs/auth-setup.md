@@ -8,8 +8,8 @@ The NEXUS OS web client is hosted at:
 
 In Supabase Dashboard → Authentication → URL Configuration:
 
-1. Set **Site URL** to `https://rezamp7027-stack.github.io/NEXUS-OS/`.
-2. Add the exact same URL to **Redirect URLs**.
+1. Set **Site URL** to `https://rezamp7027-stack.github.io`.
+2. Add `https://rezamp7027-stack.github.io/NEXUS-OS/` to **Redirect URLs**.
 3. Do not use a localhost URL as the production Site URL.
 4. Local development redirects should be added separately only when needed; the deployed application explicitly sends the production URL for sign-up, confirmation, resend, and password recovery flows.
 
