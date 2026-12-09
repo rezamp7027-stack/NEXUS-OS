@@ -98,7 +98,7 @@ FastAPI verifies access tokens through Supabase Auth and forwards the user's tok
 
 ## Deployment and verification
 
-All four Edge Functions are ACTIVE with gateway JWT verification enabled (live project inspection, 2026-12-09). The main CI workflow passed on 2026-12-09: [run 48348599309](https://github.com/rezamp7027-stack/NEXUS-OS/actions/runs/48348599309). The frontend Pages workflow includes TypeScript, lint, unit/integration, Playwright and production-build checks; its latest observed successful run is [47111573553](https://github.com/rezamp7027-stack/NEXUS-OS/actions/runs/47111573553). Strategy Lab and tenant-isolation SQL tests passed. A synthetic two-user test confirms cross-workspace isolation; a real second Auth account and browser JWT E2E test remain release gates.
+Four user-facing Edge Functions are ACTIVE with gateway JWT verification enabled; `nexus-worker` is ACTIVE with gateway JWT verification disabled because it performs its own Vault-backed shared-secret authentication before privileged RPC access (live project inspection, 2026-12-09). The main CI workflow passed on 2026-12-09: [run 48348599309](https://github.com/rezamp7027-stack/NEXUS-OS/actions/runs/48348599309). The frontend Pages workflow includes TypeScript, lint, unit/integration, Playwright and production-build checks; its latest observed successful run is [47111573553](https://github.com/rezamp7027-stack/NEXUS-OS/actions/runs/47111573553). Strategy Lab and tenant-isolation SQL tests passed. A synthetic two-user test confirms cross-workspace isolation; a real second Auth account and browser JWT E2E test remain release gates.
 
 
 ### Workspace context
