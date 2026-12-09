@@ -42,3 +42,14 @@ def test_nexus_queue_hardening_makes_idempotency_race_safe() -> None:
     assert "on conflict (workspace_id,requested_by,idempotency_key)" in sql
     assert "do nothing" in sql
     assert "v_previous_status" in sql
+
+
+def test_public_job_rpc_wrappers_do_not_run_as_definer() -> None:
+    migration = Path("database/migrations/20261209184751_nexus_private_job_rpc_wrappers.sql")
+    sql = migration.read_text(encoding="utf-8").lower()
+
+    assert "alter function public.nexus_enqueue_job" in sql
+    assert "set schema private" in sql
+    assert "security invoker" in sql
+    assert "grant execute on function private.nexus_enqueue_job" in sql
+    assert "revoke all on function private.nexus_enqueue_job" in sql
