@@ -10,3 +10,6 @@ verify_jwt = true
 
 [functions.nexus-market]
 verify_jwt = true
+
+[functions.nexus-intelligence]
+verify_jwt = true
