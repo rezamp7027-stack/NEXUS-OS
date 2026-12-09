@@ -35,7 +35,7 @@ Apply migrations only after verifying the exact project reference and environmen
 
 - Supabase project: `zdztrcblgsfkhroupetd`.
 - PostgreSQL 17.12; project status ACTIVE.
-- 25 migrations recorded (including workspace-scoped private Storage and the NEXUS Queue & Worker subsystem).
+- 26 migrations recorded (including workspace-scoped private Storage and the NEXUS Queue & Worker subsystem).
 - 27 public tables; all 27 have RLS enabled.
 - Strategy Lab invoker security migration applied and smoke-tested.
 - Three private Storage buckets created; object reads require workspace membership and writes require owner/admin/analyst membership.
