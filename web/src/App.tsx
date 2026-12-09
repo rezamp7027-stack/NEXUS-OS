@@ -48,7 +48,7 @@ function AuthScreen({ lang, onLanguage, onSession, recovery, onRecoveryComplete 
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState("");
   const [error, setError] = useState(false);
-  const redirect = () => window.location.href.split(/[?#]/)[0];
+  const redirect = () => "https://rezamp7027-stack.github.io/NEXUS-OS/";
   const submit = async (e: FormEvent) => {
     e.preventDefault(); setBusy(true); setFeedback(""); setError(false);
     try {
