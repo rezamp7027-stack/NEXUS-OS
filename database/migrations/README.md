@@ -18,6 +18,7 @@ Apply migrations only after verifying the exact project reference and environmen
 - `20261202111534_market_candles_ohlcv_storage.sql` through `20261202112046_market_candle_validation_and_source_state.sql` — workspace-scoped OHLCV storage, provenance and validation.
 - `20261203124921_market_intelligence_engine.sql` through `20261203125320_market_intelligence_permissions.sql` — persisted market intelligence and permissions.
 - `20261208111717_strategy_lab_invoker_security.sql` — moves Strategy Lab persistence to SECURITY INVOKER and constrains writes with RLS policies.
+- `20261209162058_workspace_private_storage.sql` — creates private workspace-scoped Storage buckets and member/analyst object policies.
 
 ## Migration discipline
 
@@ -33,7 +34,8 @@ Apply migrations only after verifying the exact project reference and environmen
 
 - Supabase project: `zdztrcblgsfkhroupetd`.
 - PostgreSQL 17.12; project status ACTIVE.
-- 19 migrations recorded.
+- 20 migrations recorded (including workspace-scoped private Storage).
 - 27 public tables; all 27 have RLS enabled.
 - Strategy Lab invoker security migration applied and smoke-tested.
+- Three private Storage buckets created; object reads require workspace membership and writes require owner/admin/analyst membership.
 - Supabase Security Advisor currently reports leaked-password protection disabled; resolve this in Supabase Auth settings.
